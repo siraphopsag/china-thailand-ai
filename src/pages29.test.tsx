@@ -68,3 +68,17 @@ describe('Membership', () => {
     expect(h.match(/<details class="hp-qa">/g)!.length).toBe(4)
   })
 })
+
+describe('the privacy notice covers the November features (owner, 29 Nov 2026)', () => {
+  it('photos, chat, contracts, the workplace pin, contact exchange and the device-only contract fields; photos go with the account', () => {
+    const th = (k: string) => tr(k as never, undefined, 'th'), en = (k: string) => tr(k as never, undefined, 'en')
+    expect(th('pri.sub')).toContain('ปรับปรุง 29 พ.ย. 2569')
+    for (const w of ['รูปโปรไฟล์', 'แชต', 'สัญญาจ้าง', 'ตำแหน่งที่ทำงานแบบละเอียด', 'ช่องทางติดต่อ', 'เก็บเฉพาะในเครื่องที่กรอก']) expect(th('pri.2.t'), w).toContain(w)
+    for (const w of ['ทีมผู้จัดทำไม่เห็น', 'ผู้หางานที่จับคู่แล้ว', 'ทั้งสองฝ่ายยินยอม']) expect(th('pri.4.t'), w).toContain(w)
+    expect(en('pri.7.t')).toContain('The exact workplace: deleted with its post')
+    expect(en('pri.9.t')).toContain('short-lived links')
+    const auth = require('node:fs').readFileSync('src/auth.tsx', 'utf8') as string
+    expect(auth.indexOf('removeMyPhotos(sb, user.id)')).toBeGreaterThan(-1)
+    expect(auth.indexOf('removeMyPhotos(sb, user.id)')).toBeLessThan(auth.indexOf("sb.rpc('delete_my_account')")) // photos first
+  })
+})

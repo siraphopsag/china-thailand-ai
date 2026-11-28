@@ -236,6 +236,9 @@ export function AuthProvider({ children, enabled = isConfigured(ENV_URL, ENV_KEY
     deleteAccount: async () => {
       try {
         const sb = await getClient()
+        // the profile photos are files in storage, not rows of the account, so they are removed first (owner, 29 Nov 2026: the
+        // privacy notice says everything linked to the account is deleted); if that fails, nothing is deleted and the person can retry
+        if (user && !(await removeMyPhotos(sb, user.id))) return false
         const { error } = await sb.rpc('delete_my_account')
         if (error) return false
         if (user) forgetAccount(user.id)
@@ -246,3 +249,19 @@ export function AuthProvider({ children, enabled = isConfigured(ENV_URL, ENV_KEY
   return <C.Provider value={value}>{children}</C.Provider>
 }
 export const useAuth = () => { const c = useContext(C); if (!c) throw new Error('auth'); return c }
+
+/** remove every photo in the person's folder of the private photo bucket (SQL 0025): <uid>/avatar, <uid>/cover, <uid>/g/… */
+export async function removeMyPhotos(sb: Awaited<ReturnType<typeof getClient>>, uid: string): Promise<boolean> {
+  try {
+    const bucket = sb.storage.from('profile-media')
+    const [top, gallery] = await Promise.all([bucket.list(uid, { limit: 100 }), bucket.list(`${uid}/g`, { limit: 100 })])
+    if (top.error || gallery.error) return false
+    const paths = [
+      ...(top.data ?? []).filter((f) => f.id).map((f) => `${uid}/${f.name}`), // files only (a folder has no id)
+      ...(gallery.data ?? []).filter((f) => f.id).map((f) => `${uid}/g/${f.name}`),
+    ]
+    if (!paths.length) return true
+    const { error } = await bucket.remove(paths)
+    return !error
+  } catch { return false }
+}
