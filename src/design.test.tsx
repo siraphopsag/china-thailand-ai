@@ -264,10 +264,10 @@ describe('round 3 (owner, Oct 2026): fit the computer screen, compact phones, st
     const a = src('./pages/auth.tsx')
     expect(a).toContain('lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'); expect(a).toContain('<div className="grid lg:grid-cols-2 gap-4">')
   })
-  it('phones: one step smaller (15 px body), smaller cards and buttons, board cards on their side, pills that scroll sideways', () => {
+  it('phones: 16 px body and 20 px page edges (29 Nov 2026), roomy cards, board cards on their side, pills that scroll sideways', () => {
     // QA, Oct 2026: a share of the visitor's own text size (15 px at the default 16 px), so a larger setting still works
-    expect(css).toContain('@media (max-width: 639px) { html { font-size: calc(93.75% * var(--fs)) }') // times the text size from Settings (owner, 27 Nov 2026)
-    expect(css).toMatch(/\.card \{ @apply border border-line rounded-2xl p-4 sm:p-5/)
+    expect(css).toContain('@media (max-width: 639px) { html { font-size: calc(100% * var(--fs)) }') // 16 px like the big apps (owner, 29 Nov 2026), times the text size from Settings
+    expect(css).toContain('.card { @apply border border-transparent rounded-[1.25rem] p-5 sm:p-6') // more room inside, no hard border (owner, 29 Nov 2026)
     expect(css).toMatch(/\.btn \{ @apply [^}]*min-h-\[40px\]/)
     expect(src('./pages/board.tsx')).toContain("const SEG_WRAP = 'flex flex-wrap items-center gap-1.5") // phones: the rings wrap, nothing cut off (28 Nov 2026)
   })

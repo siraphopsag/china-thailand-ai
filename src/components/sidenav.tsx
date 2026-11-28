@@ -96,7 +96,7 @@ export function SideNav({ route }: { route: string }) {
       {/* computers and tablets: the rail on the left, centred in the space under the header; the bead flows up and down */}
       <Meniscus vertical slots={railSlots} label={t('m.side')} onSelect={select} className="nav-rail hidden md:block fixed left-4 top-[calc(50%+2rem)] -translate-y-1/2 z-30" />
       {/* phones: the bar at the bottom — 5 places + More; the bead flows sideways */}
-      <Meniscus slots={barSlots} label={t('m.side')} onSelect={select} className="md:hidden fixed inset-x-3 z-40" style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }} />
+      <Meniscus slots={barSlots} label={t('m.side')} onSelect={select} className="md:hidden fixed inset-x-4 z-40" style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }} />
       {/* the "More" list sits outside the capsule so its own glass can blur the page (a glass element cannot blur through
           another glass element); it comes right after the More button in the reading and Tab order */}
       <ul ref={moreList} id="nav-more" hidden={!moreOpen} className="glass-pop md:hidden fixed right-3 z-40 w-52 rounded-3xl p-1.5"

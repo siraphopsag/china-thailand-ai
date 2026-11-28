@@ -267,7 +267,7 @@ export function HirePage() {
           {/* owner, 28 Nov 2026: one folding group per topic, each saying what is in it; the required groups say so; a group with an
               error opens by itself. "Who can apply" comes last, once the required parts are filled in, so it is read, not skipped. */}
           <div className="space-y-3 max-w-3xl">
-          <Fold icon="business" title={t('pf.g.job')} req open summary={company || position ? `${position || '—'} · ${company || '—'} · ${t('pf.people', { n: headcount || '1' })}` : t('pf.empty')}
+          <Fold cat="people" icon="business" title={t('pf.g.job')} req open summary={company || position ? `${position || '—'} · ${company || '—'} · ${t('pf.people', { n: headcount || '1' })}` : t('pf.empty')}
             force={['emp-company', 'emp-position', 'emp-headcount', 'emp-employment', 'emp-years'].some((k) => fe.invalid(k))}>
             <div className="grid sm:grid-cols-2 gap-3">
               <div><label className="block"><span className="label">{t('m.emp.company')}<Req /></span><input id="emp-company" className="input" maxLength={80} aria-required="true" aria-invalid={fe.invalid('emp-company')} aria-describedby={fe.describe('emp-company', 'emp-company-hint')} value={company} onChange={(e) => { setCompany(e.target.value); clear('emp-company') }} /></label>
@@ -281,11 +281,11 @@ export function HirePage() {
             </div>
           </Fold>
 
-          <Fold icon="employment" title={t('pf.g.skills')} req summary={skills.length ? t('pf.skills.n', { n: skills.length }) : t('pf.empty')} force={!!fe.invalid('emp-skills')}>
+          <Fold cat="lang" icon="employment" title={t('pf.g.skills')} req summary={skills.length ? t('pf.skills.n', { n: skills.length }) : t('pf.empty')} force={!!fe.invalid('emp-skills')}>
             <SkillPicker idp="emp-skills" fe={fe} skills={skills} onChange={(x) => { setSkills(x); clear('emp-skills') }} />
           </Fold>
 
-          <Fold icon="funding" title={t('pf.g.pay')} summary={[salMin || salMax ? `${salMin || '…'}–${salMax || '…'} ${t(`m.cur.${currency}` as never)}` : '', ex.pay ? t(`pf.pay.${ex.pay}` as never) : '', ...benefits.filter((x) => x === 'insurance' || x === 'workDocs').map((x) => N.benefit(x))].filter(Boolean).join(' · ') || t('pf.empty')} force={!!fe.invalid('emp-salary')}>
+          <Fold cat="pay" icon="funding" title={t('pf.g.pay')} summary={[salMin || salMax ? `${salMin || '…'}–${salMax || '…'} ${t(`m.cur.${currency}` as never)}` : '', ex.pay ? t(`pf.pay.${ex.pay}` as never) : '', ...benefits.filter((x) => x === 'insurance' || x === 'workDocs').map((x) => N.benefit(x))].filter(Boolean).join(' · ') || t('pf.empty')} force={!!fe.invalid('emp-salary')}>
             <p className="text-xs text-muted">{t('pf.optional')}</p>
             <fieldset aria-describedby={fe.describe('emp-salary', 'emp-salary-hint')}><legend className="label">{t('m.f.salary')}</legend>
               <div className="grid grid-cols-[1fr_1fr_auto] gap-2 items-center">
@@ -302,7 +302,7 @@ export function HirePage() {
             </fieldset>
           </Fold>
 
-          <Fold icon="clock" title={t('pf.g.hours')} summary={[hFrom && hTo ? `${hFrom}–${hTo}` : '', ex.days ? t('pf.days.n', { n: ex.days }) : '', ex.ot ? t(`pf.ot.${ex.ot}` as never) : ''].filter(Boolean).join(' · ') || t('pf.empty')}>
+          <Fold cat="time" icon="clock" title={t('pf.g.hours')} summary={[hFrom && hTo ? `${hFrom}–${hTo}` : '', ex.days ? t('pf.days.n', { n: ex.days }) : '', ex.ot ? t(`pf.ot.${ex.ot}` as never) : ''].filter(Boolean).join(' · ') || t('pf.empty')}>
             <div className="grid grid-cols-2 gap-3">
               <label className="block"><span className="label">{t('pf.h.from')}</span><input type="time" className="input" value={hFrom} onChange={(e) => setHFrom(e.target.value)} /></label>
               <label className="block"><span className="label">{t('pf.h.to')}</span><input type="time" className="input" value={hTo} onChange={(e) => setHTo(e.target.value)} /></label>
@@ -316,7 +316,7 @@ export function HirePage() {
             {ex.days === 7 && <Warn>{t('pf.days.seven')}</Warn>}
           </Fold>
 
-          <Fold icon="home" title={t('pf.g.live')} summary={[benefits.includes('housing') ? `${t('pf.housing')}${ex.housing ? ` (${t(`pf.housing.${ex.housing}` as never)})` : ''}` : '', benefits.includes('meals') ? (ex.meals ? t('pf.meals.n', { n: ex.meals }) : t('pf.meals')) : ''].filter(Boolean).join(' · ') || t('pf.empty')}>
+          <Fold cat="home" icon="home" title={t('pf.g.live')} summary={[benefits.includes('housing') ? `${t('pf.housing')}${ex.housing ? ` (${t(`pf.housing.${ex.housing}` as never)})` : ''}` : '', benefits.includes('meals') ? (ex.meals ? t('pf.meals.n', { n: ex.meals }) : t('pf.meals')) : ''].filter(Boolean).join(' · ') || t('pf.empty')}>
             <label className="chip-check chip-auto"><input type="checkbox" className="sr-only" checked={benefits.includes('housing')} onChange={() => toggleBenefit('housing')} /><span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{t('pf.housing')}</label>
             {benefits.includes('housing') && (
               <div className="grid sm:grid-cols-2 gap-3 pl-2 border-l-2 border-primary/40">
@@ -330,7 +330,7 @@ export function HirePage() {
               </div>)}
           </Fold>
 
-          <Fold icon="calendar" title={t('pf.g.contract')} req summary={[start ? N.day(start) : '', ex.contract !== undefined ? (ex.contract === 0 ? t('pf.contract.open') : t('pf.contract.m', { n: ex.contract })) : ''].filter(Boolean).join(' · ') || t('pf.empty')} force={!!fe.invalid('emp-start')}>
+          <Fold cat="doc" icon="calendar" title={t('pf.g.contract')} req summary={[start ? N.day(start) : '', ex.contract !== undefined ? (ex.contract === 0 ? t('pf.contract.open') : t('pf.contract.m', { n: ex.contract })) : ''].filter(Boolean).join(' · ') || t('pf.empty')} force={!!fe.invalid('emp-start')}>
             <div><label className="block"><span className="label">{t('m.f.start')}<Req /></span><input id="emp-start" className="input" type="date" min={editing?.startDate && editing.startDate < today(now) ? editing.startDate : today(now)} max={plusDays(now, 730)} aria-required="true" aria-invalid={fe.invalid('emp-start')} aria-describedby={fe.describe('emp-start')} value={start} onChange={(e) => { setStart(e.target.value); clear('emp-start') }} /></label>{fe.msg('emp-start')}</div>
             <div className="grid sm:grid-cols-2 gap-3">
               <label className="block"><span className="label">{t('pf.contract')}</span><select className="input" value={ex.contract ?? ''} onChange={(e) => ux({ contract: e.target.value === '' ? undefined : Number(e.target.value) })}><option value="">{t('pf.notSaid')}</option><option value="0">{t('pf.contract.open')}</option>{[3, 6, 12, 24, 36].map((n) => <option key={n} value={n}>{t('pf.contract.m', { n })}</option>)}</select></label>
@@ -338,7 +338,7 @@ export function HirePage() {
             </div>
           </Fold>
 
-          <Fold icon="pin" title={t('pf.g.place')} summary={[c && p ? N.place(c, p) : '', ex.area ?? '', pin ? t('mp.pinned') : '', ex.shuttle ? t('pf.shuttle') : '', ex.transit ? t('pf.transit') : ''].filter(Boolean).join(' · ')} force={!!fe.invalid('emp-area')}>
+          <Fold cat="place" icon="pin" title={t('pf.g.place')} summary={[c && p ? N.place(c, p) : '', ex.area ?? '', pin ? t('mp.pinned') : '', ex.shuttle ? t('pf.shuttle') : '', ex.transit ? t('pf.transit') : ''].filter(Boolean).join(' · ')} force={!!fe.invalid('emp-area')}>
             <div><label className="block"><span className="label">{t('pf.area')}</span><input id="emp-area" className="input" maxLength={AREA_MAX} aria-invalid={fe.invalid('emp-area')} aria-describedby={fe.describe('emp-area', 'emp-area-hint')} value={ex.area ?? ''} onChange={(e) => { ux({ area: e.target.value || undefined }); clear('emp-area') }} /></label>
               <span id="emp-area-hint" className="block text-xs text-muted mt-1">{t('pf.area.hint')}</span>{fe.msg('emp-area')}</div>
             <div className="grid sm:grid-cols-2 gap-2">
@@ -348,7 +348,7 @@ export function HirePage() {
             <PinPicker value={pin} onChange={setPin} province={p} />
           </Fold>
 
-          <Fold icon="language" title={t('pf.g.lang')} req summary={langs.length ? langs.map((l) => N.lang(l.lang)).join(' · ') : t('pf.empty')} force={!!fe.invalid('emp-langs') || !!fe.invalid('emp-edu')}>
+          <Fold cat="lang" icon="language" title={t('pf.g.lang')} req summary={langs.length ? langs.map((l) => N.lang(l.lang)).join(' · ') : t('pf.empty')} force={!!fe.invalid('emp-langs') || !!fe.invalid('emp-edu')}>
             <fieldset aria-describedby={fe.describe('emp-langs', 'emp-langs-hint')}><legend className="label">{t('m.f.languages')}<Req /></legend>
               <div className="grid sm:grid-cols-3 gap-2 items-start">{LANGS.map((l) => { const on = langs.find((x) => x.lang === l); return (
                 <div key={l} className="space-y-1.5">
@@ -360,7 +360,7 @@ export function HirePage() {
             <label className="block"><span className="label">{t('m.f.education')} <span className="font-normal text-muted">({t('m.opt')})</span></span><select id="emp-edu" className="input" value={edu} onChange={(e) => setEdu(e.target.value as Edu)}>{EDU.map((x) => <option key={x} value={x}>{N.edu(x)}</option>)}</select></label>
           </Fold>
 
-          <Fold icon="info" title={t('pf.g.more')} summary={details.trim() ? details.trim().slice(0, 60) : t('pf.empty')} force={!!fe.invalid('emp-details')}>
+          <Fold cat="doc" icon="info" title={t('pf.g.more')} summary={details.trim() ? details.trim().slice(0, 60) : t('pf.empty')} force={!!fe.invalid('emp-details')}>
             <div><label className="block"><span className="label">{t('m.emp.details')}</span><textarea id="emp-details" className="input min-h-[96px]" maxLength={600} aria-invalid={fe.invalid('emp-details')} aria-describedby={fe.describe('emp-details', 'det-hint')} value={details} onChange={(e) => { setDetails(e.target.value); clear('emp-details') }} /></label>
               <span id="det-hint" className="block text-xs text-muted mt-1">{t('m.emp.detailsHint')}</span>{fe.msg('emp-details')}</div>
           </Fold>

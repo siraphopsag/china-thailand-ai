@@ -126,7 +126,7 @@ export function PostPage() {
       {/* computers: the job on the left, applying (or managing) and safety on the right; phones: the job first, then applying */}
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] gap-4 items-start">
         <div className="space-y-4 min-w-0 lg:col-start-1 lg:row-start-1">
-          <Sec id="pp-dt" icon="documents" title={t('pp2.about')}>
+          <Sec id="pp-dt" cat="doc" icon="documents" title={t('pp2.about')}>
             {p.details ? <p className="text-sm sm:text-base whitespace-pre-wrap leading-relaxed">{p.details}</p> : <p className="text-sm text-muted">{t('pp2.noDetails')}</p>}
             <TranslatedNote post={p} />
           </Sec>

@@ -8,15 +8,17 @@ import { Icon, type IconName } from './icons'
  * says so; a group holding a field with an error opens by itself (`force`), so the error and its field can be seen and focused.
  * The contents stay mounted while closed (hidden), so nothing typed is lost.
  */
-export function Fold({ icon, title, summary, req, open: start = false, force, children, tone }: {
+export function Fold({ icon, title, summary, req, open: start = false, force, children, tone, cat }: {
   icon: IconName; title: string; summary?: string; req?: boolean; open?: boolean; force?: boolean; children: ReactNode; tone?: 'final'
+  /** the topic colour of the icon (owner, 29 Nov 2026) */
+  cat?: 'pay' | 'time' | 'home' | 'safe' | 'doc' | 'place' | 'people' | 'lang'
 }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(start)
   const shown = open || !!force
   const id = useId()
   return (
-    <section className={`fold ${tone === 'final' ? 'fold-final' : ''} ${shown ? 'fold-open' : ''}`}>
+    <section className={`fold ${tone === 'final' ? 'fold-final' : ''} ${shown ? 'fold-open' : ''} ${cat ? `cat-${cat}` : ''}`}>
       <h3 className="m-0">
         <button type="button" className="fold-bar" aria-expanded={shown} aria-controls={id} onClick={() => setOpen(!shown)}>
           <span className="fold-ic" aria-hidden><Icon name={icon} size={18} /></span>

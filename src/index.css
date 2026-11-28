@@ -15,6 +15,9 @@
   --hero: 238 239 250; --onhero: 17 19 26; --herotile: 255 255 255; --heroline: 210 212 235;
   --accent: 245 158 11; --onaccent: 17 19 26;
   --elev-hi: inset 0 1px 0 rgb(255 255 255 / .9);
+  --card-ring: .45;
+  /* colours by topic (owner, 29 Nov 2026): money, time, housing and food, safety, documents, place, people, language */
+  --cat-pay: 21 128 61; --cat-time: 3 105 161; --cat-home: 194 65 12; --cat-safe: 190 18 60; --cat-doc: 109 40 217; --cat-place: 15 118 110; --cat-people: 67 56 202; --cat-lang: 162 28 175;
   --elev-1: 0 1px 2px rgb(17 19 26 / .06), 0 1px 1px rgb(17 19 26 / .03);
   --elev-2: 0 1px 2px rgb(17 19 26 / .05), 0 10px 28px -12px rgb(17 19 26 / .18);
   --elev-3: 0 2px 6px rgb(17 19 26 / .06), 0 24px 48px -20px rgb(40 36 120 / .28);
@@ -37,6 +40,8 @@
   --hero: 20 20 34; --onhero: 240 241 246; --herotile: 34 34 52; --heroline: 58 58 86;
   --accent: 251 191 36; --onaccent: 17 19 26;
   --elev-hi: inset 0 1px 0 rgb(255 255 255 / .05);
+  --card-ring: .7;
+  --cat-pay: 74 222 128; --cat-time: 56 189 248; --cat-home: 251 146 60; --cat-safe: 251 113 133; --cat-doc: 167 139 250; --cat-place: 45 212 191; --cat-people: 165 180 252; --cat-lang: 232 121 249;
   --elev-1: 0 1px 2px rgb(0 0 0 / .5);
   --elev-2: 0 1px 2px rgb(0 0 0 / .45), 0 14px 32px -14px rgb(0 0 0 / .85);
   --elev-3: 0 2px 6px rgb(0 0 0 / .5), 0 28px 56px -22px rgb(0 0 0 / .95), 0 0 0 1px rgb(140 150 250 / .06);
@@ -84,12 +89,13 @@ h1[tabindex="-1"]:focus { outline: none }
 
 @layer components {
   /* raised panel: a lighter top edge, a slight vertical gradient and a two-step shadow */
-  .card { @apply border border-line rounded-2xl p-4 sm:p-5 transition-[border-color,box-shadow,transform] duration-200;
-    background: linear-gradient(180deg, rgb(var(--surface)), rgb(var(--surface2))); box-shadow: var(--elev-hi), var(--elev-2) }
+  /* owner, 29 Nov 2026 (like the big apps): no hard border, a soft shadow and a faint ring, more room inside */
+  .card { @apply border border-transparent rounded-[1.25rem] p-5 sm:p-6 transition-[border-color,box-shadow,transform] duration-200;
+    background: linear-gradient(180deg, rgb(var(--surface)), rgb(var(--surface2))); box-shadow: var(--elev-hi), var(--elev-2), 0 0 0 1px rgb(var(--line) / var(--card-ring)) }
   .card-hover { @apply hover:border-primary/50 hover:-translate-y-0.5; }
   .card-hover:hover { box-shadow: var(--elev-hi), var(--elev-3) }
   /* inset well for secondary content inside a card */
-  .card-i { @apply border border-line rounded-xl p-3; background: rgb(var(--surface3) / .5); box-shadow: inset 0 1px 2px rgb(0 0 0 / .05) }
+  .card-i { @apply border border-line/60 rounded-2xl p-3.5; background: rgb(var(--surface3) / .5); box-shadow: inset 0 1px 2px rgb(0 0 0 / .05) }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-transparent px-3.5 sm:px-4 py-2 font-medium leading-[1.375rem] min-h-[40px] transition duration-150 active:scale-[.98] disabled:cursor-not-allowed disabled:active:scale-100 }
   .btn-primary { @apply btn text-onprimary hover:-translate-y-px; background: linear-gradient(180deg, rgb(255 255 255 / .14), transparent 60%), rgb(var(--primary));
     box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 1px 2px rgb(0 0 0 / .2), 0 8px 20px -10px rgb(var(--primary) / .8) }
@@ -101,8 +107,8 @@ h1[tabindex="-1"]:focus { outline: none }
   .input { @apply w-full rounded-xl border border-control px-3 py-2 min-h-[40px] text-ink placeholder:text-muted focus:border-primary transition-colors;
     background: rgb(var(--surface)); box-shadow: inset 0 1px 2px rgb(0 0 0 / .06) }
   .label { @apply block text-sm font-medium text-muted mb-1 }
-  .h1 { @apply text-xl sm:text-2xl lg:text-[1.75rem] font-bold text-ink tracking-tight }
-  .h2 { @apply text-base sm:text-lg font-semibold text-ink }
+  .h1 { @apply text-2xl sm:text-[1.75rem] lg:text-[2rem] font-bold text-ink tracking-tight leading-tight }
+  .h2 { @apply text-[1.0625rem] sm:text-lg font-semibold text-ink }
   /* small all-caps-like section label above a heading */
   .eyebrow { @apply text-xs font-semibold uppercase tracking-wider text-primary }
   .chip { @apply inline-flex items-center gap-1 border rounded-full px-2.5 py-0.5 text-xs font-semibold max-w-full }
@@ -308,12 +314,12 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
 .form-sec-h svg { color: rgb(var(--primary)) }
 
 /* folding form groups (owner, 28 Nov 2026): a card per group with an icon, a summary when closed and a turning arrow */
-.fold { border: 1px solid rgb(var(--line)); border-radius: 1rem; background: rgb(var(--surface)); min-width: 0; transition: border-color .15s ease, box-shadow .15s ease }
+.fold { border: 1px solid rgb(var(--line) / .7); border-radius: 1.1rem; background: rgb(var(--surface)); min-width: 0; transition: border-color .15s ease, box-shadow .15s ease }
 .fold-open { border-color: rgb(var(--primary) / .45); box-shadow: 0 10px 28px -20px rgb(var(--primary) / .55) }
 .fold-bar { width: 100%; display: flex; align-items: center; gap: .75rem; min-height: 56px; padding: .65rem .9rem; border-radius: 1rem; text-align: left; color: rgb(var(--ink)) }
 .fold-bar:hover { background: rgb(var(--surface3) / .6) }
 .fold-bar:focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px }
-.fold-ic { width: 2.25rem; height: 2.25rem; flex-shrink: 0; display: grid; place-items: center; border-radius: .75rem; background: rgb(var(--brand)); color: rgb(var(--brandfg)) }
+.fold-ic { width: 2.4rem; height: 2.4rem; flex-shrink: 0; display: grid; place-items: center; border-radius: .8rem; background: rgb(var(--cat, var(--primary)) / .14); color: rgb(var(--cat, var(--primary))) }
 .fold-chev { color: rgb(var(--muted)); transition: transform .2s ease }
 .fold-open .fold-chev { transform: rotate(180deg) }
 .fold-req { font-size: .6875rem; font-weight: 600; padding: .05rem .45rem; border-radius: 9999px; border: 1px solid rgb(var(--line)); color: rgb(var(--muted)) }
@@ -357,6 +363,13 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
 .pv-timeline > li { position: relative }
 .pv-timeline > li::before { content: ''; position: absolute; left: -1.2rem; top: .35rem; width: .75rem; height: .75rem; border-radius: 9999px; background: rgb(var(--primary)); box-shadow: 0 0 0 3px rgb(var(--surface)) }
 
+/* topic colours (owner, 29 Nov 2026): a class names the topic; the icon chip and a faint tint take its colour */
+.cat-pay { --cat: var(--cat-pay) } .cat-time { --cat: var(--cat-time) } .cat-home { --cat: var(--cat-home) } .cat-safe { --cat: var(--cat-safe) }
+.cat-doc { --cat: var(--cat-doc) } .cat-place { --cat: var(--cat-place) } .cat-people { --cat: var(--cat-people) } .cat-lang { --cat: var(--cat-lang) }
+.cat-ic { display: grid; place-items: center; flex-shrink: 0; border-radius: .8rem; background: rgb(var(--cat, var(--primary)) / .14); color: rgb(var(--cat, var(--primary))) }
+.cat-fg { color: rgb(var(--cat, var(--primary))) }
+.cat-tint { background: rgb(var(--cat, var(--primary)) / .07) }
+
 /* the basic employment contract on screen (owner, 29 Nov 2026): a sheet of paper, dark text on white in both themes */
 .bc-paper { background: #fff; color: #111827; border: 1px solid rgb(var(--line)); border-radius: 1rem; padding: 1.25rem 1.25rem 1.5rem; box-shadow: 0 12px 30px -22px rgb(0 0 0 / .6) }
 @media (min-width: 640px) { .bc-paper { padding: 2rem 2.25rem 2.25rem } }
@@ -374,14 +387,14 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
   font-size: 1.9rem; font-weight: 800; border: 3px solid rgb(var(--surface)); box-shadow: 0 10px 22px -12px rgb(0 0 0 / .5) }
 @media (min-width: 640px) { .pp-logo { width: 5.5rem; height: 5.5rem; margin-top: -2.75rem } }
 .pp-logo.pp-logo-sm { width: 3rem; height: 3rem; margin-top: 0; font-size: 1.25rem; border-radius: .85rem; border-width: 0 }
-.pp-tile { display: flex; align-items: center; gap: .7rem; min-width: 0; padding: .75rem .85rem; border-radius: 1rem; border: 1px solid rgb(var(--line)); background: rgb(var(--surface)) }
-.pp-tile-ic { width: 2.4rem; height: 2.4rem; flex-shrink: 0; display: grid; place-items: center; border-radius: .8rem; background: rgb(var(--brand)); color: rgb(var(--brandfg)) }
+.pp-tile { display: flex; align-items: center; gap: .75rem; min-width: 0; padding: .9rem 1rem; border-radius: 1.1rem; background: rgb(var(--cat, var(--primary)) / .07); box-shadow: 0 0 0 1px rgb(var(--cat, var(--primary)) / .12) }
+.pp-tile-ic { width: 2.5rem; height: 2.5rem; flex-shrink: 0; display: grid; place-items: center; border-radius: .85rem; background: rgb(var(--cat, var(--primary)) / .15); color: rgb(var(--cat, var(--primary))) }
 .pp-bar { display: inline-grid; grid-template-columns: repeat(4, 1.6rem); gap: 3px; flex-shrink: 0 }
 .pp-bar > span { height: .5rem; border-radius: 9999px; background: rgb(var(--surface3)) }
 .pp-bar > span.on { background: rgb(var(--primary)) }
-.pp-ben { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; min-height: 5rem; padding: .6rem; border-radius: 1rem;
-  border: 1px dashed rgb(var(--line)); color: rgb(var(--muted)) }
-.pp-ben.on { border-style: solid; border-color: rgb(var(--ok-line)); background: rgb(var(--ok-bg) / .55); color: rgb(var(--ok-fg)) }
+.pp-ben { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; min-height: 5rem; padding: .7rem; border-radius: 1.1rem;
+  background: rgb(var(--surface3) / .45); color: rgb(var(--muted)) }
+.pp-ben.on { background: rgb(var(--cat, var(--cat-pay)) / .1); color: rgb(var(--cat, var(--cat-pay))) }
 .pp-note { display: flex; align-items: flex-start; gap: .5rem; padding: .55rem .75rem; border-radius: .75rem; font-size: .8125rem;
   border: 1px solid rgb(var(--warn-line)); background: rgb(var(--warn-bg) / .7); color: rgb(var(--warn-fg)) }
 .pp-rings { display: inline-flex; gap: 4px; align-items: center }
@@ -710,7 +723,7 @@ a.prep-strip-warn:hover { filter: brightness(.97) }
 /* the height an app page gets on a "fit" screen: the screen minus the header (4rem) and the page padding (2rem) */
 :root { --app-h: calc(100dvh - 6rem - 1px) }
 /* phones: the whole interface one step smaller (rem-based sizes follow) — body text 15 px, small text never under 12 px */
-@media (max-width: 639px) { html { font-size: calc(93.75% * var(--fs)) } .glass-card.p-5, .card-i.p-5 { padding: 1rem } }
+@media (max-width: 639px) { html { font-size: calc(100% * var(--fs)) } .glass-card.p-5, .card-i.p-5 { padding: 1rem } }
 /* a sideways-scrolling row without a visible bar (the pills keep their focus ring and can be reached with Tab) */
 .no-scrollbar { scrollbar-width: none } .no-scrollbar::-webkit-scrollbar { display: none }
 /* the capsule always fits between the header and the bottom of the screen (owner, Oct 2026: with many items on a short screen its

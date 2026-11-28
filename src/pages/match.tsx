@@ -129,10 +129,10 @@ export function TranslatedNote({ post }: { post: Pick<Post, 'orig' | 'translated
 }
 export function Page({ title, sub, actions, fit, body, children, bare }: { title: string; sub?: ReactNode; actions?: ReactNode; fit?: boolean; body?: string; children: ReactNode; /** the page draws its own heading (the post page's header card) */ bare?: boolean }) {
   void title
-  if (bare) return <div className="space-y-4 sm:space-y-5">{children}</div>
+  if (bare) return <div className="space-y-5 sm:space-y-6">{children}</div>
   const head = <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 shrink-0"><div className="min-w-0"><h1 className="h1">{title}</h1>{sub && <p className="text-muted text-sm sm:text-base mt-0.5 sm:mt-1 max-w-3xl line-clamp-2 sm:line-clamp-none">{sub}</p>}</div>{actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}</div>
-  if (!fit) return <div className="space-y-4 sm:space-y-5">{head}{children}</div>
-  return <div className="space-y-4 sm:space-y-5 fit:space-y-0 fit:flex fit:flex-col fit:gap-3 fit:h-[var(--app-h)]">{head}<div className={`fit:flex-1 fit:min-h-0 ${body ?? 'space-y-4 fit:space-y-3 fit:overflow-y-auto'}`}>{children}</div></div>
+  if (!fit) return <div className="space-y-5 sm:space-y-6">{head}{children}</div>
+  return <div className="space-y-5 sm:space-y-6 fit:space-y-0 fit:flex fit:flex-col fit:gap-3 fit:h-[var(--app-h)]">{head}<div className={`fit:flex-1 fit:min-h-0 ${body ?? 'space-y-4 fit:space-y-3 fit:overflow-y-auto'}`}>{children}</div></div>
 }
 /**
  * Right after the employer's name (owner, Oct 2026: friends read a "Verified" chip as "the employees are verified"): a blue
@@ -427,11 +427,11 @@ export function SeekPage() {
             <p className="text-sm text-muted">{t('m.seek.from', { p: N.place(st.me.origin!.country, st.me.origin!.province) })} <button type="button" className="underline text-primary min-h-[24px]" onClick={() => { setOc(st.me.origin?.country ?? null); setOp(st.me.origin?.province ?? null); setEditOrigin(true); requestAnimationFrame(() => document.getElementById('origin-prov')?.focus()) }}>{t('m.edit')}</button></p>
           </div>
           {/* the same folding groups as the post form (owner, 28 Nov 2026) */}
-          <Fold icon="pin" title={t('m.seek.s2')} req open summary={isCountry(dc) && dp ? N.place(dc, dp) : t('pf.empty')} force={!!fe.invalid('dest-prov')}>
+          <Fold cat="place" icon="pin" title={t('m.seek.s2')} req open summary={isCountry(dc) && dp ? N.place(dc, dp) : t('pf.empty')} force={!!fe.invalid('dest-prov')}>
             <PlaceFields idp="dest-prov" fe={fe} country={dc} province={dp} onCountry={(c) => { setDc(c); setDp(null); fe.clear() }} onProvince={(p) => { setDp(p); fe.clear() }} />
             <p className="text-xs text-muted">{t('m.seek.same')}</p>
           </Fold>
-          <Fold icon="employment" title={t('m.seek.s3')} req open summary={`${N.industry(industry)} · ${t('pf.skills.n', { n: skills.length })}`} force={!!fe.invalid('seek-skills')}>
+          <Fold cat="lang" icon="employment" title={t('m.seek.s3')} req open summary={`${N.industry(industry)} · ${t('pf.skills.n', { n: skills.length })}`} force={!!fe.invalid('seek-skills')}>
             <IndustrySelect value={industry} onChange={setIndustry} label={t('m.industry')} />
             <SkillPicker idp="seek-skills" fe={fe} skills={skills} onChange={(s) => { setSkills(s); fe.clear() }} />
           </Fold>

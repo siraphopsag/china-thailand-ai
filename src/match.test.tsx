@@ -428,7 +428,7 @@ describe('accessibility audit, round 1 (#1, #2, #7)', () => {
     expect(nav).toContain("document.addEventListener('pointerdown', away)")
     expect(nav).toContain('useEffect(() => { setMoreOpen(false) }, [route])')
     // nothing hides under the bottom capsule on phones
-    expect(src('./App.tsx')).toContain('pb-28 md:pb-10') // room for the phone menu capsule (the interface is a step smaller on phones)
+    expect(src('./App.tsx')).toContain('pb-32 md:pb-10') // room for the phone menu capsule (the interface is a step smaller on phones)
     expect(css).toMatch(/@media \(max-width: 767px\) \{ html \{ scroll-padding-bottom: 6rem \} \}/)
   })
   it('#7 focused controls scroll clear of the 64px sticky header', () => {
@@ -450,7 +450,7 @@ describe('accessibility audit, rounds 2–3 (#3–#6, #8–#10)', () => {
     expect(page).not.toMatch(/<a [^>]*title=/)
     // computers and tablets: the rail on the left, under the header; phones: the bar at the bottom with 5 places + More
     expect(page).toContain('class="mn mn-v nav-rail hidden md:block fixed left-4 top-[calc(50%+2rem)]')
-    expect(page).toMatch(/class="mn mn-h md:hidden fixed inset-x-3/)
+    expect(page).toMatch(/class="mn mn-h md:hidden fixed inset-x-4/)
     const bar = page.slice(page.indexOf('mn mn-h md:hidden'))
     expect(bar.slice(0, bar.indexOf('aria-controls="nav-more"')).match(/<a /g)?.length).toBe(5)
     expect(bar).toContain(`aria-label="${T('m.more')}" aria-expanded="false" aria-controls="nav-more"`)
