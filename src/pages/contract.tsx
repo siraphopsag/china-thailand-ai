@@ -223,7 +223,7 @@ export function ContractPage() {
               <p className="text-sm text-muted">{t(canAi ? 'cf.go.d' : 'cf.go.dNoAi')}</p>
               <button type="button" className="btn-primary w-full sm:w-auto justify-center" disabled={!!bad || ai === 'busy'} onClick={() => void checkAll()}><Icon name="ok" size={16} />{ai === 'busy' ? t('c2.ai.busy') : t('cf.go')}</button>
               {findings && <Findings list={findings} />}
-              {ai && ai !== 'busy' && (ai.ok ? <div className="space-y-2 border-t border-line pt-3"><p className="text-sm font-semibold flex items-center gap-1.5"><Icon name="ai" size={15} />{t('cf.ai.h')}</p><AiCheckResult res={ai.result} left={ai.left} /></div>
+              {ai && ai !== 'busy' && (ai.ok ? <div className="space-y-2 border-t border-line pt-3"><p className="text-sm font-semibold flex items-center gap-1.5"><Icon name="ai" size={15} />{t('cf.ai.h')}</p><AiCheckResult res={ai.result} left={ai.left} quoteKey="cf.ai.quote" /></div>
                 : <p className="text-sm text-muted">{t('c2.ai.fail', { why: t(`ai.why.${ai.reason}` as never) })}</p>)}
               {!ai && w.aiVerdict && !aiStale && <p className={`text-sm flex items-center gap-1.5 ${aiHigh ? 'text-danger-fg font-semibold' : 'text-muted'}`}><Icon name={aiHigh ? 'alert' : 'ai'} size={15} />{t(`cf.ai.saved.${w.aiVerdict.verdict}` as never)}</p>}
               {aiStale && <p className="text-sm text-warn-fg flex items-center gap-1.5"><Icon name="warn" size={15} />{t('cf.ai.stale')}</p>}

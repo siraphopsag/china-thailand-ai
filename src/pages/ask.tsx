@@ -37,7 +37,7 @@ function LawRef({ id }: { id: string }) {
 const SEV_TONE = { high: 'border-danger-line bg-danger-bg text-danger-fg', medium: 'border-warn-line bg-warn-bg text-warn-fg', low: 'border-line bg-surface3 text-muted' } as const
 const VERDICT = { ok: ['ok', 'text-ok-fg'], review: ['warn', 'text-warn-fg'], high_risk: ['alert', 'text-danger-fg'] } as const
 
-export function AiCheckResult({ res, left }: { res: AiCheck; left: number | null }) {
+export function AiCheckResult({ res, left, quoteKey = 'ai.chk.quote' }: { res: AiCheck; left: number | null; quoteKey?: 'ai.chk.quote' | 'cf.ai.quote' }) {
   const { t } = useI18n()
   const [icon, tone] = VERDICT[res.verdict]
   return (
@@ -50,7 +50,7 @@ export function AiCheckResult({ res, left }: { res: AiCheck; left: number | null
             <span className={`chip border ${SEV_TONE[f.severity]}`}>{t(`ai.sev.${f.severity}`)}</span>
             <span className="chip bg-surface3">{t(`ai.cat.${f.category}`)}</span>
           </div>
-          {f.quote && <p className="text-sm"><span className="text-xs text-muted block">{t('ai.chk.quote')}</span><q className="italic">{f.quote}</q></p>}
+          {f.quote && <p className="text-sm"><span className="text-xs text-muted block">{t(quoteKey)}</span><q className="italic">{f.quote}</q></p>}
           <p className="text-sm">{f.explanation}</p>
           {f.suggestion && <p className="text-sm"><span className="text-xs text-muted block">{t('ai.chk.fixIt')}</span>{f.suggestion}</p>}
           {f.lawIds.length > 0 && <div><span className="text-xs text-muted">{t('ai.chk.laws')}</span><ul className="space-y-0.5">{f.lawIds.map((id) => <LawRef key={id} id={id} />)}</ul></div>}

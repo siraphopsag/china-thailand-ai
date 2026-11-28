@@ -22,7 +22,7 @@ export interface ContractTerms {
   /** share of the monthly pay the employer may deduct for housing, food, fines or "debts" (percent) */
   deductPct: number
 }
-export type ContractFlag = 'payBelowPost' | 'belowMinWage' | 'passportKept' | 'deposit' | 'noWeeklyDayOff' | 'heavyDeductions'
+export type ContractFlag = 'payMissing' | 'payBelowPost' | 'belowMinWage' | 'passportKept' | 'deposit' | 'noWeeklyDayOff' | 'heavyDeductions'
   // in the employer's own extra clauses (owner, 29 Nov 2026): the usual ways a bad contract hides a trap
   | 'extraPassport' | 'extraDeposit' | 'extraFines' | 'extraNoQuit' | 'extraDebt' | 'extraConfine' | 'extraContact'
 export interface ContractFinding {
@@ -44,6 +44,7 @@ export const MAX_DEDUCT_PCT = 20
 
 /** the laws behind each flag, by country of work. Only provisions checked on 21 Nov 2026 are named (see the plan's legal list). */
 const LAWS: Record<ContractFlag, Record<Country, string[]>> = {
+  payMissing: { CN: ['c2.law.cnMinWage'], TH: ['c2.law.thMinWage'] },
   payBelowPost: { CN: ['c2.law.cnLcl8'], TH: ['c2.law.postTerms'] },
   belowMinWage: { CN: ['c2.law.cnMinWage'], TH: ['c2.law.thMinWage'] },
   passportKept: { CN: ['c2.law.cnLcl9'], TH: ['c2.law.thTip'] },
@@ -103,6 +104,8 @@ export function checkContract(terms: ContractTerms, post: Pick<Post, 'salary' | 
   const add = (flag: ContractFlag, severity: ContractFinding['severity'], clause: number, vars?: ContractFinding['vars']) =>
     out.push({ flag, severity, clause, laws: LAWS[flag][post.country], vars })
   const promised = post.salary && post.salary.currency === terms.currency ? post.salary.min : null
+  // no pay written in (the post did not state one): a contract cannot be signed at 0 (found with the AI check, 29 Nov 2026)
+  if (terms.pay <= 0) add('payMissing', 'high', clauseNo('pay'), { cur: terms.currency })
   if (promised !== null && terms.pay < promised) add('payBelowPost', 'high', clauseNo('pay'), { pay: terms.pay, promised, cur: terms.currency })
   const min = minMonthlyWage(post.country, post.province)
   const local = (post.country === 'CN' ? 'CNY' : 'THB') === terms.currency

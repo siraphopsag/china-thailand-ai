@@ -78,5 +78,7 @@ describe('filling the contract', () => {
     expect(page).toContain("const aiHigh = !!w.aiVerdict && w.aiVerdict.hash === hash && w.aiVerdict.verdict === 'high_risk'")
     expect(page).toContain('const clauses = basicContract(info, w.terms, lang, shared).clauses') // the AI never gets the private blanks
     expect(src('./contractStore.ts')).toContain("const PKEY = 'call.contract.private.v1'")
+    // a contract with no pay is caught by the rules too (found with the AI on Preview, 29 Nov 2026)
+    expect(checkContract({ ...terms, pay: 0 }, { salary: null, country: 'TH', province: 'TH-10' }).map((f) => f.flag)).toContain('payMissing')
   })
 })
