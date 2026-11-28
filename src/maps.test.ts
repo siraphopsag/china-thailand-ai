@@ -43,5 +43,6 @@ describe('the map stays light', () => {
     expect(h).toContain('pins={minePins} onPickCountry={pickCountry} onPickProvince={pickProvince}')
     expect(h).toContain("const k = `${x.country}|${x.province}`")
     expect(src('./index.css')).toContain(".plan-best::after { content: ''; position: absolute; inset: 0;")
+    expect(h).toContain('const myPaged = useEndless(myLive, 20, null, side)') // my posts load 20 at a time (563 at once took 3.4 s)
   })
 })

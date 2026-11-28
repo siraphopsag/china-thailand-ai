@@ -25,7 +25,7 @@ import { Empty, IndustrySelect, MAP_SIZE, MapLayout, NeedRole, Page, PanelTabs, 
 import { VerifyOverview } from './dataMap'
 import { VerifyCard } from './case'
 import { LevelChip } from './seeker-verify'
-import { useFit } from '../components/pager'
+import { EndlessEnd, useEndless, useFit } from '../components/pager'
 import { postToInput } from '../domain/match/remote'
 import { PlanGrid } from './member'
 import { Fold } from '../components/fold'
@@ -141,6 +141,10 @@ export function HirePage() {
     for (const x of st.posts) if (x.employerId === MY_EMPLOYER) { const k = `${x.country}|${x.province}`; const e = by.get(k); if (e) e.n++; else by.set(k, { country: x.country, province: x.province, n: 1 }) }
     return [...by.values()].map((e) => ({ country: e.country, province: e.province, label: `${N.place(e.country, e.province)} · ${t('pv.jobs.n', { n: e.n })}`, tone: 'post' as const }))
   }, [st.posts]) // eslint-disable-line react-hooks/exhaustive-deps
+  // my posts that are still live, 20 at a time as the list is scrolled (owner, 29 Nov 2026: 563 posts were all drawn at once —
+  // 3.4 s to open the tab and 0.4 s on every switch, much slower on a phone)
+  const myLive = useMemo(() => st.posts.filter((x) => x.employerId === MY_EMPLOYER).flatMap((x) => { const sc = scheduleOf(x, pool, now), stage = capStage(stageAt(sc, now), x); return stage === 'expired' ? [] : [{ x, sc, stage }] }), [st.posts, pool, now])
+  const myPaged = useEndless(myLive, 20, null, side)
   const pickCountry = useCallback((x: GeoCode) => { setC(x); setP(null); setForm(false) }, [])
   const pickProvince = useCallback((x: string | null) => { setP(x); setForm(false) }, [])
   if (gate) return <Page title={t('m.emp.title')}>{gate}</Page>
@@ -396,7 +400,8 @@ export function HirePage() {
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="myposts-h" className="h2">{t('m.posts')}</h2><NavLink to="board" className="text-sm font-medium text-primary inline-flex items-center gap-1 min-h-[24px]">{t('m.board')}<Icon name="next" size={14} /></NavLink></div>
         <QuotaBar q={q} kind="post" />
         {!mine.length ? <Empty icon="posts" text={t('m.posts.none')} action={t('m.emp.tab.new')} onAction={() => setSide('new')} /> : (
-          <ul className="space-y-2">{mine.map((x) => { const sc = scheduleOf(x, pool, now), stage = capStage(stageAt(sc, now), x); return stage === 'expired' ? null : (
+          <><ul className="space-y-2">{myPaged.items.map(({ x, sc, stage }) => (
+            
             <PostCard key={x.id} post={x} level={stage} reached>
               {now >= sc.warnAt && <p className="text-sm text-warn-fg flex items-center gap-1.5"><Icon name="hourglass" size={15} />{t('m.em.expiring', { t: until(sc.expiresAt) })}</p>}
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -406,7 +411,8 @@ export function HirePage() {
                 {!x.held && <button type="button" className="inline-flex items-center gap-1 text-sm font-medium min-h-[24px] hover:underline underline-offset-4" onClick={() => renewIt(x)} disabled={renewing === x.id} aria-label={`${t('m.em.renew')}: ${x.position}`}><Icon name="renew" size={14} />{renewing === x.id ? t('m.ask.busy') : t('m.em.renew')}</button>}
                 <button type="button" className="inline-flex items-center gap-1 text-sm font-medium text-danger-fg min-h-[24px] hover:underline underline-offset-4" onClick={() => remove(x)} disabled={deleting === x.id} aria-label={`${t('m.post.delete')}: ${x.position}`}><Icon name="trash" size={14} />{deleting === x.id ? t('m.ask.busy') : t('m.post.delete')}</button>
               </div>
-            </PostCard>) })}</ul>)}
+            </PostCard>))}</ul>
+          <EndlessEnd e={myPaged} /></>)}
       </section>)}
       </MapLayout>
 
