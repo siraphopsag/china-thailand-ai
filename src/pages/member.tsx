@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useI18n } from '../i18n'
 import { useMatch } from '../matchData'
-import { memberActive } from '../domain/match/logic'
+import { memberActive, pinQuota, postQuota } from '../domain/match/logic'
+import { DAY_MS } from '../domain/match/release'
 import { FREE_POSTS_PER_WEEK, MEMBER_PINS_PER_WEEK, MEMBER_POSTS_PER_WEEK, PINS_PER_WEEK, PLANS, type PlanId } from '../domain/match/types'
 import { Icon } from '../components/icons'
-import { Page, Toast, useGate, useNames } from './match'
+import { Page, QuotaBar, Toast, useGate, useNames } from './match'
 
 /**
  * Membership (owner, Oct 2026): three plans — 1 month 59 baht, 6 months 349 baht, 1 year 599 baht. The prices are shown struck
@@ -47,38 +48,97 @@ export function PlanGrid({ compact, onJoined }: { compact?: boolean; onJoined?: 
   )
 }
 
+/**
+ * The membership page (owner, 29 Nov 2026: "old and plain"; chosen: a status card with the allowance used this cycle, a
+ * free–member table, plan cards to pick from with one button below them, and questions about membership).
+ */
 export function MemberPage() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const N = useNames()
-  const { st, limitNow } = useMatch()
+  const { st, limitNow, subscribe, mode } = useMatch()
   const [msg, setMsg] = useState<{ tone: 'info' | 'danger'; text: string } | null>(null)
+  const [plan, setPlan] = useState<PlanId>('y1')
+  const [busy, setBusy] = useState(false)
   const gate = useGate('member')
   if (gate) return <Page title={t('m.plan.title')}>{gate}</Page>
   const active = memberActive(st, limitNow)
-  const perks: [string, string][] = [
-    [t('m.plan.perkEmployer'), t('m.plan.perkEmployer.d', { from: FREE_POSTS_PER_WEEK, to: MEMBER_POSTS_PER_WEEK })],
-    [t('m.plan.perkSeeker'), t('m.plan.perkSeeker.d', { from: PINS_PER_WEEK, to: MEMBER_PINS_PER_WEEK })],
-    [t('m.plan.perkBadge'), t('m.plan.perkBadge.d')],
+  const daysLeft = active && st.memberUntil ? Math.max(0, Math.ceil((Date.parse(st.memberUntil) - limitNow) / DAY_MS)) : null
+  const showPosts = st.role !== 'seeker', showPins = st.role !== 'employer'
+  const monthly = PLANS[0].price
+  const can = mode === 'local' || mode === 'remote'
+  const planName = (id: PlanId) => t(`m.plan.${id}` as never)
+  const join = async () => { setBusy(true); const until = await subscribe(plan); setBusy(false); if (until) setMsg({ tone: 'info', text: t('m.plan.done', { d: N.day(until) }) }) }
+  const rows: [string, string, string][] = [
+    [t('mb.cmp.posts'), String(FREE_POSTS_PER_WEEK), String(MEMBER_POSTS_PER_WEEK)],
+    [t('mb.cmp.pins'), String(PINS_PER_WEEK), String(MEMBER_PINS_PER_WEEK)],
+    [t('mb.cmp.badge'), t('mb.no'), t('mb.yes')],
+    [t('mb.cmp.price'), t('m.plan.free'), t('m.plan.free')],
   ]
   return (
-    <Page title={t('m.plan.title')} sub={t('m.plan.sub')} fit>
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4 items-stretch">
-      <section className="glass-card p-4 flex flex-wrap items-center gap-3" aria-labelledby="mb-now">
-        <span className="glass-drop w-10 h-10 shrink-0"><Icon name="crown" size={20} /></span>
-        <div className="min-w-0">
-          <h2 id="mb-now" className="font-semibold">{t('m.plan.status')}</h2>
-          <p className="text-sm">{active ? (st.memberUntil ? t('m.plan.until', { d: N.day(st.memberUntil) }) : t('m.plan.member')) : t('m.plan.free.status')}</p>
-        </div>
-      </section>
-      <section className="glass-card p-4 space-y-2" aria-labelledby="mb-perks">
-        <h2 id="mb-perks" className="h2">{t('m.plan.perks')}</h2>
-        <ul className="grid sm:grid-cols-3 gap-2">{perks.map(([k, d]) => (
-          <li key={k} className="flex items-start gap-2 text-xs"><Icon name="check" size={15} className="text-ok-fg mt-0.5 shrink-0" /><span><b>{k}</b> — {d}</span></li>))}</ul>
-      </section>
-      </div>
+    <Page title={t('m.plan.title')} sub={t('m.plan.sub')}>
       <Toast msg={msg} />
-      <PlanGrid onJoined={(until) => setMsg({ tone: 'info', text: t('m.plan.done', { d: N.day(until) }) })} />
-      <p className="text-xs text-muted">{t('m.pk.note')}</p>
+      <div className="grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 items-start">
+        <div className="space-y-6">
+          {/* where I stand: free or member, until when, and the allowance used this cycle */}
+          <section className={`mb-hero space-y-4 ${active ? '' : 'is-free'}`} aria-labelledby="mb-now">
+            <div className="flex items-center gap-3">
+              <span className={`grid place-items-center w-12 h-12 rounded-2xl shrink-0 ${active ? 'bg-white/20' : 'bg-primary text-white'}`} aria-hidden><Icon name="crown" size={24} /></span>
+              <div className="min-w-0">
+                <p className="text-sm opacity-80" id="mb-now">{t('m.plan.status')}</p>
+                <p className="text-2xl font-bold leading-tight">{active ? t('mb.member') : t('mb.free')}</p>
+              </div>
+              {daysLeft !== null && <span className="ml-auto shrink-0 rounded-full px-3 py-1 text-xs font-semibold bg-white/20">{t('mb.left', { n: daysLeft })}</span>}
+            </div>
+            <p className="text-sm">{active ? (st.memberUntil ? t('mb.until', { d: N.day(st.memberUntil) }) : t('m.plan.member')) : t('mb.free.d')}</p>
+            <div className="mb-usage space-y-3">
+              <p className="text-xs font-semibold opacity-80">{t('mb.usage')}</p>
+              {showPosts && <QuotaBar q={postQuota(st, limitNow)} kind="post" />}
+              {showPins && <QuotaBar q={pinQuota(st, limitNow)} kind="pin" />}
+            </div>
+          </section>
+
+          {/* free and member side by side */}
+          <section className="card !p-0 overflow-hidden" aria-labelledby="mb-cmp">
+            <h2 id="mb-cmp" className="h2 px-5 pt-5 pb-2">{t('mb.cmp')}</h2>
+            <div className="px-2 pb-3 overflow-x-auto">
+              <table className="mb-table">
+                <thead><tr><th scope="col">{t('mb.cmp.what')}</th><th scope="col">{t('mb.free')}</th><th scope="col" className="is-mem"><span className="inline-flex items-center gap-1"><Icon name="crown" size={13} />{t('mb.member')}</span></th></tr></thead>
+                <tbody>{rows.map(([k, a, b]) => <tr key={k}><th scope="row" className="font-medium">{k}</th><td>{a}</td><td className="is-mem">{b}</td></tr>)}</tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <div className="space-y-6">
+          {/* pick a plan, then one button */}
+          <section className="space-y-3" aria-labelledby="mb-pick">
+            <h2 id="mb-pick" className="h2">{t('mb.pick')}</h2>
+            <div role="radiogroup" aria-labelledby="mb-pick" className="grid sm:grid-cols-3 gap-3">{PLANS.map((p) => {
+              const perMonth = Math.round(p.price / p.months), save = Math.round((1 - p.price / (monthly * p.months)) * 100), best = p.id === 'y1'
+              return (
+                <button key={p.id} type="button" role="radio" aria-checked={plan === p.id} onClick={() => setPlan(p.id)} className="mb-plan">
+                  <span className="flex items-center justify-between gap-2"><b className="text-lg">{planName(p.id)}</b><span className="mb-radio" aria-hidden /></span>
+                  {best && <span className="chip rar rar-1 self-start"><Icon name="star" size={11} className="fill-current" />{t('m.plan.best')}</span>}
+                  <span className="flex flex-wrap items-baseline gap-x-2"><span className="price-was text-muted"><span className="sr-only">{t('m.pk.priceSr')} </span>{t('m.plan.price', { n: fmt(p.price, lang) })}</span><span className="text-xl font-bold text-ok-fg">{t('m.plan.free')}</span></span>
+                  {p.months > 1 && <span className="text-xs text-muted">{t('m.plan.perMonth', { n: fmt(perMonth, lang) })}{save >= 5 ? ` · ${t('m.plan.save', { n: save })}` : ''}</span>}
+                </button>)
+            })}</div>
+            <button type="button" className="btn-primary w-full justify-center !min-h-[52px] text-base" disabled={!can || busy} onClick={join}>
+              <Icon name="crown" size={18} />{t(active ? 'mb.extend' : 'mb.join', { p: planName(plan) })}
+            </button>
+            <p className="text-xs text-muted">{t('m.pk.note')}</p>
+          </section>
+
+          <section className="space-y-2.5" aria-labelledby="mb-faq">
+            <h2 id="mb-faq" className="h2">{t('mb.faq')}</h2>
+            {(['cancel', 'again', 'price', 'remind'] as const).map((k) => (
+              <details key={k} className="hp-qa">
+                <summary><span className="cat-ic" aria-hidden><Icon name="help" size={15} /></span><span className="min-w-0">{t(`mb.q.${k}`)}</span><Icon name="down" size={18} className="hp-chev" /></summary>
+                <p>{t(`mb.a.${k}`)}</p>
+              </details>))}
+          </section>
+        </div>
+      </div>
     </Page>
   )
 }

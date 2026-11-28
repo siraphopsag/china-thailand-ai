@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { LANGS, tk, useI18n } from '../i18n'
-import { ACCENTS, TEXT_SCALE, TEXT_SIZES, useTheme } from '../theme'
+import { tk, useI18n } from '../i18n'
+import { useTheme } from '../theme'
 import { NavLink, go, useSearchParam } from '../store'
 import { useMatch } from '../matchData'
 import { useAuth , demoNumber } from '../auth'
@@ -21,7 +21,7 @@ import { Icon, type IconName } from '../components/icons'
 import { useConfirm } from '../components/confirm'
 import { PagedList } from '../components/pager'
 import { Drawer } from '../components/drawer'
-import { motionOff, setMotionOff } from '../components/ui/background-paths'
+import { motionOff } from '../components/ui/background-paths'
 import { NeedLogin } from './auth'
 import { VerifyCard } from './case'
 import { NeedVerifySeeker, SeekerVerifyCard, seekerLevel, useSeekerVerify } from './seeker-verify'
@@ -894,56 +894,9 @@ export function PreparePage() {
     </Page>
   )
 }
-export function SettingsPage() {
-  const { t, lang, setLang } = useI18n()
-  const { theme, toggle, accent, setAccent, textSize, setTextSize, liteMode, setLiteMode, lite, liteByAuto } = useTheme()
-  const [accentMsg, setAccentMsg] = useState('')
-  const { reset, mode } = useMatch()
-  const [done, setDone] = useState(false)
-  const [motion, setMotion] = useState(() => !motionOff())
-  const [ask, askDialog] = useConfirm()
-  return (
-    <Page title={t('m.settings.title')} fit>
-      <div className="grid lg:grid-cols-2 gap-4 items-start">
-      <section className="card space-y-4" aria-label={t('m.settings.look')}>
-        <fieldset><legend className="label">{t('m.settings.lang')}</legend><div className="flex flex-wrap gap-2">{LANGS.map((l) => <button key={l.id} type="button" lang={l.html} aria-pressed={lang === l.id} onClick={() => setLang(l.id)} className={`min-h-[44px] px-4 rounded-lg border ${lang === l.id ? 'border-primary bg-brand text-brandfg font-semibold' : 'border-control hover:bg-surface3'}`}>{l.label}</button>)}</div></fieldset>
-        <fieldset><legend className="label">{t('m.settings.theme')}</legend><div className="flex gap-2">{(['light', 'dark'] as const).map((m) => <button key={m} type="button" aria-pressed={theme === m} onClick={() => theme !== m && toggle()} className={`min-h-[44px] px-4 rounded-lg border flex items-center gap-2 ${theme === m ? 'border-primary bg-brand text-brandfg font-semibold' : 'border-control hover:bg-surface3'}`}><Icon name={m} size={16} />{t(m === 'light' ? 'm.settings.light' : 'm.settings.dark')}</button>)}</div></fieldset>
-        {/* text size (owner, 27 Nov 2026): the sample letter shows each size at its real scale */}
-        <fieldset aria-describedby="text-hint"><legend className="label">{t('m.settings.text')}</legend><div className="flex flex-wrap gap-2">{TEXT_SIZES.map((s) => (
-          <button key={s} type="button" aria-pressed={textSize === s} onClick={() => setTextSize(s)}
-            className={`min-h-[44px] px-3.5 rounded-lg border flex items-center gap-2 ${textSize === s ? 'border-primary bg-brand text-brandfg font-semibold' : 'border-control hover:bg-surface3'}`}>
-            <span aria-hidden className="font-bold leading-none" style={{ fontSize: `${16 * TEXT_SCALE[s]}px` }}>ก</span>{t(`m.settings.text.${s}` as never)}</button>))}</div>
-          <p id="text-hint" className="text-xs text-muted mt-1">{t('m.settings.text.d')}</p></fieldset>
-        {/* accent colour (owner, Oct 2026): the swatch is decoration; the name is the label */}
-        <fieldset aria-describedby="accent-hint"><legend className="label">{t('m.settings.accent')}</legend><div className="flex flex-wrap gap-2">{ACCENTS.map((a) => (
-          <button key={a} type="button" aria-pressed={accent === a} onClick={() => { setAccent(a); setAccentMsg(t('m.settings.accentDone', { c: t(`m.accent.${a}` as never) })) }}
-            className={`min-h-[40px] pl-2 pr-3.5 rounded-lg border flex items-center gap-2 ${accent === a ? 'border-primary ring-2 ring-primary/40 font-semibold' : 'border-control hover:bg-surface3'}`}>
-            <span aria-hidden className={`w-7 h-7 rounded-md swatch-${a}`} />{t(`m.accent.${a}` as never)}</button>))}</div>
-          <p id="accent-hint" className="text-xs text-muted mt-1">{t('m.settings.accent.d')}</p>
-          <p role="status" className="text-sm font-medium text-primary mt-1">{accentMsg}</p>
-          </fieldset>
-      </section>
-      <section className="card space-y-4" aria-label={t('m.settings.other')}>
-        {/* the home hero's moving lines (WCAG 2.2.2: a way to stop them; owner asked for no button on the hero itself) */}
-        <fieldset aria-describedby="motion-hint"><legend className="label">{t('m.settings.motion')}</legend><div className="flex gap-2">{([true, false] as const).map((on) => <button key={String(on)} type="button" aria-pressed={motion === on} onClick={() => { setMotion(on); setMotionOff(!on) }} className={`min-h-[44px] px-4 rounded-lg border ${motion === on ? 'border-primary bg-brand text-brandfg font-semibold' : 'border-control hover:bg-surface3'}`}>{t(on ? 'm.settings.on' : 'm.settings.off')}</button>)}</div>
-          <p id="motion-hint" className="text-xs text-muted mt-1">{t('m.settings.motion.d')}</p></fieldset>
-        {/* fewer effects for older phones (owner, Oct 2026) */}
-        <fieldset aria-describedby="lite-hint"><legend className="label">{t('m.settings.lite')}</legend><div className="flex flex-wrap gap-2">{(['auto', 'on', 'off'] as const).map((m) => <button key={m} type="button" aria-pressed={liteMode === m} onClick={() => setLiteMode(m)} className={`min-h-[44px] px-4 rounded-lg border ${liteMode === m ? 'border-primary bg-brand text-brandfg font-semibold' : 'border-control hover:bg-surface3'}`}>{t(m === 'auto' ? 'm.settings.lite.auto' : m === 'on' ? 'm.settings.on' : 'm.settings.off')}</button>)}</div>
-          <p id="lite-hint" className="text-xs text-muted mt-1">{t('m.settings.lite.d')}</p>
-          <p role="status" className="text-sm mt-1 inline-flex items-center gap-1.5"><Icon name="gauge" size={15} className="text-primary" />{t('m.settings.lite.now', { s: t(lite ? 'm.settings.lite.isOn' : 'm.settings.lite.isOff') })}{liteByAuto && ` · ${t('m.settings.lite.byAuto')}`}</p></fieldset>
-        {mode === 'local' && <div className="border-t border-line pt-3 space-y-2"><p className="text-sm text-muted">{t('m.settings.reset.d')}</p>
-          <button type="button" className="btn-ghost" onClick={async () => { if (await ask(t('m.settings.reset.d'), { yes: t('m.settings.reset'), danger: true })) { reset(); setDone(true) } }}>{t('m.settings.reset')}</button>
-          <p role="status" className="text-sm">{done && t('m.settings.resetDone')}</p></div>}
-        {askDialog}
-      </section>
-      </div>
-    </Page>
-  )
-}
-export function HelpPage() {
-  const { t } = useI18n()
-  return <Page title={t('m.help.title')}><section className="glass-card p-5 space-y-3 text-sm"><p>{t('m.help.seeker')}</p><p>{t('m.help.employer')}</p><p className="text-muted">{t('m.proto')}</p></section></Page>
-}
+// Settings and Help moved to their own files (owner, 29 Nov 2026: a new design for both)
+export { SettingsPage } from './settings'
+export { HelpPage } from './help'
 
 /* ================= admin back office ================= */
 /* The back office in tabs (owner, Oct 2026: one long page was hard to read; on a computer it must not scroll): an overview of what

@@ -1,0 +1,70 @@
+// Settings, Help and Membership redesign (owner, 29 Nov 2026: "the three pages look old and plain")
+import { describe, expect, it } from 'vitest'
+import type { ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { LanguageProvider } from './i18n'
+import { tr } from './i18n/core'
+import { ThemeProvider, ACCENTS, TEXT_SIZES } from './theme'
+import { MatchProvider } from './matchData'
+import { AuthProvider } from './auth'
+import { seedState } from './domain/match/seed'
+import { FREE_POSTS_PER_WEEK, MEMBER_PINS_PER_WEEK, MEMBER_POSTS_PER_WEEK, PINS_PER_WEEK, type MatchState } from './domain/match/types'
+import { SettingsPage } from './pages/settings'
+import { HelpPage } from './pages/help'
+import { MemberPage } from './pages/member'
+import { help29 } from './locales/help29'
+
+const NOW = Date.parse('2026-10-03T08:00:00.000Z')
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const T = (k: string, v?: Record<string, string | number>) => esc(tr(k as never, v, 'th'))
+function html(node: ReactNode, st: MatchState): string {
+  const g = globalThis as { document?: unknown }
+  const had = 'document' in g, prev = g.document
+  g.document = { documentElement: { getAttribute: () => null, setAttribute: () => {}, removeAttribute: () => {}, lang: 'th' } }
+  try { return renderToStaticMarkup(<ThemeProvider><LanguageProvider><AuthProvider enabled={false}><MatchProvider initial={st}>{node}</MatchProvider></AuthProvider></LanguageProvider></ThemeProvider>) }
+  finally { if (had) g.document = prev; else delete g.document }
+}
+
+describe('Settings in the iPhone style', () => {
+  it('grouped rows with a coloured icon, segmented controls, a 5-step text slider, round swatches, a switch and a preview', () => {
+    const h = html(<SettingsPage />, seedState(NOW))
+    for (const k of ['st2.g.look', 'st2.g.smooth', 'st2.g.more', 'st2.preview', 'm.settings.lang', 'm.settings.theme', 'm.settings.text', 'm.settings.accent', 'm.settings.motion', 'm.settings.lite']) expect(h, k).toContain(T(k))
+    expect(h.match(/class="ios-group"/g)!.length).toBeGreaterThanOrEqual(3)
+    expect(h).toContain(`max="${TEXT_SIZES.length - 1}"`) // five steps
+    for (const a of ACCENTS) expect(h).toContain(`swc swatch-${a}`)
+    expect(h).toContain('role="switch" class="sw"')
+    for (const to of ['/help', '/member', '/privacy', '/terms']) expect(h).toContain(`href="${to}"`)
+  })
+})
+
+describe('Help', () => {
+  it('a search box, topics, folding answers, first steps for each role, the policies in short with links, and a contact box', () => {
+    const h = html(<HelpPage />, seedState(NOW))
+    expect(h).toContain('type="search"')
+    for (const k of ['hp.t.start', 'hp.t.seek', 'hp.t.hire', 'hp.t.contract', 'hp.t.safe', 'hp.t.member', 'hp.t.account']) expect(h, k).toContain(T(k))
+    expect(h.match(/<details class="hp-qa/g)!.length).toBe(6) // six first, then a button for all 16
+    expect(h).toContain(T('hp.all', { n: 16 }))
+    expect(h).toContain(T('hp.a.pins', { pins: PINS_PER_WEEK, mpins: MEMBER_PINS_PER_WEEK })) // the numbers the site uses
+    expect(h).toContain(T('hp.a.posts', { posts: FREE_POSTS_PER_WEEK, mposts: MEMBER_POSTS_PER_WEEK }))
+    expect(h.match(/<li class="hp-step">/g)!.length).toBe(5)
+    for (const k of ['hp.p.pdpa', 'hp.p.rights', 'hp.p.device', 'hp.p.ai', 'hp.p.terms']) expect(h, k).toContain(T(k))
+    for (const to of ['/privacy', '/terms', '/safety', '/sos']) expect(h).toContain(`href="${to}"`)
+    expect(h).toContain('href="tel:1694"'); expect(h).toContain('href="mailto:c.a.l.l.project00@gmail.com"')
+  })
+  it('every new message has Thai, Chinese and English', () => {
+    for (const [k, v] of Object.entries(help29)) { expect(v.length, k).toBe(3); expect(v[0], k).toMatch(/[฀-๿]|^[A-Za-z0-9 ,.:·()–—“”’/{}-]+$/); expect(v[1], k).toMatch(/[一-鿿]|^[A-Za-z0-9 ,.:·()–—“”’/{}-]+$/) }
+  })
+})
+
+describe('Membership', () => {
+  it('a status card with the allowance used, a free–member table, plan cards to pick with one button, and questions', () => {
+    const st = seedState(NOW); st.role = 'employer'
+    const h = html(<MemberPage />, st)
+    expect(h).toContain('mb-hero'); expect(h).toContain(T('mb.usage'))
+    expect(h).toContain('<table class="mb-table">')
+    expect(h.match(/role="radio"/g)!.length).toBe(3)
+    expect(h).toContain('aria-checked="true" class="mb-plan"') // the year plan is chosen first
+    expect(h).toContain(T('mb.join', { p: tr('m.plan.y1', undefined, 'th') }))
+    expect(h.match(/<details class="hp-qa">/g)!.length).toBe(4)
+  })
+})

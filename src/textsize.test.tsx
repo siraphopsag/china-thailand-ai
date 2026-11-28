@@ -8,7 +8,7 @@ describe('text size', () => {
     expect(TEXT_SIZES).toHaveLength(5); expect(TEXT_SCALE.md).toBe(1)
     expect(TEXT_SCALE.sm).toBeLessThan(1); expect(TEXT_SCALE.xxl).toBeGreaterThan(TEXT_SCALE.xl)
   })
-  it('the settings page offers all five', () => { const m = readFileSync('src/pages/match.tsx', 'utf8'); expect(m).toContain('TEXT_SIZES.map'); expect(m).toContain("setTextSize(s)") })
+  it('the settings page offers all five', () => { const m = readFileSync('src/pages/settings.tsx', 'utf8'); expect(m).toContain('max={TEXT_SIZES.length - 1}'); expect(m).toContain('setTextSize(TEXT_SIZES[Number(e.target.value)])') })
   it('the root size and fixed sizes follow --fs, and the page restores it before paint', () => {
     const css = readFileSync('src/index.css', 'utf8')
     expect(css).toContain('font-size: calc(100% * var(--fs))'); expect(css).toContain('html[data-text="xxl"] { --fs: 1.5 }')

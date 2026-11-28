@@ -119,9 +119,9 @@ describe('Background Paths in the home hero (still lines + moving light: A runs 
   it('no button on the hero (owner); the on/off switch is in Settings, next to language and theme (WCAG 2.2.2)', () => {
     expect(html).not.toContain('<button')
     expect(css).not.toContain('bg-paths-toggle')
-    const m = src('./pages/match.tsx')
-    expect(m).toContain("<legend className=\"label\">{t('m.settings.motion')}</legend>")
-    expect(m).toContain('aria-pressed={motion === on} onClick={() => { setMotion(on); setMotionOff(!on) }}')
+    const m = src('./pages/settings.tsx') // an iPhone-style switch since 29 Nov 2026
+    expect(m).toContain("label={t('m.settings.motion')}")
+    expect(m).toContain('role="switch" className="sw" aria-checked={motion} aria-labelledby="st-motion" onClick={() => { setMotion(!motion); setMotionOff(motion) }}')
     expect(tr('m.settings.motion', undefined, 'th')).toBe('ภาพเคลื่อนไหวหน้าแรก')
     expect([tr('m.settings.on', undefined, 'th'), tr('m.settings.off', undefined, 'th')]).toEqual(['เปิด', 'ปิด'])
     expect(src('./components/ui/background-paths.tsx')).toContain("matchMedia('(prefers-reduced-motion: reduce)').matches")
