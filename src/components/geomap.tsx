@@ -307,7 +307,9 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
   // (owner, 27 Nov 2026), never further out (a tap that threw the map back out to the preset size made him dizzy). Clearing
   // the choice leaves the map where it is.
   const last = useRef({ country, province, w, h }), placed = useRef(false)
-  useEffect(() => {
+  // a layout effect, so the first view is set before the map is first shown (owner, 29 Nov 2026: opening the post page on a
+  // phone, the map showed at the default size for a moment and then jumped in — it looked like a small zoom and drew twice)
+  useLayoutEffect(() => {
     const was = last.current; last.current = { country, province, w, h }
     if (!shapes.length) return
     // opening the page (or turning the phone): the map is simply there, with no flight in (owner, 29 Nov 2026)

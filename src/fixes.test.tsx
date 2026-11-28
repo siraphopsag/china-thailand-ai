@@ -149,3 +149,10 @@ describe('the owner asked: on a phone the map stays still until tapped, then ope
     expect(css).toContain('.map-full { position: fixed; inset: 0; z-index: 70')
   })
 })
+
+describe('the owner found: opening the post page on a phone, the map made a small zoom (29 Nov 2026)', () => {
+  it('the first view is set in a layout effect, so the map is never shown at the default view first', () => {
+    const g = src('./components/geomap.tsx')
+    expect(g).toMatch(/placed = useRef\(false\)\n(?:\s*\/\/.*\n)*\s*useLayoutEffect\(\(\) => \{\n\s*const was = last\.current/)
+  })
+})
