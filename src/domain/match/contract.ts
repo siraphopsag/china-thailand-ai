@@ -6,6 +6,7 @@
 // contracts. Pure: no React, no storage.
 import type { Country, Currency, Post } from './types'
 import { minMonthlyWage } from './minwage'
+import { BASIC_CLAUSES } from './basicContract'
 
 /** the clauses a basic contract fixes; every number is per month unless stated */
 export interface ContractTerms {
@@ -32,7 +33,8 @@ export interface ContractFinding {
   vars?: Record<string, string | number>
 }
 /** the clause order of the draft contract (shown numbered on the page) */
-export const CLAUSES = ['parties', 'pay', 'hours', 'documents', 'deposit', 'deductions', 'law'] as const
+// the basic employment contract's clauses (owner, 29 Nov 2026: a full contract of the country of work, basicContract.ts)
+export const CLAUSES = BASIC_CLAUSES
 const clauseNo = (k: (typeof CLAUSES)[number]) => CLAUSES.indexOf(k) + 1
 
 /** the most a contract may deduct in a month before it is flagged (Thai Labour Protection Act s.76 caps deductions; one fifth) */

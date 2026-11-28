@@ -7,31 +7,36 @@
 // signed in (shared.ts, SQL 0014: each signs on their own device and sees the other's signature at once); the sample and the local
 // demo keep it on this device (contractStore.ts). Not legal advice.
 import { useEffect, useMemo, useState } from 'react'
-import { tr, type Lang } from '../i18n/core'
 import { useI18n } from '../i18n'
 import { useMatch } from '../matchData'
 import { useSearchParam } from '../store'
-import { CLAUSES, checkContract, draftFromPost, riskyDraft, termsProblem, type ContractFinding, type ContractTerms } from '../domain/match/contract'
+import { checkContract, draftFromPost, riskyDraft, termsProblem, type ContractFinding, type ContractTerms } from '../domain/match/contract'
 import { identityCheck, parseMrz, type IdRecord } from '../domain/match/mrz'
 import { addSignature, reviewNotes, sha256, signBlock, signStatus, type Review, type Side, type SignState } from '../domain/match/sign'
 import { minMonthlyWage } from '../domain/match/minwage'
 import { localDay } from '../domain/match/logic'
-import { ME, MY_EMPLOYER, type Country, type Currency, type Salary } from '../domain/match/types'
+import { ME, MY_EMPLOYER, type Benefit, type Country, type Currency, type Employment, type Salary } from '../domain/match/types'
 import { clearContract, cleanContract, loadContract, saveContract, type ContractSave } from '../contractStore'
 import { isUuid, useRemoteContract } from '../shared'
 import { Icon, type IconName } from '../components/icons'
 import { Warn } from '../components/ui'
-import { Page, useNames } from './match'
+import { Page, useApplicantName, useNames } from './match'
 import { useAuth } from '../auth'
 import { aiContract } from '../ai/client'
 import type { AiCheck, AiResponse } from '../ai/spec'
 import { AiCheckResult } from './ask'
-import { IdentityStep, ReviewStep, SignStep, SAMPLE_MRZ, SAMPLE_RECORD, badSampleMrz, idHigh } from './contract-steps'
+import { ContractPaperView, IdentityStep, ReviewStep, SignStep, SAMPLE_MRZ, SAMPLE_RECORD, badSampleMrz, idHigh } from './contract-steps'
+import { basicContract, paperLines } from '../domain/match/basicContract'
+import type { PostExtras } from '../domain/match/postExtras'
 
 /** the post a contract is checked against (a real post of one of my cases, or the training sample from the slides) */
-interface ContractPost { id: string; company: string; position: string; country: Country; province: string; salary: Salary | null; sample: boolean }
+interface ContractPost { id: string; company: string; position: string; country: Country; province: string; salary: Salary | null; sample: boolean
+  /** what the basic contract is filled from (owner, 29 Nov 2026) */
+  startDate: string | null; employment: Employment | null; benefits: Benefit[]; extras: PostExtras }
 /** the sample case (24 Nov 2026): an invented Chinese worker, 李明, in guest relations at an invented Bangkok hotel (Thai law applies) */
-export const SAMPLE_POST: ContractPost = { id: 'sample', company: '@c2.sample.company', position: '@c2.sample.position', country: 'TH', province: 'TH-10', salary: { min: 36000, max: 36000, currency: 'THB' }, sample: true }
+export const SAMPLE_POST: ContractPost = { id: 'sample', company: '@c2.sample.company', position: '@c2.sample.position', country: 'TH', province: 'TH-10', salary: { min: 36000, max: 36000, currency: 'THB' }, sample: true,
+  startDate: '2026-12-15', employment: 'permanent', benefits: ['housing', 'meals', 'insurance', 'workDocs'],
+  extras: { hours: { from: '09:00', to: '18:00' }, days: 6, ot: 'paid', contract: 24, probation: 3, pay: 'monthly', housing: 'free', room: 2, meals: 2 } }
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 const STEPS = ['check', 'id', 'review', 'sign'] as const
@@ -43,6 +48,7 @@ const emptyRecord = (country: Country): IdRecord => ({ surname: '', given: '', b
 export function ContractPage() {
   const { t, lang } = useI18n()
   const N = useNames()
+  const nameOf = useApplicantName()
   const { st, now, mode } = useMatch()
   const { status, online } = useAuth()
   const today = localDay(new Date(now).toISOString())
@@ -56,7 +62,8 @@ export function ContractPage() {
       const p = st.posts.find((x) => x.id === c.postId)
       if (!p || (c.seekerId !== ME && p.employerId !== MY_EMPLOYER)) return []
       const sides: Side[] = [...(c.seekerId === ME ? ['worker' as const] : []), ...(p.employerId === MY_EMPLOYER ? ['employer' as const] : [])]
-      return [{ caseId: c.id, sides, post: { id: p.id, company: p.company, position: p.position, country: p.country, province: p.province, salary: p.salary, sample: !!p.sample } as ContractPost }]
+      return [{ caseId: c.id, sides, post: { id: p.id, company: p.company, position: p.position, country: p.country, province: p.province, salary: p.salary, sample: !!p.sample,
+        startDate: p.startDate, employment: p.employment, benefits: p.benefits, extras: p.extras ?? {} } as ContractPost }]
     })
     return [...mine, { caseId: 'sample', sides: ['worker', 'employer'] as Side[], post: SAMPLE_POST }]
   }, [st.cases, st.posts])
@@ -93,15 +100,22 @@ export function ContractPage() {
   const block = signBlock({ checked: !!findings, contractHigh, idChecked: !!idFindings, idHigh: idHigh(idFindings) })
 
   const name = (s: string) => (s.startsWith('@') ? t(s.slice(1) as never) : s)
-  const workerName = parsed?.ok ? `${parsed.value.given} ${parsed.value.surname}`.trim() : `${w.record.given} ${w.record.surname}`.trim()
-  const passportNo = parsed?.ok ? parsed.value.number : ''
-  const docs = useMemo(() => ({ th: contractLines(w.terms, post, workerName, passportNo, 'th'), zh: contractLines(w.terms, post, workerName, passportNo, 'zh') }), [w.terms, post, workerName, passportNo])
+  const acc = useMemo(() => { const c = st.cases.find((x) => x.id === key); return c ? st.acceptances.find((a) => a.id === c.accId) : undefined }, [st.cases, st.acceptances, key])
+  const workerName = parsed?.ok ? `${parsed.value.given} ${parsed.value.surname}`.trim() : `${w.record.given} ${w.record.surname}`.trim() || (acc ? nameOf(acc) : '')
+  const nat = parsed?.ok ? parsed.value.nationality : w.record.nationality
+  const nationality: Country | '' = nat === 'THA' ? 'TH' : nat === 'CHN' ? 'CN' : ''
+  // the basic employment contract of the country of work, in Thai and Chinese (owner, 29 Nov 2026); the signatures are bound to its text
+  const papers = useMemo(() => {
+    const info = { country: post.country, province: post.province, company: post.company, position: post.position, worker: workerName, nationality, startDate: post.startDate, employment: post.employment, benefits: post.benefits, extras: post.extras }
+    return { th: basicContract(info, w.terms, 'th'), zh: basicContract(info, w.terms, 'zh') }
+  }, [w.terms, post, workerName, nationality])
+  const docs = useMemo(() => ({ th: paperLines(papers.th), zh: paperLines(papers.zh) }), [papers])
   const [hash, setHash] = useState('')
   useEffect(() => { let live = true; void sha256(JSON.stringify(docs)).then((h) => { if (live) setHash(h) }); return () => { live = false } }, [docs])
 
   const askAi = async () => {
     setAi('busy')
-    const clauses = CLAUSES.map((k) => tr(`c2.cl.${k}` as never, clauseVars(w.terms, post, lang), lang))
+    const clauses = basicContract({ country: post.country, province: post.province, company: post.company, position: post.position, worker: workerName, nationality, startDate: post.startDate, employment: post.employment, benefits: post.benefits, extras: post.extras }, w.terms, lang).clauses.map((c) => `${c.h}: ${c.text}`)
     setAi(await aiContract({ country: post.country, province: post.province, position: name(post.position), postSalary: post.salary, clauses }, lang))
   }
   const sendReview = () => { const at = new Date(now).toISOString(); save({ review: { firm: post.country, status: 'sent', sentAt: at, at, notes: [] } }) }
@@ -195,22 +209,17 @@ export function ContractPage() {
                   </div>
                 : <p className="text-xs text-muted border-t border-line pt-3">{t('c2.ai.signin')}</p>)}
             </section>
-            <details className="card group">
-              <summary className="cursor-pointer font-semibold min-h-control flex items-center">{t('c2.draft.h')}</summary>
-              <p className="text-xs text-muted mt-1">{t('c2.draft.note')}</p>
-              <div className="grid md:grid-cols-2 gap-4 mt-3 text-sm">
-                {(['th', 'zh'] as Lang[]).map((lg) => (
-                  <ol key={lg} lang={lg === 'zh' ? 'zh-CN' : 'th'} className="space-y-2 list-decimal pl-5">
-                    {CLAUSES.map((k) => <li key={k}>{tr(`c2.cl.${k}` as never, clauseVars(w.terms, post, lg), lg)}</li>)}
-                  </ol>))}
-              </div>
-            </details>
+            <section className="card space-y-3" aria-labelledby="bc-h">
+              <h2 id="bc-h" className="h2 flex items-center gap-2"><Icon name="documents" size={18} className="text-primary" />{t('bc.paper.h')}</h2>
+              <p className="text-xs text-muted">{t('bc.paper.d')}</p>
+              <ContractPaperView papers={papers} />
+            </section>
           </>)}
           {step === 'id' && <IdentityStep record={w.record} mrz={w.mrz} country={post.country} today={today} checked={w.idChecked} sample={isSample}
             onRecord={(record) => save({ record, idChecked: false })} onMrz={(mrz) => save({ mrz, idChecked: false })} onCheck={() => setW((x) => ({ ...x, idChecked: true }))}
             onSample={(isBad) => save({ record: SAMPLE_RECORD, mrz: isBad ? badSampleMrz(today) : SAMPLE_MRZ, idChecked: false })} />}
           {step === 'review' && <ReviewStep country={post.country} review={w.review} canSend={!!findings} onSend={sendReview} onAdvance={advanceReview} />}
-          {step === 'sign' && <SignStep sign={w.sign} hash={hash} block={block} sides={chosen.sides} docs={docs} companyName={name(post.company)} workerName={workerName}
+          {step === 'sign' && <SignStep sign={w.sign} hash={hash} block={block} sides={chosen.sides} docs={docs} papers={papers} companyName={name(post.company)} workerName={workerName}
             onSign={onSign} onMode={onMode} onPaper={onPaper} />}
           <div className="flex justify-between gap-2">
             <button type="button" className="btn-ghost" disabled={at === 0} onClick={() => setStep(STEPS[at - 1])}><Icon name="back" size={16} />{t('mid.prev')}</button>
@@ -222,22 +231,6 @@ export function ContractPage() {
   )
 }
 
-/** the values a clause shows, in one language */
-function clauseVars(terms: ContractTerms, post: ContractPost, lg: Lang) {
-  const nm = (s: string) => (s.startsWith('@') ? tr(s.slice(1) as never, undefined, lg) : s)
-  return {
-    company: nm(post.company), position: nm(post.position), place: `${tr(`prov.${post.province}` as never, undefined, lg)}`,
-    pay: fmt(terms.pay), cur: tr(`m.cur.${terms.currency}` as never, undefined, lg), daysOff: terms.daysOff,
-    deposit: fmt(terms.deposit), deduct: terms.deductPct,
-    passport: tr(terms.keepsPassport ? 'c2.cl.passport.kept' : 'c2.cl.passport.own', undefined, lg),
-    law: tr(post.country === 'CN' ? 'c2.lawOf.CN' : 'c2.lawOf.TH', undefined, lg),
-  }
-}
-/** the contract text in one language: the clauses, then who the worker is (the text the signatures are bound to) */
-function contractLines(terms: ContractTerms, post: ContractPost, worker: string, passport: string, lg: Lang): string[] {
-  const lines = CLAUSES.map((k) => tr(`c2.cl.${k}` as never, clauseVars(terms, post, lg), lg))
-  return worker ? [...lines, tr('sg.workerLine' as never, { n: worker, p: passport || '—' }, lg)] : lines
-}
 const flagVars = (f: ContractFinding, t: (k: never) => string) => Object.fromEntries(Object.entries(f.vars ?? {}).map(([k, v]) => [k, k === 'cur' ? t(`m.cur.${v}` as never) : typeof v === 'number' ? fmt(v) : v])) as never
 
 function Findings({ list }: { list: ContractFinding[] }) {

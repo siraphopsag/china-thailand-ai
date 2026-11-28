@@ -6,6 +6,7 @@ import { useI18n } from '../i18n'
 import { identityCheck, makeMrz, parseMrz, type IdFinding, type IdRecord, type MrzProblem } from '../domain/match/mrz'
 import { addSignature, cleanSignature, shortHash, signBlock, signStatus, type Review, type ReviewNote, type Side, type SignState } from '../domain/match/sign'
 import type { Country } from '../domain/match/types'
+import type { ContractPaper } from '../domain/match/basicContract'
 import { Icon } from '../components/icons'
 import { Warn } from '../components/ui'
 import { useNames } from './match'
@@ -144,9 +145,9 @@ function ReviewReply({ notes }: { notes: ReviewNote[] }) {
 }
 
 /* ============ step 4: signing ============ */
-export function SignStep({ sign, hash, block, sides, docs, companyName, workerName, onSign, onMode, onPaper }: {
+export function SignStep({ sign, hash, block, sides, docs, papers, companyName, workerName, onSign, onMode, onPaper }: {
   sign: SignState | null; hash: string; block: ReturnType<typeof signBlock>; sides: Side[]
-  docs: Record<'th' | 'zh', string[]>; companyName: string; workerName: string
+  docs: Record<'th' | 'zh', string[]>; papers?: Papers; companyName: string; workerName: string
   onSign: (side: Side, name: string, img: string) => void; onMode: (m: 'online' | 'paper') => void; onPaper: (f: File) => void
 }) {
   const { t } = useI18n()
@@ -154,7 +155,7 @@ export function SignStep({ sign, hash, block, sides, docs, companyName, workerNa
   const status = signStatus(sign, hash)
   const mode = sign?.mode ?? 'online'
   const [side, setSide] = useState<Side>(sides[0] ?? 'worker')
-  const printIt = () => printContract(docs, hash, companyName, workerName, sign)
+  const printIt = () => printContract(docs, hash, companyName, workerName, sign, papers)
   return (
     <div className="space-y-4">
       {block && <Warn tone="danger">{t(`sg.block.${block}` as never)}</Warn>}
@@ -163,9 +164,9 @@ export function SignStep({ sign, hash, block, sides, docs, companyName, workerNa
         <section className="card space-y-3" aria-labelledby="sg-doc">
           <h3 id="sg-doc" className="h2">{t('sg.doc.h')}</h3>
           <p className="text-xs text-muted flex items-center gap-1.5"><Icon name="lock" size={13} />{t('sg.hash')} <code className="font-mono text-ink">{shortHash(hash)}</code></p>
-          <div className="grid sm:grid-cols-2 gap-3 text-xs max-h-72 overflow-y-auto pr-1">
+          {papers ? <ContractPaperView papers={papers} compact /> : <div className="grid sm:grid-cols-2 gap-3 text-xs max-h-72 overflow-y-auto pr-1">
             {(['th', 'zh'] as const).map((lg) => <ol key={lg} lang={lg === 'zh' ? 'zh-CN' : 'th'} className="space-y-1.5 list-decimal pl-4">{docs[lg].map((x, i) => <li key={i}>{x}</li>)}</ol>)}
-          </div>
+          </div>}
           <div className="grid grid-cols-2 gap-2 text-sm">
             {(['worker', 'employer'] as const).map((s) => { const g = sign && sign.hash === hash ? sign[s] : undefined; return (
               <div key={s} className={`rounded-xl border p-2.5 ${g ? 'border-ok-line bg-ok-bg' : 'border-line'}`}>
@@ -178,7 +179,7 @@ export function SignStep({ sign, hash, block, sides, docs, companyName, workerNa
           {/* owner's blueprint: the contract as a file */}
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="btn-soft text-sm" disabled={!!block} onClick={printIt}><Icon name="download" size={16} />{t('sg.pdf')}</button>
-            <button type="button" className="btn-ghost text-sm" disabled={!!block} onClick={() => downloadContractDoc(docs, hash, companyName, workerName, sign)}><Icon name="documents" size={16} />{t('sg.doc')}</button>
+            <button type="button" className="btn-ghost text-sm" disabled={!!block} onClick={() => downloadContractDoc(docs, hash, companyName, workerName, sign, papers)}><Icon name="documents" size={16} />{t('sg.doc')}</button>
             <span className="text-xs text-muted">{t('sg.pdf.hint')}</span>
           </div>
           {status === 'paperSigned' && sign?.paper && <p className="text-sm font-semibold text-ok-fg flex items-center gap-1.5" role="status"><Icon name="verified" size={16} />{t('sg.paperDone', { f: sign.paper.name })}</p>}
@@ -251,8 +252,9 @@ type Signed = SignState | null
  * Owner's blueprint (27 Nov 2026): it can be saved as a PDF (the print window's "Save as PDF") or downloaded as a Word file (.doc —
  * Word opens this page as a document). Made in the browser: free, nothing is uploaded.
  */
-export function contractHtml(docs: Record<'th' | 'zh', string[]>, hash: string, company: string, worker: string, sign: Signed = null): string {
+export function contractHtml(docs: Record<'th' | 'zh', string[]>, hash: string, company: string, worker: string, sign: Signed = null, papers?: Papers): string {
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c)
+  if (papers) return paperHtml(papers, hash, sign, esc)
   const col = (lg: Lang) => `<div lang="${lg === 'zh' ? 'zh-CN' : 'th'}"><h2>${esc(tr('sg.print.h' as never, undefined, lg))}</h2><ol>${docs[lg as 'th' | 'zh'].map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>`
   const given = (s: 'worker' | 'employer') => (sign && sign.hash === hash ? cleanSignature(sign[s]) ?? undefined : undefined)
   const line = (s: 'worker' | 'employer', who: string) => { const g = given(s), label = `${tr(`sg.side.${s}` as never, undefined, 'th')} · ${tr(`sg.side.${s}` as never, undefined, 'zh')}`
@@ -267,15 +269,79 @@ export function contractHtml(docs: Record<'th' | 'zh', string[]>, hash: string, 
   <div class="sigs">${line('worker', worker)}${line('employer', company)}</div>
   <p class="fp">${esc(tr('sg.print.fp' as never, undefined, 'th'))} SHA-256: ${esc(hash)}</p></body></html>`
 }
+export type Papers = Record<'th' | 'zh', ContractPaper>
+/**
+ * The basic employment contract on paper (owner, 29 Nov 2026): the title, the subject, "made at" and the date to fill in, then each
+ * clause in Thai with the Chinese under it, then four boxes to sign — employer, worker and two witnesses — each with the printed
+ * name, the position or a line, and the date. Signatures given on screen appear in their boxes.
+ */
+function paperHtml(p: Papers, hash: string, sign: Signed, esc: (s: string) => string): string {
+  const given = (s: 'worker' | 'employer') => (sign && sign.hash === hash ? cleanSignature(sign[s]) ?? undefined : undefined)
+  const box = (i: number) => {
+    const th = p.th.signers[i], zh = p.zh.signers[i]
+    const g = th.role === 'worker' || th.role === 'employer' ? given(th.role) : undefined
+    return `<div class="sig">${g ? `<img src="${g.img}" alt="" style="height:48px">` : '<div class="ln"></div>'}
+      <p>${esc(p.th.signWord)} · ${esc(p.zh.signWord)} ______________________</p>
+      <p>( ${esc(g?.name || th.name || '______________________')} )</p>
+      <p><b>${esc(th.label)} · ${esc(zh.label)}</b></p>
+      ${th.role === 'employer' ? `<p>${esc(p.th.posWord)} · ${esc(p.zh.posWord)} ______________</p>` : ''}
+      <p>${esc(p.th.dateWord)} · ${esc(p.zh.dateWord)} ${g ? esc(new Date(g.at).toISOString().slice(0, 10)) : '______ / ______ / ________'}</p></div>`
+  }
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.th.title)} · ${esc(p.zh.title)}</title><style>
+    @page{size:A4;margin:18mm}
+    body{font-family:'TH Sarabun New','Sarabun','Noto Sans Thai','Microsoft YaHei','Noto Sans SC',sans-serif;margin:24px;color:#111;font-size:13.5px;line-height:1.65}
+    h1{font-size:20px;margin:0;text-align:center} .zh{color:#333} .sub{text-align:center;margin:4px 0 14px}
+    .meta{text-align:right;margin:2px 0} .cl{margin:10px 0;page-break-inside:avoid} .cl h2{font-size:14px;margin:0 0 2px}
+    .cl p{margin:0 0 3px} .sigs{display:grid;grid-template-columns:1fr 1fr;gap:28px 40px;margin-top:36px;page-break-inside:avoid}
+    .ln{border-bottom:1px solid #111;height:48px} .sig p{margin:3px 0} .fp{margin-top:24px;font-size:11px;color:#444;word-break:break-all}
+  </style></head><body>
+  <h1>${esc(p.th.title)}<br><span class="zh">${esc(p.zh.title)}</span></h1>
+  <p class="sub">${esc(p.th.subject)}<br><span class="zh">${esc(p.zh.subject)}</span></p>
+  <p class="meta">${esc(p.th.madeAt)}<br><span class="zh">${esc(p.zh.madeAt)}</span></p>
+  <p class="meta">${esc(p.th.date)}<br><span class="zh">${esc(p.zh.date)}</span></p>
+  ${p.th.clauses.map((c, i) => `<div class="cl"><h2>ข้อ ${i + 1} ${esc(c.h)} · 第${i + 1}条 ${esc(p.zh.clauses[i].h)}</h2><p lang="th">${esc(c.text)}</p><p lang="zh-CN" class="zh">${esc(p.zh.clauses[i].text)}</p></div>`).join('')}
+  <div class="sigs">${[0, 1, 2, 3].map(box).join('')}</div>
+  <p class="fp">${esc(tr('sg.print.fp' as never, undefined, 'th'))} · ${esc(tr('sg.print.fp' as never, undefined, 'zh'))} SHA-256: ${esc(hash)}</p></body></html>`
+}
+
+/** the basic contract on screen: one language at a time, laid out like the paper (title, subject, date, clauses, signature lines) */
+export function ContractPaperView({ papers, compact }: { papers: Papers; compact?: boolean }) {
+  const { t, lang } = useI18n()
+  const [lg, setLg] = useState<'th' | 'zh'>(lang === 'zh' ? 'zh' : 'th')
+  const sheet = (l: 'th' | 'zh') => {
+    const p = papers[l]
+    return (
+      <article key={l} lang={l === 'zh' ? 'zh-CN' : 'th'} className={`bc-paper ${l === lg ? '' : 'hidden'} ${compact ? 'max-h-[28rem] overflow-y-auto' : 'xl:block'}`}>
+        <h3 className="bc-title">{p.title}</h3>
+        <p className="text-center text-sm">{p.subject}</p>
+        <p className="text-right text-sm">{p.madeAt}</p>
+        <p className="text-right text-sm">{p.date}</p>
+        <ol className="space-y-2.5 mt-3">{p.clauses.map((c, i) => <li key={c.key} className="text-sm leading-relaxed"><b>{l === 'zh' ? `第${i + 1}条 ` : `ข้อ ${i + 1} `}{c.h}</b><br />{c.text}</li>)}</ol>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 mt-6 text-xs">{p.signers.map((g) => (
+          <div key={g.role} className="space-y-1"><div className="border-b border-current h-9 opacity-60" /><p>{p.signWord} ________________</p><p>( {g.name || '________________'} )</p><p className="font-semibold">{g.label}</p><p>{p.dateWord} ____ / ____ / ______</p></div>))}</div>
+      </article>
+    )
+  }
+  return (
+    <div className="space-y-2">
+      {/* phones and the signing step: one language at a time; the check step on a wide screen: both side by side */}
+      <div role="tablist" aria-label={t('bc.paper.lang')} className={`inline-flex gap-1 rounded-xl border border-line bg-surface p-1 ${compact ? '' : 'xl:hidden'}`}>
+        {(['th', 'zh'] as const).map((l) => <button key={l} type="button" role="tab" aria-selected={lg === l} onClick={() => setLg(l)} className={`min-h-[34px] px-3 rounded-lg text-sm ${lg === l ? 'seg-on' : 'hover:bg-surface3'}`}>{l === 'th' ? 'ไทย' : '中文'}</button>)}
+      </div>
+      <div className={compact ? '' : 'grid xl:grid-cols-2 gap-4 items-start'}>{sheet('th')}{sheet('zh')}</div>
+    </div>
+  )
+}
+
 /** opens the contract in a new window and the print dialog (print on paper, or "Save as PDF") */
-export function printContract(docs: Record<'th' | 'zh', string[]>, hash: string, company: string, worker: string, sign: Signed = null) {
+export function printContract(docs: Record<'th' | 'zh', string[]>, hash: string, company: string, worker: string, sign: Signed = null, papers?: Papers) {
   const w = window.open('', '_blank'); if (!w) return
-  w.document.write(contractHtml(docs, hash, company, worker, sign))
+  w.document.write(contractHtml(docs, hash, company, worker, sign, papers))
   w.document.close(); w.focus(); setTimeout(() => w.print(), 300)
 }
 /** downloads the contract as a Word file (.doc) */
-export function downloadContractDoc(docs: Record<'th' | 'zh', string[]>, hash: string, company: string, worker: string, sign: Signed = null) {
-  const blob = new Blob(['﻿', contractHtml(docs, hash, company, worker, sign)], { type: 'application/msword' })
+export function downloadContractDoc(docs: Record<'th' | 'zh', string[]>, hash: string, company: string, worker: string, sign: Signed = null, papers?: Papers) {
+  const blob = new Blob(['﻿', contractHtml(docs, hash, company, worker, sign, papers)], { type: 'application/msword' })
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `contract-${hash.slice(0, 8)}.doc`
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000)
 }

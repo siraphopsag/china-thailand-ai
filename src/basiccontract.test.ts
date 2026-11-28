@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { BASIC_CLAUSES, basicContract, paperLines, type ContractInfo } from './domain/match/basicContract'
+import { CLAUSES, checkContract, draftFromPost, riskyDraft } from './domain/match/contract'
+import { contractHtml } from './pages/contract-steps'
+
+const src = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8')
+const info: ContractInfo = { country: 'TH', province: 'TH-10', company: 'Sample Hotel', position: 'Guest relations', worker: 'LI MING', nationality: 'CN',
+  startDate: '2026-12-15', employment: 'permanent', benefits: ['housing', 'meals', 'insurance', 'workDocs'],
+  extras: { hours: { from: '09:00', to: '18:00' }, ot: 'paid', contract: 24, probation: 3, pay: 'monthly', housing: 'free', room: 2, meals: 2 } }
+const terms = draftFromPost({ salary: { min: 36000, max: 36000, currency: 'THB' }, country: 'TH' })
+
+// owner, 29 Nov 2026: a basic employment contract of the country of work, from the post and the worker, with date, subject and signatures
+describe('the basic employment contract', () => {
+  it('fills the post and the worker in, leaves the personal numbers as lines, Thai and Chinese', () => {
+    const th = basicContract(info, terms, 'th'), zh = basicContract(info, terms, 'zh')
+    expect(th.title).toBe('สัญญาจ้างแรงงาน'); expect(zh.title).toBe('劳动合同')
+    expect(th.subject).toContain('Guest relations'); expect(th.date).toContain('พ.ศ.'); expect(zh.date).toContain('年')
+    expect(th.clauses.map((c) => c.key)).toEqual([...BASIC_CLAUSES])
+    const all = paperLines(th).join('\n')
+    expect(all).toContain('LI MING'); expect(all).toContain('36,000'); expect(all).toContain('09:00–18:00'); expect(all).toContain('24 เดือน')
+    expect(all).toContain('15 ธันวาคม 2569') // the Buddhist year in Thai
+    expect(all).toContain('หนังสือเดินทางเลขที่ ________________') // the passport number is written by hand
+    expect(paperLines(zh).join('\n')).toContain('乙方（劳动者）：LI MING')
+    expect(th.signers.map((s) => s.role)).toEqual(['employer', 'worker', 'witness1', 'witness2'])
+  })
+  it('China: Chinese social insurance and the 30-day notice; Thai text prevails in Thailand, Chinese in China', () => {
+    const cn = basicContract({ ...info, country: 'CN', province: 'CN-GD', nationality: 'TH' }, { ...terms, currency: 'CNY' }, 'zh')
+    expect(paperLines(cn).join('\n')).toContain('依法为乙方缴纳社会保险'); expect(paperLines(cn).join('\n')).toContain('提前三十日')
+    expect(basicContract(info, terms, 'th').clauses.at(-1)!.text).toContain('ฉบับภาษาไทยเป็นหลัก')
+    expect(cn.clauses.at(-1)!.text).toContain('以中文文本为准')
+  })
+  it('the checks point at the clauses of this contract; a risky draft shows in its text', () => {
+    expect(CLAUSES).toBe(BASIC_CLAUSES)
+    const risky = riskyDraft({ salary: { min: 36000, max: 36000, currency: 'THB' }, country: 'TH' })
+    const f = checkContract(risky, { salary: { min: 36000, max: 36000, currency: 'THB' }, country: 'TH', province: 'TH-10' })
+    expect(f.find((x) => x.flag === 'passportKept')?.clause).toBe(BASIC_CLAUSES.indexOf('documents') + 1)
+    expect(paperLines(basicContract(info, risky, 'th')).join('\n')).toContain('นายจ้างเก็บพาสปอร์ต')
+  })
+  it('the printed and Word contract: both languages clause by clause and four signature boxes', () => {
+    const papers = { th: basicContract(info, terms, 'th'), zh: basicContract(info, terms, 'zh') }
+    const h = contractHtml({ th: [], zh: [] }, 'abc', 'x', 'y', null, papers)
+    expect(h).toContain('สัญญาจ้างแรงงาน'); expect(h).toContain('劳动合同'); expect(h.match(/class="ln"/g)?.length).toBe(4)
+    expect(h).toContain('พยาน คนที่ 1'); expect(h).toContain('见证人2'); expect(h).toContain('SHA-256: abc')
+    expect(src('./pages/contract.tsx')).toContain('<ContractPaperView papers={papers} />')
+  })
+})

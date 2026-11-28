@@ -357,6 +357,11 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
 .pv-timeline > li { position: relative }
 .pv-timeline > li::before { content: ''; position: absolute; left: -1.2rem; top: .35rem; width: .75rem; height: .75rem; border-radius: 9999px; background: rgb(var(--primary)); box-shadow: 0 0 0 3px rgb(var(--surface)) }
 
+/* the basic employment contract on screen (owner, 29 Nov 2026): a sheet of paper, dark text on white in both themes */
+.bc-paper { background: #fff; color: #111827; border: 1px solid rgb(var(--line)); border-radius: 1rem; padding: 1.25rem 1.25rem 1.5rem; box-shadow: 0 12px 30px -22px rgb(0 0 0 / .6) }
+@media (min-width: 640px) { .bc-paper { padding: 2rem 2.25rem 2.25rem } }
+.bc-paper .bc-title { text-align: center; font-size: 1.35rem; font-weight: 800; letter-spacing: .01em; margin-bottom: .25rem }
+
 /* street maps (owner, 28 Nov 2026): OpenStreetMap through Leaflet, one teardrop pin in the brand colour */
 .pm-map { z-index: 0; background: rgb(var(--surface3)) }
 .pm-pin > span { display: block; width: 28px; height: 28px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: rgb(var(--primary)); border: 3px solid #fff; box-shadow: 0 6px 14px -4px rgb(0 0 0 / .55) }
