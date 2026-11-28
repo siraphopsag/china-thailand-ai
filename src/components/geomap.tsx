@@ -42,6 +42,9 @@ type ProvinceF = Feature<Geometry, { iso_3166_2?: string; adm0_a3?: string }>
 type Capital = { country: GeoCode; name: string; lon: number; lat: number }
 const CAPITALS = capitals as Capital[]
 const ALL: GeoCode[] = ['TH', 'CN', 'VN', 'MM', 'LA', 'SG', 'KH', 'MY', 'ID', 'PH', 'BN', 'TL']
+/** the countries in service get a named flag in the opening scene; the others a small round flag */
+const OPEN: GeoCode[] = ['TH', 'CN']
+const LATER = ALL.filter((c) => !OPEN.includes(c))
 /** countries too small to spot when zoomed out: a ring marks them */
 const TINY: GeoCode[] = ['SG', 'BN']
 type Shaped = 'TH' | 'CN'
@@ -415,8 +418,11 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
   const shownCapitals = (country ? [capitalOf(country)] : [capitalOf('TH'), capitalOf('CN')]).filter((c): c is Capital => !!c)
   const inView = (p: [number, number] | null): p is [number, number] => !!p && p[0] > -40 && p[0] < w + 40 && p[1] > -40 && p[1] < h + 40
   const smallFlags = w < 480 // phones: a slightly smaller label
+  // the opening scene: a named flag for the two countries in service, a small round flag for each of the others (owner,
+  // 29 Nov 2026: twelve named flags on poles crowded the map — "it looks busy and messy")
+  const laterDots = intro && data ? LATER.flatMap((c) => { const cap = capitalOf(c), p = cap ? geoPt(cap.lon, cap.lat) : null; return inView(p) ? [{ c, x: p[0], y: p[1] }] : [] }) : []
   const scene = intro && data
-    ? layoutFlags(ALL.flatMap((c) => { const cap = capitalOf(c), p = cap ? geoPt(cap.lon, cap.lat) : null; return p ? [{ c, x: p[0], y: p[1], width: flagWidth(name(c), smallFlags) }] : [] }), w, h, smallFlags ? 20 : FLAG_H, [{ l: w - 150, t: h - 60, r: w, b: h }]) // keep clear of "Show the map" (bottom right)
+    ? layoutFlags(OPEN.flatMap((c) => { const cap = capitalOf(c), p = cap ? geoPt(cap.lon, cap.lat) : null; return p ? [{ c, x: p[0], y: p[1], width: flagWidth(name(c), smallFlags) }] : [] }), w, h, smallFlags ? 20 : FLAG_H, [{ l: w - 150, t: h - 60, r: w, b: h }, ...laterDots.map((d) => ({ l: d.x - 8, t: d.y - 8, r: d.x + 8, b: d.y + 8 }))]) // keep clear of "Show the map" (bottom right) and of the small flags
     : []
   // the numbers on the map: only on a province that is wide enough on screen (zoomed in), biggest first, never on top of
   // another number, a capital's name or the chosen province's name (the shade and the list beside the map carry the rest)
@@ -495,6 +501,7 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
         </div>)}
       {scene.length > 0 && (
         <div className="map-intro absolute inset-0 pointer-events-none z-[2]">
+          {laterDots.map((d) => <img key={d.c} src={FLAGS[d.c]} alt="" className="map-dot" style={{ left: d.x, top: d.y }} />)}
           {scene.map((l) => (
             <button key={l.c} type="button" className={`map-flag pointer-events-auto${smallFlags ? ' is-small' : ''}`} style={{ left: l.left, top: l.top, height: smallFlags ? 20 : FLAG_H }}
               onClick={() => { setIntro(false); onPickCountry(l.c) }}>

@@ -522,6 +522,8 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
 .map-flag:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: 2px }
 .map-flag.is-small { gap: 4px; padding: 0 5px; font-size: calc(11px * var(--fs)) }
 .map-flag.is-small .map-flag-img { width: 15px; height: 11px }
+.map-dot { position: absolute; width: 14px; height: 14px; border-radius: 9999px; object-fit: cover; transform: translate(-50%, -50%); pointer-events: none;
+  box-shadow: 0 0 0 1.5px rgb(var(--surface)), 0 1px 3px rgb(0 0 0 / .3) }
 .map-flag-img { width: 18px; height: 13px; flex-shrink: 0; border-radius: 2px; box-shadow: 0 0 0 1px rgb(0 0 0 / .15); object-fit: cover }
 .map-intro-go { position: absolute; right: .75rem; bottom: .75rem; display: inline-flex; align-items: center; gap: .4rem; min-height: 40px;
   padding: 0 1rem; border-radius: 999px; font-size: .85rem; font-weight: 600; color: rgb(var(--onprimary)); background: rgb(var(--primary)); box-shadow: 0 6px 18px rgb(var(--primary) / .35) }

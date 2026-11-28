@@ -156,3 +156,14 @@ describe('the owner found: opening the post page on a phone, the map made a smal
     expect(g).toMatch(/placed = useRef\(false\)\n(?:\s*\/\/.*\n)*\s*useLayoutEffect\(\(\) => \{\n\s*const was = last\.current/)
   })
 })
+
+describe('the owner asked: the opening map scene looked busy (29 Nov 2026)', () => {
+  it('only Thailand and China get named flags; the others a small round flag; the map above a form is shorter on phones', () => {
+    const g = src('./components/geomap.tsx'), m = src('./pages/match.tsx'), h = src('./pages/hire.tsx')
+    expect(g).toContain("const OPEN: GeoCode[] = ['TH', 'CN']")
+    expect(g).toContain('layoutFlags(OPEN.flatMap(')
+    expect(g).toContain('className="map-dot"')
+    expect(m).toContain("export const MAP_SIZE_FORM = MAP_SIZE.replace('h-[260px]', 'h-[180px]')")
+    expect(h).toContain('<GeoMap className={MAP_SIZE_FORM}')
+  })
+})

@@ -21,7 +21,7 @@ import { useConfirm } from '../components/confirm'
 import { Icon } from '../components/icons'
 import { MoneyInput } from '../components/money-input'
 import { Warn } from '../components/ui'
-import { Empty, IndustrySelect, MAP_SIZE, MapLayout, NeedRole, Page, PanelTabs, PlaceFields, PostCard, QuotaBar, Req, SkillPicker, Steps, Toast, useFieldError, useGate, useNames, useRel } from './match'
+import { Empty, IndustrySelect, MAP_SIZE_FORM, MapLayout, NeedRole, Page, PanelTabs, PlaceFields, PostCard, QuotaBar, Req, SkillPicker, Steps, Toast, useFieldError, useGate, useNames, useRel } from './match'
 import { VerifyOverview } from './dataMap'
 import { VerifyCard } from './case'
 import { LevelChip } from './seeker-verify'
@@ -257,7 +257,7 @@ export function HirePage() {
   return (
     <Page title={t('m.emp.title')} fit>
       <MapLayout hideMap={form && fit && side === 'new'} map={<>
-        <GeoMap className={MAP_SIZE} label={t('m.mapLabel')} country={c} province={p} pins={minePins} onPickCountry={pickCountry} onPickProvince={pickProvince} />
+        <GeoMap className={MAP_SIZE_FORM} label={t('m.mapLabel')} country={c} province={p} pins={minePins} onPickCountry={pickCountry} onPickProvince={pickProvince} />
         <p className="text-xs text-muted">{t('m.mapHint')}</p></>}>
       {st.suspended && <Warn tone="danger">{t('m.rpt.suspended')}</Warn>}
       <PanelTabs label={t('m.emp.title')} value={side} onChange={setSide} tabs={[{ k: 'new', text: t(editing ? 'm.edit.title' : 'm.emp.tab.new') }, { k: 'mine', text: t('m.posts'), n: mine.length }, { k: 'verify', text: t('m.vf.title') }]} />

@@ -325,6 +325,8 @@ export const Steps = ({ items, at }: { items: string[]; at: number }) => (
 )
 /** two columns on large screens: the map stays in view on the left while the steps scroll on the right */
 export const MAP_SIZE = 'h-[260px] sm:h-[360px] lg:h-[calc(100vh-11rem)] lg:min-h-[420px] lg:max-h-[640px] fit:h-auto fit:flex-1 fit:min-h-0 fit:max-h-none'
+/** above a form: shorter on phones, so the form starts sooner (owner, 29 Nov 2026); a tap opens the map full screen */
+export const MAP_SIZE_FORM = MAP_SIZE.replace('h-[260px]', 'h-[180px]')
 export function MapLayout({ map, children, hideMap }: { map: ReactNode; children: ReactNode; hideMap?: boolean }) {
   return (
     <div className={`grid ${hideMap ? '' : 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'} gap-5 items-start fit:h-full fit:items-stretch`}>
@@ -406,7 +408,7 @@ export function SeekPage() {
   return (
     <Page title={t('m.seek.title')} fit>
       <MapLayout map={<>
-        <GeoMap className={MAP_SIZE} label={t('m.mapLabel')} country={originStep ? oc : dc} province={originStep ? op : dp} pins={pins}
+        <GeoMap className={MAP_SIZE_FORM} label={t('m.mapLabel')} country={originStep ? oc : dc} province={originStep ? op : dp} pins={pins}
           onPickCountry={(c) => { if (originStep) { setOc(c); setOp(null) } else { setDc(c); setDp(null) } fe.clear() }} onPickProvince={(p) => { if (originStep) setOp(p); else setDp(p); fe.clear() }} />
         <p className="text-xs text-muted">{t('m.mapHint')}</p></>}>
       <PanelTabs label={t('m.seek.title')} value={seekTab} onChange={setSeekTab} tabs={[{ k: 'new', text: t('m.pin.tab.new') }, { k: 'mine', text: t('m.pins'), n: activePins(st.me, limitNow).length }]} />
