@@ -44,3 +44,13 @@ describe('more about the job', () => {
     expect(c).toContain("${full ? 'ch-full' : 'ch-away'}"); expect(src('./index.css')).toContain('.ch-list { overscroll-behavior: contain }'); expect(c).toContain("h.style.overflow = 'hidden'")
   })
 })
+
+describe('the AI check reads the new job details (28 Nov 2026: it reported missing hours that had been filled in)', () => {
+  it('named, plain values only', async () => {
+    const { postForAi, extrasForAi } = await import('./ai/spec')
+    expect(extrasForAi({ hours: { from: '09:00', to: '18:00' }, days: 5, shuttle: true, transit: false, area: 'Map Ta Phut', junk: { a: 1 } }))
+      .toEqual({ workingHours: '09:00–18:00', daysPerWeek: 5, shuttleToWork: true, areaOrIndustrialEstate: 'Map Ta Phut' })
+    expect(postForAi({ ...base, extras: { contract: 12 } })).toMatchObject({ jobDetails: { 'contractMonths (0 = no fixed end)': 12 } })
+    expect('jobDetails' in postForAi(base)).toBe(false)
+  })
+})

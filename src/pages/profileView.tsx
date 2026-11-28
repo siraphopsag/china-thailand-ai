@@ -210,11 +210,11 @@ export function ProfilePage() {
   if (employer) {
     const posts = st.posts.filter((p) => p.employerId === id && !p.hidden)
     const name = posts[0]?.company ?? t('m.role.employer')
-    return <Page title={name}><CompanyProfile owner={id} employerId={id} name={name} b={b} posts={posts} /></Page>
+    return <Page title={t('m.profile.title')}><CompanyProfile owner={id} employerId={id} name={name} b={b} posts={posts} /></Page>
   }
   const a = st.acceptances.find((x) => x.seekerId === id)
   const name = a ? nameOf(a) : t('m.role.seeker')
   const applied = st.acceptances.filter((x) => x.seekerId === id).map((x) => st.posts.find((p) => p.id === x.postId)?.position).filter(Boolean)
-  return <Page title={name}><PersonProfile owner={id} seekerId={id} name={name} w={w} sub={applied.length ? t('pv.appliedTo', { p: applied.join(' · ') }) : undefined} />
+  return <Page title={t('m.profile.title')}><PersonProfile owner={id} seekerId={id} name={name} w={w} sub={applied.length ? t('pv.appliedTo', { p: applied.join(' · ') }) : undefined} />
     <p className="text-xs text-muted">{t('pv.whoSees')}</p></Page>
 }

@@ -60,7 +60,27 @@ export function postForAi(i: PostInput) {
     company: cut(i.company), position: cut(i.position), industry: i.industry, skills: i.skills, place: i.place,
     minYears: i.minYears, headcount: i.headcount, employment: i.employment, salary: i.salary, startDate: i.startDate,
     languages: i.languages, education: i.education, benefits: i.benefits, details: cut(i.details),
+    ...(extrasForAi(i.extras) ? { jobDetails: extrasForAi(i.extras) } : {}),
   }
+}
+/**
+ * The job details of the folding form (owner, 28 Nov 2026: hours, housing, contract, travel), named so the AI reads them without a
+ * schema — before, it reported "no working hours" although the employer had filled them in. Only known keys and plain values.
+ */
+const EXTRA_NAMES: Record<string, string> = { days: 'daysPerWeek', ot: 'overtime', housing: 'housingCost', room: 'peoplePerRoom', meals: 'mealsPerWorkday',
+  contract: 'contractMonths (0 = no fixed end)', probation: 'probationMonths', pay: 'payCycle', area: 'areaOrIndustrialEstate', shuttle: 'shuttleToWork', transit: 'nearStation' }
+export function extrasForAi(v: unknown): Record<string, string | number | boolean> | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null
+  const x = v as Record<string, unknown>, out: Record<string, string | number | boolean> = {}
+  const h = x.hours as { from?: unknown; to?: unknown } | undefined
+  if (h && typeof h === 'object' && typeof h.from === 'string' && typeof h.to === 'string') out.workingHours = `${h.from.slice(0, 5)}–${h.to.slice(0, 5)}`
+  for (const [k, name] of Object.entries(EXTRA_NAMES)) {
+    const y = x[k]
+    if (typeof y === 'number' && Number.isFinite(y)) out[name] = y
+    else if (typeof y === 'boolean') { if (y) out[name] = true }
+    else if (typeof y === 'string' && y.trim()) out[name] = y.trim().slice(0, 80)
+  }
+  return Object.keys(out).length ? out : null
 }
 export type PostForAi = ReturnType<typeof postForAi>
 
