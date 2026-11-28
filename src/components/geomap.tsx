@@ -129,15 +129,39 @@ function Raised({ d, lift, k, side, top }: { d: string; lift: number; k: number;
   const L = lift / k
   return <g className="pointer-events-none"><path d={d} className="g-shadow" transform={`translate(${L * 0.45},${L * 0.75})`} />{[1, 2, 3, 4].map((i) => <path key={i} d={d} className={side} transform={`translate(0,${(-L * i) / 5})`} />)}<path d={d} className={top} transform={`translate(0,${-L})`} /></g>
 }
+/** a number that eases to its target over `ms` (0: straight to it, as on phones) */
 function useTween(target: number, ms: number) {
   const [v, setV] = useState(target)
   const cur = useRef(v); cur.current = v
   useEffect(() => {
+    if (ms <= 0) { setV(target); return }
     const from = cur.current, t0 = performance.now(); let id = 0
     const step = (n: number) => { const p = Math.min(1, (n - t0) / ms); setV(from + (target - from) * (1 - Math.pow(1 - p, 3))); if (p < 1) id = requestAnimationFrame(step) }
     id = requestAnimationFrame(step); return () => cancelAnimationFrame(id)
   }, [target, ms])
-  return v
+  return ms <= 0 ? target : v
+}
+/** a touch screen (a phone or tablet): the map skips the effects that redraw it frame by frame */
+const isTouch = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
+
+/** every country and province drawn for one map size; kept between visits, so opening the page again does not redo the
+ *  projection (owner, 29 Nov 2026: opening the post page felt slow on a phone) */
+function projectAll(data: GeoData, w: number, h: number) {
+  const focus = data.countries.filter((f) => codeOfIso(f.id))
+  const proj = geoMercator(); if (focus.length) proj.fitExtent([[16, 16], [w - 16, h - 16]], { type: 'FeatureCollection', features: focus } as FeatureCollection)
+  const path = geoPath(proj)
+  const shapes = data.countries.map((f) => { const code = codeOfIso(f.id), o = code === 'TH' || code === 'CN' ? data.outline[code] : null
+    return { code, d: (o ? path(o) : path(f)) ?? '', b: path.bounds(f) as [[number, number], [number, number]] } })
+  const provs = data.provinces.map((f) => ({ f, code: f.properties.iso_3166_2!, country: (f.properties.adm0_a3 === 'THA' ? 'TH' : 'CN') as 'TH' | 'CN', d: path(f) ?? '', c: geoCentroid(f) as [number, number], b: path.bounds(f) as [[number, number], [number, number]] }))
+  return { proj, path, shapes, provs }
+}
+type Projected = ReturnType<typeof projectAll>
+const NOT_LOADED: Projected = { proj: geoMercator(), path: geoPath(geoMercator()), shapes: [], provs: [] }
+const projected: { data: GeoData; w: number; h: number; p: Projected }[] = []
+function projectedFor(data: GeoData, w: number, h: number): Projected {
+  const hit = projected.find((x) => x.data === data && x.w === w && x.h === h); if (hit) return hit.p
+  const p = projectAll(data, w, h); projected.unshift({ data, w, h, p }); projected.length = Math.min(projected.length, 4)
+  return p
 }
 
 /** camera lean in degrees: overview vs. a chosen country/province (owner review, Oct 2026); phones lean a little less */
@@ -202,13 +226,8 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
     m(); const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(m) : null; ro?.observe(el); return () => ro?.disconnect()
   }, [])
   const { w, h } = size
-  const focusSet = useMemo(() => (data?.countries ?? []).filter((f) => codeOfIso(f.id)), [data])
-  const proj = useMemo(() => { const p = geoMercator(); if (focusSet.length) p.fitExtent([[16, 16], [w - 16, h - 16]], { type: 'FeatureCollection', features: focusSet } as FeatureCollection); return p }, [focusSet, w, h])
-  const path = useMemo(() => geoPath(proj), [proj])
-  const shapes = useMemo(() => (data?.countries ?? []).map((f) => { const code = codeOfIso(f.id), o = code === 'TH' || code === 'CN' ? data!.outline[code] : null
-    return { code, d: (o ? path(o) : path(f)) ?? '', b: path.bounds(f) as [[number, number], [number, number]] } }), [data, path])
+  const { proj, path, shapes, provs } = useMemo(() => (data ? projectedFor(data, w, h) : NOT_LOADED), [data, w, h])
   const borderD = useMemo(() => (country === 'TH' || country === 'CN') && data ? path(data.borders[country]) ?? '' : '', [data, path, country])
-  const provs = useMemo(() => (data?.provinces ?? []).map((f) => ({ f, code: f.properties.iso_3166_2!, country: (f.properties.adm0_a3 === 'THA' ? 'TH' : 'CN') as 'TH' | 'CN', d: path(f) ?? '', c: geoCentroid(f) as [number, number], b: path.bounds(f) as [[number, number], [number, number]] })), [data, path])
   // the shades are set by the chosen country's own provinces, so each country reads on its own scale
   const steps = useMemo(() => heatSteps(Object.entries(counts ?? {}).filter(([code]) => !!country && code.startsWith(country + '-')).map(([, n]) => n)), [counts, country])
   const heat = (code: string) => { const n = counts?.[code] ?? 0; return n > 0 ? ` g-heat g-heat-${heatShade(n, steps)}` : '' }
@@ -218,9 +237,24 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
   const [intro, setIntro] = useState(() => !country && !province)
   useEffect(() => { if (country || province) setIntro(false) }, [country, province])
 
+  // `view` is what the svg is drawn at; `live` is where the map shows on screen. While the map flies or is dragged, the drawn
+  // map is only moved by a GPU transform (no redraw per frame) and is redrawn once it stops (owner, 29 Nov 2026: on an iPhone
+  // the map stuttered every time it moved — each frame redrew every country and province)
   const [view, setView] = useState<View>(HOME)
-  const viewRef = useRef(view); viewRef.current = view
+  const live = useRef(view), drawn = useRef(view), mover = useRef<HTMLDivElement>(null), lastDraw = useRef(0)
+  const [moving, setMoving] = useState(false)
+  const place = () => {
+    const el = mover.current; if (!el) return
+    const a = live.current, b = drawn.current, r = a.k / b.k
+    el.style.transform = a === b ? '' : `translate(${a.x - r * b.x}px,${a.y - r * b.y}px) scale(${r})`
+  }
+  useLayoutEffect(() => { drawn.current = view; place() }, [view]) // eslint-disable-line react-hooks/exhaustive-deps -- place reads refs only
+  const draw = (v: View) => { lastDraw.current = performance.now(); setView(v) }
+  const settle = () => { if (drawn.current !== live.current) draw(live.current); setMoving(false) }
+  /** a drag or a pinch: move now, redraw a few times a second so the edges fill in */
+  const moveTo = (v: View) => { live.current = v; place(); setMoving(true); if (performance.now() - lastDraw.current > 250) draw(v) }
   const anim = useRef(0)
+  const jump = (v: View) => { cancelAnimationFrame(anim.current); live.current = v; draw(v); setMoving(false) }
   const target = useMemo<View>(() => {
     if (intro && shapes.length) { // the 12 capitals in view (more room for Southeast Asia than framing all of China), space above for the flags
       const pts = ALL.flatMap((c) => { const cap = capitalOf(c), p = cap ? proj([cap.lon, cap.lat]) : null; return p ? [p] : [] })
@@ -244,33 +278,43 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
   }, [intro, country, province, provs, shapes, path, proj, w, h]) // eslint-disable-line react-hooks/exhaustive-deps -- capitalOf reads a constant
   const flyTo = (to: View) => {
     cancelAnimationFrame(anim.current)
-    const from = viewRef.current, t0 = performance.now()
-    const step = (n: number) => { const p = Math.min(1, (n - t0) / 700); setView(lerpView(from, to, p)); if (p < 1) anim.current = requestAnimationFrame(step) }
+    const from = live.current, t0 = performance.now()
+    // zooming out: draw the wider view first, so nothing is missing round the edges while it moves; zooming in: the drawn
+    // map is enlarged and drawn sharp at the end
+    if (to.k < drawn.current.k) draw(to)
+    setMoving(true)
+    const step = (n: number) => { const p = Math.min(1, (n - t0) / 700); live.current = p < 1 ? lerpView(from, to, p) : to; place(); if (p < 1) anim.current = requestAnimationFrame(step); else settle() }
     anim.current = requestAnimationFrame(step)
   }
   // choosing a province inside the same country: it slides to the middle of the map and comes a little closer each time
   // (owner, 27 Nov 2026), never further out (a tap that threw the map back out to the preset size made him dizzy). Clearing
   // the choice leaves the map where it is.
-  const last = useRef({ country, province, w, h })
+  const last = useRef({ country, province, w, h }), placed = useRef(false)
   useEffect(() => {
     const was = last.current; last.current = { country, province, w, h }
-    const sameCountry = was.country === country && was.w === w && was.h === h && !intro
+    if (!shapes.length) return
+    // opening the page (or turning the phone): the map is simply there, with no flight in (owner, 29 Nov 2026)
+    if (!placed.current || was.w !== w || was.h !== h) { placed.current = true; jump(target); return }
+    const sameCountry = was.country === country && !intro
     if (sameCountry && was.province !== province) {
       if (!province) return
       const pv = provs.find((x) => x.code === province), at = pv && proj(pv.c); if (!at) return
-      const cur = viewRef.current, k = Math.min(MAX_K, Math.max(target.k, cur.k * PICK_ZOOM))
+      const cur = live.current, k = Math.min(MAX_K, Math.max(target.k, cur.k * PICK_ZOOM))
       const [fx, fy] = unleanPoint(w / 2, h * PICK_Y, w, h, tilt) // the spot on the leaning plane that shows in the middle
       flyTo(clampView({ k, x: fx - k * at[0], y: fy + PROV_LIFT - k * at[1] }, w, h)); return
     }
     flyTo(target)
   }, [target]) // eslint-disable-line react-hooks/exhaustive-deps -- flyTo reads refs only
   useEffect(() => () => cancelAnimationFrame(anim.current), [])
-  const countryLift = useTween(country && !province ? 12 : 0, 420)
-  const provLift = useTween(province ? PROV_LIFT : 0, 380)
-  // fewer effects (older phones): a flat map — the 3D lean is redrawn every frame while panning
+  // raising the chosen country or province redraws the map each frame: on a touch screen it is raised at once
+  const touch = useMemo(isTouch, [])
+  const countryLift = useTween(country && !province ? 12 : 0, touch ? 0 : 420)
+  const provLift = useTween(province ? PROV_LIFT : 0, touch ? 0 : 380)
+  // fewer effects (older phones): a flat map
   const lite = useLite()
   const fs = useTextScale() // labels grow with the text size in Settings, so their boxes do too
-  const tilt = useTween(lite ? 0 : (country || province ? TILT.focused : TILT.overview) * (w < 640 ? TILT.phone : 1), 520)
+  // the lean changes at once here; the CSS transition of .map-tilt eases it on the GPU
+  const tilt = lite ? 0 : (country || province ? TILT.focused : TILT.overview) * (w < 640 ? TILT.phone : 1)
 
   // gestures: one finger (or the mouse) drags, two fingers pinch to zoom (owner, Oct 2026: pinching did nothing on phones),
   // wheel/buttons zoom, a tap picks a province (inside the focused country) or a country
@@ -278,7 +322,8 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
   const down = useRef<{ x: number; y: number; moved: number; code?: string; prov?: string } | null>(null)
   const touches = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef<{ dist: number; mx: number; my: number } | null>(null)
-  const zoomAt = (f: number, cx = w / 2, cy = h / 2) => setView((v) => { const k = Math.max(1, Math.min(MAX_K, v.k * f)); const r = k / v.k; return clampView({ k, x: cx - (cx - v.x) * r, y: cy - (cy - v.y) * r }, w, h) })
+  const zoomed = (v: View, f: number, cx = w / 2, cy = h / 2) => { const k = Math.max(1, Math.min(MAX_K, v.k * f)); const r = k / v.k; return clampView({ k, x: cx - (cx - v.x) * r, y: cy - (cy - v.y) * r }, w, h) }
+  const wheelEnd = useRef(0)
   const lean = () => Math.cos((tilt * Math.PI) / 180) // the plane leans back, so vertical moves are foreshortened
   const twoFingers = () => { const [a, b] = [...touches.current.values()]; return { dist: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 } }
   const onDown = (e: ReactPointerEvent) => {
@@ -296,15 +341,17 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
     const p = pinch.current
     if (p && touches.current.size >= 2) {
       // zoom by how far the fingers spread, around the point between them, and follow that point as it moves
-      const n = twoFingers(), r = svg.current?.getBoundingClientRect()
-      zoomAt(n.dist / Math.max(1, p.dist), n.mx - (r?.left ?? 0), n.my - (r?.top ?? 0))
-      setView((v) => clampView({ ...v, x: v.x + (n.mx - p.mx), y: v.y + (n.my - p.my) / lean() }, w, h))
+      const n = twoFingers(), r = box.current?.getBoundingClientRect()
+      const v = zoomed(live.current, n.dist / Math.max(1, p.dist), n.mx - (r?.left ?? 0), n.my - (r?.top ?? 0))
+      moveTo(clampView({ ...v, x: v.x + (n.mx - p.mx), y: v.y + (n.my - p.my) / lean() }, w, h))
       pinch.current = n
       return
     }
     const d = down.current; if (!d) return
     const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.moved += Math.abs(dx) + Math.abs(dy)
-    setView((v) => clampView({ ...v, x: v.x + dx, y: v.y + dy / lean() }, w, h))
+    if (d.moved <= 6) return // still a tap
+    const v = live.current
+    moveTo(clampView({ ...v, x: v.x + dx, y: v.y + dy / lean() }, w, h))
   }
   const onUp = (e: ReactPointerEvent) => {
     touches.current.delete(e.pointerId)
@@ -313,19 +360,27 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
       pinch.current = null
       const rest = [...touches.current.values()][0]
       down.current = rest ? { x: rest.x, y: rest.y, moved: Infinity } : null
+      if (!rest) settle()
       return
     }
     const d = down.current; down.current = null
+    if (touches.current.size === 0) settle()
     if (!d || d.moved > 6) return
     if (d.prov && country && d.prov.startsWith(country + '-')) onPickProvince(d.prov === province ? null : d.prov)
     else if (d.code && d.code in GEO) onPickCountry(d.code as GeoCode)
   }
-  const onCancel = (e: ReactPointerEvent) => { touches.current.delete(e.pointerId); pinch.current = null; down.current = null }
+  const onCancel = (e: ReactPointerEvent) => { touches.current.delete(e.pointerId); pinch.current = null; down.current = null; if (touches.current.size === 0) settle() }
   useEffect(() => {
     const el = svg.current; if (!el) return
-    const wheel = (e: WheelEvent) => { e.preventDefault(); if (intro) { setIntro(false); return } const r = el.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top) }
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault(); if (intro) { setIntro(false); return }
+      cancelAnimationFrame(anim.current)
+      const r = box.current!.getBoundingClientRect(); moveTo(zoomed(live.current, Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top))
+      clearTimeout(wheelEnd.current); wheelEnd.current = window.setTimeout(settle, 180)
+    }
     el.addEventListener('wheel', wheel, { passive: false }); return () => el.removeEventListener('wheel', wheel)
-  }) // re-bound each render so zoomAt sees the current size
+  }) // re-bound each render so the zoom sees the current size
+  useEffect(() => () => clearTimeout(wheelEnd.current), [])
 
   // a chosen planned country is raised in grey, not indigo, so it never looks open (owner, Oct 2026)
   const paint = (c: GeoCode | undefined) => (!c ? 'g-dim' : intro ? 'g-uni' : c === country ? (GEO[c].status === 'active' ? 'g-footprint' : 'g-soon') : GEO[c].status === 'active' ? 'g-active' : 'g-soon')
@@ -369,12 +424,12 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
     }
   }
   return (
-    <div ref={box} className={`relative rounded-2xl overflow-hidden border border-line map-ocean ${className}`}>
+    <div ref={box} className={`relative rounded-2xl overflow-hidden border border-line map-ocean ${moving ? 'is-moving' : ''} ${className}`}>
       {failed && <p className="absolute inset-0 grid place-items-center p-6 text-center" role="alert">{t('geo.error')}</p>}
       {!data && !failed && <p className="absolute inset-0 grid place-items-center" role="status"><span className="flex items-center gap-2"><Icon name="globe" size={18} className="animate-pulse text-primary" />{t('geo.loading')}</span></p>}
       {data && (
         <div className="map-tilt map-stage" style={{ transform: `perspective(${perspectiveFor(w)}px) rotateX(${tilt}deg) scale(${scaleFor(tilt)})` }}>
-          <svg ref={svg} width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
+          <div ref={mover} className="map-move"><svg ref={svg} width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
             className="block select-none cursor-grab active:cursor-grabbing" style={{ touchAction: 'none' }}>
             <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
               {shapes.map((s, i) => <path key={i} d={s.d} data-code={s.code} className={'g-c ' + paint(s.code)}>{s.code && <title>{name(s.code)}</title>}</path>)}
@@ -385,11 +440,11 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
                 {borderD && <path d={borderD} className="g-pborder pointer-events-none" />}</g>}
               {provShape && <Raised d={provShape.d} lift={provLift} k={view.k} side={counts?.[provShape.code] ? 'g-heat-side' + heat(provShape.code) : 'g-pside'} top={counts?.[provShape.code] ? 'g-ptop-heat' + heat(provShape.code) : 'g-ptop'} />}
             </g>
-          </svg>
+          </svg></div>
         </div>)}
       {/* upright layer: names, capitals and pins stand straight while the map below leans back */}
       {data && (
-        <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute inset-0 pointer-events-none" aria-hidden>
+        <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="map-labels absolute inset-0 pointer-events-none" aria-hidden>
           {!country && !intro && (['TH', 'CN'] as const).map((c) => {
             const s = shapes.find((x) => x.code === c); if (!s) return null
             const p = flat((s.b[0][0] + s.b[1][0]) / 2, (s.b[0][1] + s.b[1][1]) / 2)
@@ -430,8 +485,8 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
         </div>)}
       {data && !intro && (
         <div className="absolute top-3 right-3 flex flex-col gap-1.5">
-          <button type="button" className="globe-ctl" onClick={() => zoomAt(1.6)} aria-label={t('geo.zoomIn')} title={t('geo.zoomIn')}><Icon name="plus" size={18} /></button>
-          <button type="button" className="globe-ctl" onClick={() => zoomAt(1 / 1.6)} aria-label={t('geo.zoomOut')} title={t('geo.zoomOut')}><Icon name="minus" size={18} /></button>        </div>)}
+          <button type="button" className="globe-ctl" onClick={() => flyTo(zoomed(live.current, 1.6))} aria-label={t('geo.zoomIn')} title={t('geo.zoomIn')}><Icon name="plus" size={18} /></button>
+          <button type="button" className="globe-ctl" onClick={() => flyTo(zoomed(live.current, 1 / 1.6))} aria-label={t('geo.zoomOut')} title={t('geo.zoomOut')}><Icon name="minus" size={18} /></button>        </div>)}
     </div>
   )
 }

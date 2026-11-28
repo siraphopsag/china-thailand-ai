@@ -39,7 +39,7 @@ describe('the bug the owner found: two-finger zoom on the phone map', () => {
   it('two fingers pinch to zoom around the point between them; lifting one keeps dragging; a pinch is never a tap', () => {
     const g = src('./components/geomap.tsx')
     expect(g).toContain('const touches = useRef(new Map<number, { x: number; y: number }>())')
-    expect(g).toContain('zoomAt(n.dist / Math.max(1, p.dist), n.mx - (r?.left ?? 0), n.my - (r?.top ?? 0))')
+    expect(g).toContain('zoomed(live.current, n.dist / Math.max(1, p.dist), n.mx - (r?.left ?? 0), n.my - (r?.top ?? 0))')
     expect(g).toContain("if (down.current) down.current.moved = Infinity; return } // a pinch is never a tap")
     expect(g).toContain('down.current = rest ? { x: rest.x, y: rest.y, moved: Infinity } : null')
     expect(g).toContain('onPointerCancel={onCancel}')
@@ -119,5 +119,19 @@ describe('in-page confirmations (owner, Oct 2026: delete / renew seemed to do no
     expect(c).toContain('<Modal open={!!ask} onClose={() => answer(false)}>')
     expect(src('./pages/hire.tsx')).toContain("if (!(await ask(t('m.post.delete.confirm'), { yes: t('m.post.delete'), danger: true }))) return")
     expect(src('./pages/hire.tsx')).toContain("{deleting === x.id ? t('m.ask.busy') : t('m.post.delete')}")
+  })
+})
+
+describe('the bug the owner found: the map stuttered on an iPhone whenever it moved (29 Nov 2026)', () => {
+  it('a flight or a drag moves the drawn map on the GPU and redraws it once it stops; the page opens with the map in place', () => {
+    const g = src('./components/geomap.tsx'), css = src('./index.css')
+    expect(g).toContain("el.style.transform = a === b ? '' : `translate(${a.x - r * b.x}px,${a.y - r * b.y}px) scale(${r})`")
+    expect(g).toContain('live.current = p < 1 ? lerpView(from, to, p) : to; place()') // no React render per frame
+    expect(g).not.toMatch(/setView\(lerpView/)
+    expect(g).toContain('if (!placed.current || was.w !== w || was.h !== h) { placed.current = true; jump(target); return }')
+    expect(g).toContain("useTween(country && !province ? 12 : 0, touch ? 0 : 420)") // the raise is not tweened on a touch screen
+    expect(g).toContain('const hit = projected.find((x) => x.data === data && x.w === w && x.h === h)') // projected once per size
+    expect(css).toContain('.map-move { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform }')
+    expect(css).toContain('.is-moving .map-labels { opacity: 0')
   })
 })

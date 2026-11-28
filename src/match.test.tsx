@@ -656,7 +656,7 @@ describe('map review 2 (owner, Oct 2026): lean, upright labels, all ASEAN countr
   it('3 upright layer: no text is drawn on the leaning plane; labels use the same projection as the CSS lean', () => {
     const plane = geo.slice(geo.indexOf('className="map-tilt map-stage"'), geo.indexOf('</svg>'))
     expect(plane).not.toContain('<text')
-    expect(geo).toMatch(/<svg width=\{w\} height=\{h\} viewBox=\{`0 0 \$\{w\} \$\{h\}`\} className="absolute inset-0 pointer-events-none" aria-hidden>/)
+    expect(geo).toMatch(/<svg width=\{w\} height=\{h\} viewBox=\{`0 0 \$\{w\} \$\{h\}`\} className="map-labels absolute inset-0 pointer-events-none" aria-hidden>/)
     // the projection: identity without lean, the pivot stays put, the far (upper) side shrinks and is foreshortened
     expect(leanPoint(123, 45, 800, 500, 0)).toEqual([123, 45])
     const [ox, oy] = leanPoint(400, 310, 800, 500, 28)

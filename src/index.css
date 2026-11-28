@@ -229,7 +229,12 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
 /* the map plane is seen at a slight angle (the controls and the frame stay flat) */
 .map-ocean { background-color: rgb(var(--globe-ocean)); box-shadow: var(--elev-hi), var(--elev-2); overflow: clip } /* clip, not hidden: focusing a button can no longer scroll the map sideways */
 /* oblique camera: the map plane leans back so the region reads as a 3-D table, with haze towards the horizon */
-.map-tilt { position: absolute; inset: 0; transform-origin: 50% 62% } /* the lean itself is set by geomap.tsx (TILT), which also places the upright labels */
+.map-tilt { position: absolute; inset: 0; transform-origin: 50% 62%; transition: transform .52s cubic-bezier(.33, 1, .68, 1) }
+/* the drawn map moves on the GPU while it flies or is dragged and is redrawn once it stops (geomap.tsx); the names and pins
+   stand aside meanwhile and come back in their new places */
+.map-move { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform }
+.map-labels { transition: opacity .18s ease }
+.is-moving .map-labels { opacity: 0; transition-duration: .08s } /* the lean itself is set by geomap.tsx (TILT), which also places the upright labels */
 .map-stage { background-color: rgb(var(--globe-ocean)); background-image: linear-gradient(to right, rgb(var(--grid-line) / calc(var(--grid-a) * .55)) 1px, transparent 0), linear-gradient(to bottom, rgb(var(--grid-line) / calc(var(--grid-a) * .55)) 1px, transparent 0); background-size: 56px 56px }
 
 /* matching prototype: pins on the map (mine = a seeker's pin, post = an employer post) */
@@ -510,7 +515,7 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
 .map-intro-go { position: absolute; right: .75rem; bottom: .75rem; display: inline-flex; align-items: center; gap: .4rem; min-height: 40px;
   padding: 0 1rem; border-radius: 999px; font-size: .85rem; font-weight: 600; color: rgb(var(--onprimary)); background: rgb(var(--primary)); box-shadow: 0 6px 18px rgb(var(--primary) / .35) }
 .map-intro-go:focus-visible { outline: 3px solid rgb(var(--ink)); outline-offset: 2px }
-@media (prefers-reduced-motion: reduce) { .map-intro { animation: none } }
+@media (prefers-reduced-motion: reduce) { .map-intro { animation: none } .map-tilt { transition: none } }
 
 /* membership plans: the 1-year plan carries the gold edge of level 1 */
 /* the best-value package: the ring is drawn inside the card (owner, 29 Nov 2026: on a phone it was cut — a box shadow outside the
