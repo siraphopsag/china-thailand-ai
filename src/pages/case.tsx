@@ -7,6 +7,7 @@ import { APPOINTMENTS, CASE_STEPS, DOCS, PERMITS, TESTS, currentStep, stepsDone,
 import { ME, MY_EMPLOYER, type Country, type VerifyKind } from '../domain/match/types'
 import { cleanPhone, cleanRegNo, isMobile, isRegNo, oneTimeCode } from '../domain/match/verify'
 import { Icon, type IconName } from '../components/icons'
+import { WorkplaceMap } from '../components/workplaceMap'
 import { Warn } from '../components/ui'
 import { useConfirm } from '../components/confirm'
 import { AgencyLinks, DemoTools, Empty, Page, Toast, useApplicantName, useGate, useNames } from './match'
@@ -103,6 +104,14 @@ export function GuideCard({ g, view, caseTo, chatTo, contractTo, bare }: { g: Gu
     </section>
   )
 }
+/** where the work is, with directions in the map apps (owner, 28 Nov 2026: for the day of travel and the first day) */
+function CaseWorkplace({ postId }: { postId: string }) {
+  const { t } = useI18n()
+  const { st } = useMatch()
+  const p = st.posts.find((x) => x.id === postId)
+  if (!p) return null
+  return <section className="card !p-4 space-y-2.5" aria-labelledby="cs-where"><h2 id="cs-where" className="h2 flex items-center gap-2"><Icon name="pin" size={18} className="text-primary" />{t('mp.caseH')}</h2><WorkplaceMap post={p} map={false} /></section>
+}
 export function CaseView({ c, sub, isSeeker, isEmployer, withName, agency, act, title, top, contractTo, extra, chatTo, seekerUnverified }: CaseViewProps) {
   const { t } = useI18n()
   const N = useNames()
@@ -126,6 +135,7 @@ export function CaseView({ c, sub, isSeeker, isEmployer, withName, agency, act, 
       {seekerUnverified && <Warn>{t(isSeeker ? 'sv.needFirst.seeker' : 'sv.needFirst.team')} {isSeeker && <NavLink to="me" className="underline underline-offset-4 font-medium">{t('sv.go')}</NavLink>}</Warn>}
       <div className={`grid gap-4 items-start fit:flex-1 fit:min-h-0 fit:items-stretch ${agency ? 'lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.15fr)]' : 'lg:grid-cols-2'}`}>
         <div className={col}>
+          {(isSeeker || isEmployer) && <CaseWorkplace postId={c.postId} />}
           {(isSeeker || isEmployer) && <GuideCard g={caseGuide(c, isSeeker ? 'seeker' : 'employer')} view={isSeeker ? 'seeker' : 'employer'} chatTo={chatTo ?? `chat?acc=${c.accId}`} contractTo={contractTo ?? `contract?case=${c.id}`} />}
           {/* ---------- where it stands: the nine steps in one card, the current one explained in place ---------- */}
           <section className="card !p-4 space-y-2.5" aria-labelledby="cs-now">

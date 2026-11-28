@@ -29,6 +29,9 @@ import { useFit } from '../components/pager'
 import { postToInput } from '../domain/match/remote'
 import { PlanGrid } from './member'
 import { Fold } from '../components/fold'
+import { PinPicker } from '../components/workplaceMap'
+import { usePinSaver, usePostPin } from '../postLocation'
+import type { Point } from '../domain/mapLinks'
 import { AREA_MAX, HOUSING, PAY_CYCLES, cleanExtras, hasExtras, hoursADay, type PostExtras } from '../domain/match/postExtras'
 
 /**
@@ -88,6 +91,12 @@ export function HirePage() {
   // more about the job (owner, 28 Nov 2026): hours, housing and meals, contract, place and travel
   const [ex, setEx] = useState<PostExtras>({}), [hFrom, setHFrom] = useState(''), [hTo, setHTo] = useState('')
   const ux = (patch: Partial<PostExtras>) => setEx((x) => ({ ...x, ...patch }))
+  // the exact workplace pin (owner, 28 Nov 2026; SQL 0027): seen only by matched workers; an edited post loads its pin once
+  const [pin, setPin] = useState<Point | null>(null)
+  const editPin = usePostPin(editing?.id ?? null)
+  const pinLoaded = useRef<string | null>(null)
+  useEffect(() => { if (editing && editPin.pin && pinLoaded.current !== editing.id) { pinLoaded.current = editing.id; setPin(editPin.pin) } }, [editing, editPin.pin])
+  const savePin = usePinSaver()
   const deletedAsked = useSearchParam('deleted') === '1' // the post page deleted a post and came back here
   const [msg, setMsg] = useState<{ tone: 'info' | 'danger'; text: string } | null>(() => (deletedAsked ? { tone: 'info', text: t('m.post.deleted') } : null))
   useEffect(() => { if (deletedAsked) go('hire?tab=mine', { replace: true }) }, [deletedAsked])
@@ -190,13 +199,17 @@ export function HirePage() {
     const out = finalInput(pending)
     const r = editing ? await editPost(editing.id, out) : await post(out)
     setSaving(false)
-    if (r.ok) { setPosted(r.value); setStage('done'); return }
+    if (r.ok) {
+      // the pin goes with the post (new id when posting); a removed pin is deleted
+      if (pin || editPin.pin) { const pr = await savePin(r.value.id, pin); if (pr) setMsg({ tone: 'danger', text: t(pr === 'dbOld' ? 'mp.dbOld' : 'mp.saveFail') }) }
+      setPosted(r.value); setStage('done'); return
+    }
     if (r.problem === 'quota') { setStage('package'); return }
     setStage(null); showProblem(r.problem)
   }
   const another = () => {
     setStage(null); setPosted(null); setPending(null); setCheck(null); setAiRes(null); setEditing(null)
-    setPosition(''); setSkills([]); setDetails(''); setYears('0'); setHeadcount('1'); setEmployment('permanent'); setSalMin(''); setSalMax(''); setStart(''); setLangs([]); setEdu('none'); setBenefits([]); setDomestic(false); setWorkRight(false); setEx(NO_EXTRAS); setHFrom(''); setHTo('')
+    setPosition(''); setSkills([]); setDetails(''); setYears('0'); setHeadcount('1'); setEmployment('permanent'); setSalMin(''); setSalMax(''); setStart(''); setLangs([]); setEdu('none'); setBenefits([]); setDomestic(false); setWorkRight(false); setEx(NO_EXTRAS); setHFrom(''); setHTo(''); setPin(null); pinLoaded.current = null
     setForm(false); setC(null); setP(null)
     if (editId) go('hire', { replace: true })
     // the form unmounts, so keyboard focus would fall back to the page: put it on the country field to start the next post
@@ -325,13 +338,14 @@ export function HirePage() {
             </div>
           </Fold>
 
-          <Fold icon="pin" title={t('pf.g.place')} summary={[c && p ? N.place(c, p) : '', ex.area ?? '', ex.shuttle ? t('pf.shuttle') : '', ex.transit ? t('pf.transit') : ''].filter(Boolean).join(' · ')} force={!!fe.invalid('emp-area')}>
+          <Fold icon="pin" title={t('pf.g.place')} summary={[c && p ? N.place(c, p) : '', ex.area ?? '', pin ? t('mp.pinned') : '', ex.shuttle ? t('pf.shuttle') : '', ex.transit ? t('pf.transit') : ''].filter(Boolean).join(' · ')} force={!!fe.invalid('emp-area')}>
             <div><label className="block"><span className="label">{t('pf.area')}</span><input id="emp-area" className="input" maxLength={AREA_MAX} aria-invalid={fe.invalid('emp-area')} aria-describedby={fe.describe('emp-area', 'emp-area-hint')} value={ex.area ?? ''} onChange={(e) => { ux({ area: e.target.value || undefined }); clear('emp-area') }} /></label>
               <span id="emp-area-hint" className="block text-xs text-muted mt-1">{t('pf.area.hint')}</span>{fe.msg('emp-area')}</div>
             <div className="grid sm:grid-cols-2 gap-2">
               <label className="chip-check"><input type="checkbox" className="sr-only" checked={!!ex.shuttle} onChange={(e) => ux({ shuttle: e.target.checked || undefined })} /><span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{t('pf.shuttle')}</label>
               <label className="chip-check"><input type="checkbox" className="sr-only" checked={!!ex.transit} onChange={(e) => ux({ transit: e.target.checked || undefined })} /><span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{t('pf.transit')}</label>
             </div>
+            <PinPicker value={pin} onChange={setPin} province={p} />
           </Fold>
 
           <Fold icon="language" title={t('pf.g.lang')} req summary={langs.length ? langs.map((l) => N.lang(l.lang)).join(' · ') : t('pf.empty')} force={!!fe.invalid('emp-langs') || !!fe.invalid('emp-edu')}>

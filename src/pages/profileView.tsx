@@ -18,6 +18,7 @@ import { useWorkerReviews } from '../workerReviewStore'
 import { MAX_GALLERY, useMedia, type MediaKind, type Photo } from '../mediaStore'
 import { Icon, type IconName } from '../components/icons'
 import { Modal } from '../components/modal'
+import { WorkplaceMap } from '../components/workplaceMap'
 import { Warn } from '../components/ui'
 import { EmployerRating, WorkerRating } from './aftercare'
 import { SeekerBadge } from './seeker-verify'
@@ -129,6 +130,11 @@ export function CompanyProfile({ owner, employerId, name, b, posts }: { owner: s
             <EmployerRating employerId={employerId} /><p className="text-xs text-muted">{t('pv.reviews.anon')}</p></section>
         </div>
       </div>
+      {posts.length > 0 && (
+        <section className="card space-y-3" aria-labelledby="pv-where-h">
+          <h3 id="pv-where-h" className="h2 flex items-center gap-2"><Icon name="pin" size={18} className="text-primary" />{t('mp.where')}</h3>
+          <ul className="divide-y divide-line">{posts.slice(0, 4).map((p) => <li key={p.id} className="py-3 first:pt-0 space-y-2"><p className="text-sm font-semibold">{p.position} · <span className="font-normal text-muted">{[p.extras?.area, N.place(p.country, p.province)].filter(Boolean).join(' · ')}</span></p><WorkplaceMap post={p} map={false} /></li>)}</ul>
+        </section>)}
       {posts.length > 0 && (
         <section className="card space-y-2" id="pv-jobs" aria-labelledby="pv-jobs-h">
           <h3 id="pv-jobs-h" className="h2 flex items-center gap-2"><Icon name="posts" size={18} className="text-primary" />{t('pv.jobs')}</h3>

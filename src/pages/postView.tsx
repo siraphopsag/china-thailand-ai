@@ -14,6 +14,7 @@ import { useReviews } from '../aftercareStore'
 import { useEmployerAbout, useMyBusiness } from '../profileStore'
 import { useMedia } from '../mediaStore'
 import { GeoMap } from '../components/geomap'
+import { WorkplaceMap } from '../components/workplaceMap'
 import { Icon, type IconName } from '../components/icons'
 import { ReachRings, VerifyTick, useNames } from './match'
 import { ReportButton } from './safety'
@@ -148,8 +149,9 @@ export function Place({ p }: { p: Post }) {
   const x = p.extras ?? {}
   return (
     <Sec id="pp-place" icon="pin" title={t('pf.g.place')}>
-      <GeoMap className="h-56 sm:h-64" label={t('pp2.mapLabel', { p: N.place(p.country, p.province) })} country={p.country} province={p.province}
-        pins={[{ country: p.country, province: p.province, label: `${p.position} · ${N.place(p.country, p.province)}`, tone: 'post' }]} onPickCountry={() => undefined} onPickProvince={() => undefined} />
+      {/* the exact pin after matching (and for the employer); before that the province and a search in the map app (owner, 28 Nov 2026) */}
+      <WorkplaceMap post={p} fallback={<GeoMap className="h-56 sm:h-64" label={t('pp2.mapLabel', { p: N.place(p.country, p.province) })} country={p.country} province={p.province}
+        pins={[{ country: p.country, province: p.province, label: `${p.position} · ${N.place(p.country, p.province)}`, tone: 'post' }]} onPickCountry={() => undefined} onPickProvince={() => undefined} />} />
       <ul className="text-sm space-y-1.5">
         <li className="flex items-center gap-2"><Icon name="pin" size={16} className="text-primary" /><b>{N.place(p.country, p.province)}</b>{x.area ? ` · ${x.area}` : ''}</li>
         {x.shuttle && <li className="flex items-center gap-2"><Icon name="ok" size={16} className="text-ok-fg" />{t('pf.shuttle')}</li>}

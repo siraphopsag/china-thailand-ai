@@ -432,3 +432,12 @@ export function GeoMap({ country, province, pins = [], counts, onPickCountry, on
     </div>
   )
 }
+
+/** the middle of a province (to centre a street map on it before a pin is set; owner, 28 Nov 2026) */
+export async function provinceCenter(code: string): Promise<{ lat: number; lng: number } | null> {
+  const d = await loadGeo()
+  const f = d.provinces.find((p) => p.properties.iso_3166_2 === code)
+  if (!f) return null
+  const [lng, lat] = geoCentroid(f)
+  return { lat, lng }
+}
