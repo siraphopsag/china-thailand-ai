@@ -29,7 +29,7 @@ describe('profile photos', () => {
     expect(src('./mediaStore.ts')).toContain('g.drawImage(img, b.sx, b.sy, b.sw, b.sh, 0, 0, b.dw, b.dh)')
     expect(src('./App.tsx')).toContain('profile: <ProfilePage />')
     const post = src('./pages/post.tsx')
-    expect(post).toContain('to={`profile?id=${encodeURIComponent(p.employerId)}&k=e`}'); expect(post).toContain('to={`profile?id=${encodeURIComponent(a.seekerId)}&k=s`}')
+    expect(src('./pages/postView.tsx')).toContain("to={mine ? 'profile?id=me' : `profile?id=${encodeURIComponent(p.employerId)}&k=e`}"); expect(post).toContain('to={`profile?id=${encodeURIComponent(a.seekerId)}&k=s`}')
     expect(src('./pages/match.tsx')).toContain('<MyProfile />')
   })
   it('every new word exists in three languages', () => {

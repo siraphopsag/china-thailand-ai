@@ -249,7 +249,7 @@ describe('round 3 (owner, Oct 2026): fit the computer screen, compact phones, st
     expect(css).toContain(':root { --app-h: calc(100dvh - 6rem - 1px) }')
     const m = src('./pages/match.tsx')
     expect(m).toContain('fit:flex fit:flex-col fit:gap-3 fit:h-[var(--app-h)]')
-    for (const [file, mark] of [['./pages/board.tsx', 'fit={!cards} body="flex flex-col gap-3"'], ['./pages/calendar.tsx', ' fit>'], ['./pages/case.tsx', 'fit body="flex flex-col gap-3"'], ['./pages/analytics.tsx', 'fit body="flex flex-col gap-3"'], ['./pages/hire.tsx', ' fit>'], ['./pages/post.tsx', 'fit body="flex flex-col gap-3"']] as const)
+    for (const [file, mark] of [['./pages/board.tsx', 'fit={!cards} body="flex flex-col gap-3"'], ['./pages/calendar.tsx', ' fit>'], ['./pages/case.tsx', 'fit body="flex flex-col gap-3"'], ['./pages/analytics.tsx', 'fit body="flex flex-col gap-3"'], ['./pages/hire.tsx', ' fit>'], ['./pages/post.tsx', '<Page title={p.position} bare>']] as const)
       expect(src(file), file).toContain(mark)
     expect(m).toContain('fit body="flex flex-col gap-3"') // the back office
     // owner, 19 Oct 2026: the month stops growing on tall screens (rows about 100 px at 1920×1080, as on a laptop)

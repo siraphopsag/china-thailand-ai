@@ -115,7 +115,7 @@ describe('D. pages', () => {
     expect(src('./pages/sos.tsx')).toContain("t('cr.path.self')"); expect(src('./pages/sos.tsx')).toContain("t('cr.path.call')")
     expect(html(<SosPage />)).toContain(T('rp.h' as never) || '')
     expect(src('./pages/case-demo.tsx')).toContain("([null, 3, 7, 10, 15, 30] as const)")
-    expect(src('./pages/post.tsx')).toContain('<EmployerRating employerId={p.employerId} compact />')
+    expect(src('./pages/postView.tsx')).toContain('const s = reviewSummary(useReviews(p.employerId))') // the stars in the post's header
   })
   it('every new text has Thai, Chinese and English in the right scripts and no key clashes', () => {
     for (const [k, [th, zh, en]] of Object.entries(v2c)) {

@@ -4,19 +4,19 @@ import { NavLink, go, useSearchParam } from '../store'
 import { useMatch } from '../matchData'
 import { canPost, capacityOf, caseBlocksDelete, localDay, type Outcome, type Problem } from '../domain/match/logic'
 import { reachFor, scheduleOf, stageAt, capStage, levelCap } from '../domain/match/release'
-import { LEVELS, ME, MY_EMPLOYER, type Acceptance } from '../domain/match/types'
+import { ME, MY_EMPLOYER, type Acceptance } from '../domain/match/types'
 import { usePresence } from '../presence'
 import { Icon } from '../components/icons'
 import { Warn } from '../components/ui'
 import { useConfirm } from '../components/confirm'
 import { CaseLink, GuideCard } from './case'
-import { ReportButton, ScamNote } from './safety'
+import { ScamNote } from './safety'
 import { applicationGuide, caseGuide } from '../domain/match/guide'
-import { AgencyLinks, DemoBadge, DemoTools, HeldChip, SampleBadge, SampleNote, UnverifiedChip, VerifyTick, Empty, LevelBadge, Page, PostFacts, ReachRings, Toast, TranslatedNote, useApplicantName, useFieldError, useGate, useNames, useRel } from './match'
-import { EmployerRating } from './aftercare'
+import { AgencyLinks, DemoBadge, DemoTools, HeldChip, SampleBadge, SampleNote, UnverifiedChip, Empty, LevelBadge, Page, Toast, TranslatedNote, useApplicantName, useFieldError, useGate, useNames, useRel } from './match'
 import { SeekerBadge } from './seeker-verify'
 import { WorkerRating } from './aftercare'
-import { ApplicantWork, EmployerAbout } from './profileExtra'
+import { ApplicantWork } from './profileExtra'
+import { CompanyBox, Conditions, Highlights, Place, PostHero, Requirements, RingBar, SafetyBox, Sec } from './postView'
 
 /**
  * One post (owner, Oct 2026): details, the five release levels with their times, who else is looking at it right now, and —
@@ -57,7 +57,6 @@ export function PostPage() {
   const state = full ? (c.pending > 0 ? 'waiting' : 'closed') : 'open'
   const appsOf = st.acceptances.filter((a) => a.postId === p.id).sort((a, b) => a.at.localeCompare(b.at))
   const queue = appsOf.filter((a) => a.status === 'reserved')
-  const levelEnds = [s.end1, s.end2, s.end3, s.end4, s.expiresAt]
   const problemText = (pr: Problem) => N.problem(pr)
 
   const submit = async (e: FormEvent) => {
@@ -92,34 +91,54 @@ export function PostPage() {
   const ended = (a: Acceptance, mine: 'seeker' | 'employer') => (a.endedFor === 'contact' ? t(a.endedBy === mine ? 'gd.st.endedMe' : 'gd.st.endedThem') : null)
   const statusLine = (a: Acceptance) => ended(a, 'seeker') ?? (a.status === 'reserved' ? t('m.ap.inQueue', { n: c.reserved }) : t(`m.as.${a.status}` as never))
 
+  const badges = (<>
+    {stage !== 'expired' && <LevelBadge level={mine || !reach ? stage : reach.level} reached={mine || !reach} />}
+    <span className="chip bg-surface3 border-line"><Icon name="users" size={12} />{t('m.cnt.held', { n: c.held, max: cap })}</span>
+    {c.reserved > 0 && <span className="chip bg-info-bg text-info-fg border-info-line"><Icon name="ticket" size={12} />{t('m.cnt.reserved', { n: c.reserved })}</span>}
+    {state !== 'open' && <span className="chip bg-warn-bg text-warn-fg border-warn-line">{t(state === 'waiting' ? 'm.state.waiting' : 'm.state.closed')}</span>}
+    <UnverifiedChip post={p} />
+    {p.sample && <SampleBadge />}{p.demo && <DemoBadge />}<HeldChip post={p} />
+  </>)
+  // one small notice instead of two large banners (owner, 28 Nov 2026)
+  const notes = [p.sample ? t('m.sample.note') : '', !p.verified && !mine ? t('m.vf.warnSeeker') : ''].filter(Boolean)
+  const posted = t(p.releasedAt !== p.createdAt ? 'm.pp.renewedOn' : 'm.pp.posted', { d: N.dayTime(Date.parse(p.releasedAt)) })
+  const capNote = mine && levelCap(p) < 5 ? <Warn>{t(p.verified ? 'm.vf.capNote.person' : 'm.vf.capNote')} <NavLink to="me" className="underline underline-offset-4 font-medium">{t('m.cs.goVerify')}</NavLink></Warn> : null
+
   return (
-    <Page title={p.position} sub={<>{mine ? p.company : <NavLink to={`profile?id=${encodeURIComponent(p.employerId)}&k=e`} className="underline underline-offset-4 decoration-dotted hover:text-primary">{p.company}</NavLink>}<VerifyTick post={p} /> <EmployerRating employerId={p.employerId} compact /> · {N.place(p.country, p.province)} · {N.industry(p.industry)}</>} fit body="flex flex-col gap-3">
+    <Page title={p.position} bare>
       <DemoTools />
-      <div className="shrink-0 flex flex-wrap items-center gap-2">
-        {stage !== 'expired' && <LevelBadge level={mine || !reach ? stage : reach.level} reached={mine || !reach} />}
-        <span className="chip bg-surface3 border-line"><Icon name="users" size={12} />{t('m.cnt.held', { n: c.held, max: cap })}</span>
-        {c.reserved > 0 && <span className="chip bg-info-bg text-info-fg border-info-line"><Icon name="ticket" size={12} />{t('m.cnt.reserved', { n: c.reserved })}</span>}
-        {state !== 'open' && <span className="chip bg-warn-bg text-warn-fg border-warn-line">{t(state === 'waiting' ? 'm.state.waiting' : 'm.state.closed')}</span>}
-        <UnverifiedChip post={p} />
-        {p.sample && <SampleBadge />}{p.demo && <DemoBadge />}<HeldChip post={p} />
-      </div>
-      {/* real people only: others who have this post open now, and how many are filling in the form (database mode) */}
-      <div role="status" aria-live="polite" className="space-y-1 shrink-0 empty:hidden">
-        {presence && presence.viewing > 0 && <p className="text-sm font-medium text-primary flex items-center gap-1.5"><Icon name="eye" size={16} />{t('m.live.viewing', { n: presence.viewing })}</p>}
-        {presence && presence.filling > 0 && <p className="text-sm font-medium text-warn-fg flex items-center gap-1.5"><Icon name="edit" size={16} />{t('m.live.filling', { n: presence.filling })}</p>}
-      </div>
-      {p.sample && <div className="shrink-0"><SampleNote /></div>}
-      {!p.verified && !mine && <div className="shrink-0"><Warn>{t('m.vf.warnSeeker')}</Warn></div>}
-      {!mine && <div className="shrink-0"><EmployerAbout employerId={p.employerId} /></div>}
-      {mine && p.hidden && <div className="shrink-0"><Warn tone="danger">{t(p.held ? 'm.hold.owner' : 'm.rpt.hiddenOwner')}</Warn></div>}
+      <PostHero p={p} mine={mine} badges={badges} applyTo={canApply ? 'ap-h' : undefined}
+        below={<>
+          {/* readers: the rings as one small bar; the post's own employer has them in full beside the applicants */}
+          {!mine && <RingBar stage={stage} level={reach ? reach.level : stage} s={s} posted={posted} groups={s.groups.length} />}
+          {/* real people only: others who have this post open now, and how many are filling in the form (database mode) */}
+          <div role="status" aria-live="polite" className="space-y-1 empty:hidden">
+            {presence && presence.viewing > 0 && <p className="text-sm font-medium text-primary flex items-center gap-1.5"><Icon name="eye" size={16} />{t('m.live.viewing', { n: presence.viewing })}</p>}
+            {presence && presence.filling > 0 && <p className="text-sm font-medium text-warn-fg flex items-center gap-1.5"><Icon name="edit" size={16} />{t('m.live.filling', { n: presence.filling })}</p>}
+          </div></>}
+        notice={<>
+          {notes.length > 0 && <p role="note" className="pp-note"><Icon name="warn" size={16} className="mt-0.5 shrink-0" /><span>{notes.join(' · ')}</span></p>}
+          {mine && p.hidden && <Warn tone="danger">{t(p.held ? 'm.hold.owner' : 'm.rpt.hiddenOwner')}</Warn>}</>} />
       <Toast msg={msg} />
       {askDialog}
+      <Highlights p={p} />
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] xl:grid-cols-3 gap-4 items-start fit:flex-1 fit:min-h-0 fit:items-stretch">
-        <div className="space-y-4 min-w-0 xl:contents fit:min-h-0 fit:overflow-y-auto">
+      {/* computers: the job on the left, applying (or managing) and safety on the right; phones: the job first, then applying */}
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] gap-4 items-start">
+        <div className="space-y-4 min-w-0 lg:col-start-1 lg:row-start-1">
+          <Sec id="pp-dt" icon="documents" title={t('pp2.about')}>
+            {p.details ? <p className="text-sm sm:text-base whitespace-pre-wrap leading-relaxed">{p.details}</p> : <p className="text-sm text-muted">{t('pp2.noDetails')}</p>}
+            <TranslatedNote post={p} />
+          </Sec>
+          <Requirements p={p} />
+          <Conditions p={p} />
+          <Place p={p} />
+          <CompanyBox p={p} mine={mine} />
+        </div>
+        <div className="space-y-4 min-w-0 lg:col-start-2 lg:row-start-1">
           {/* ---------- job seeker: apply / reserve / my application ---------- */}
           {!mine && st.role === 'seeker' && (
-            <section className="card space-y-3 xl:self-start fit:min-h-0 fit:overflow-y-auto" aria-labelledby="ap-h">
+            <section className="card space-y-3 scroll-mt-24" aria-labelledby="ap-h">
               {myApp ? (<>
                 <h2 id="ap-h" tabIndex={-1} className="h2 outline-none">{t('m.ap.mine')}</h2>
                 <p className="font-medium flex items-center gap-2"><Icon name={myApp.status === 'rejected' ? 'info' : 'ok'} size={18} className={myApp.status === 'rejected' ? 'text-muted' : 'text-ok-fg'} />{statusLine(myApp)}</p>
@@ -156,7 +175,7 @@ export function PostPage() {
 
           {/* ---------- employer: applicants, queue, renew ---------- */}
           {mine && (
-            <section className="card space-y-3 xl:self-start fit:min-h-0 fit:overflow-y-auto" aria-labelledby="em-h">
+            <section className="card space-y-3 scroll-mt-24" aria-labelledby="em-h">
               <h2 id="em-h" className="h2">{t('m.em.title')}</h2>
               {now >= s.warnAt && <Warn>{t('m.em.expiring', { t: until(s.expiresAt) })}</Warn>}
               <p className="text-sm text-muted">{t('m.em.life', { d: N.dayTime(s.expiresAt) })}</p>
@@ -195,30 +214,10 @@ export function PostPage() {
               <p className="text-xs text-muted">{t('m.em.queueHint')}</p>
             </section>)}
 
-          {/* ---------- the release, level by level ---------- */}
-          <section className="glass-card p-4 sm:p-5 space-y-3 xl:self-start fit:min-h-0 fit:overflow-y-auto" aria-labelledby="pp-tl"><h2 id="pp-tl" className="h2">{t('m.pp.timeline')}</h2>
-            <p className="text-sm text-muted">{t(p.releasedAt !== p.createdAt ? 'm.pp.renewedOn' : 'm.pp.posted', { d: N.dayTime(Date.parse(p.releasedAt)) })}</p>
-            {mine && levelCap(p) < 5 && <Warn>{t(p.verified ? 'm.vf.capNote.person' : 'm.vf.capNote')} <NavLink to="me" className="underline underline-offset-4 font-medium">{t('m.cs.goVerify')}</NavLink></Warn>}
-            <ol className="space-y-3">{LEVELS.map((l, i) => {
-              const done = stage !== 'expired' && l < stage, current = stage === l
-              return (
-                <li key={l} aria-current={current ? 'step' : undefined} className="flex items-start gap-3">
-                  <span className={`w-7 h-7 shrink-0 rounded-full grid place-items-center text-xs font-bold ${done ? 'bg-ok-fg text-ok-bg' : current ? 'bg-primary text-onprimary' : 'bg-surface3 text-muted'}`}>{done ? <Icon name="check" size={14} /> : l}</span>
-                  <div className={`text-sm ${current ? 'font-semibold' : done ? '' : 'text-muted'}`}>
-                    <p className="inline-flex items-center gap-1.5"><ReachRings level={l} />{t('m.lv.short', { n: l })} · {t(`m.lv.${l}` as never)}</p>
-                    <p className="text-xs font-normal text-muted">{l === 1 ? (s.groups.length ? t('m.pp.groups', { n: s.groups.length }) : t('m.pp.noGroups')) + ' · ' : ''}{t(i === 4 ? 'm.pp.until.expiry' : 'm.pp.until', { d: N.dayTime(levelEnds[i]) })}</p>
-                  </div>
-                </li>)
-            })}</ol>
-          </section>
+          {mine && <section className="card space-y-2" aria-labelledby="pp-tl"><h2 id="pp-tl" className="h2">{t('m.pp.timeline')}</h2>
+            <RingBar full stage={stage} level={stage} s={s} posted={posted} groups={s.groups.length} extra={capNote} /></section>}
+          <SafetyBox p={p} mine={mine} canReport={!mine && st.role !== 'employer'} />
         </div>
-        <section className="glass-card p-4 sm:p-5 space-y-4 xl:self-start fit:min-h-0 fit:overflow-y-auto" aria-labelledby="pp-dt"><h2 id="pp-dt" className="h2">{t('m.pp.details')}</h2>
-          <p className="text-sm">{t('jb.minYearsShort', { n: p.minYears })} · {p.skills.map(N.skill).join(', ')}</p>
-          <PostFacts post={p} />
-          {p.details && <p className="text-sm text-muted border-t border-line pt-3">{p.details}</p>}
-          <TranslatedNote post={p} />
-          {!mine && st.role !== 'employer' && <div className="border-t border-line pt-3"><ReportButton postId={p.id} /></div>}
-        </section>
       </div>
     </Page>
   )

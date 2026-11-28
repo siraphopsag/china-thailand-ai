@@ -78,7 +78,8 @@ describe('A. post details', () => {
     const m = src('./pages/match.tsx')
     expect(m).toContain('<PostFacts post={post} compact />') // every post card: board, notifications, my posts
     expect(m).toContain('<PostFacts post={p} compact />') // back office
-    expect(src('./pages/post.tsx')).toContain('<PostFacts post={p} />') // the post page
+    // the post page (owner, 28 Nov 2026: like a job site): key facts as tiles, then requirements and conditions
+    expect(src('./pages/post.tsx')).toContain('<Highlights p={p} />'); expect(src('./pages/post.tsx')).toContain('<Conditions p={p} />')
   })
 })
 

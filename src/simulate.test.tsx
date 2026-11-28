@@ -90,7 +90,7 @@ describe('the yellow label', () => {
     expect(page).toMatch(new RegExp(`<span class="chip bg-warn-bg text-warn-fg border-warn-line font-semibold [^"]*" title="${T('m.sample.d')}">`))
     expect(page.split(T('m.sample.badge')).length - 1).toBeGreaterThanOrEqual(3) // the three samples
     const post = src('./pages/post.tsx')
-    expect(post).toContain('{p.sample && <div className="shrink-0"><SampleNote /></div>}'); expect(post).toContain('{p.sample && <SampleNote apply />}')
+    expect(post).toContain("p.sample ? t('m.sample.note') : ''"); expect(post).toContain('{p.sample && <SampleNote apply />}')
     expect(src('./pages/board.tsx')).toContain('{post.sample && <SampleNote />}')
   })
   it('the market view says how many of its numbers are simulated', () => {

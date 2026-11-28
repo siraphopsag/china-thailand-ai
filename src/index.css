@@ -357,6 +357,28 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
 .pv-timeline > li { position: relative }
 .pv-timeline > li::before { content: ''; position: absolute; left: -1.2rem; top: .35rem; width: .75rem; height: .75rem; border-radius: 9999px; background: rgb(var(--primary)); box-shadow: 0 0 0 3px rgb(var(--surface)) }
 
+/* the post page (owner, 28 Nov 2026: like a job site) */
+.pp-cover { height: 5.5rem; overflow: hidden }
+@media (min-width: 640px) { .pp-cover { height: 7.5rem } }
+.pp-logo { width: 4.5rem; height: 4.5rem; margin-top: -2.25rem; flex-shrink: 0; border-radius: 1.1rem; overflow: hidden; display: grid; place-items: center; color: #fff;
+  font-size: 1.9rem; font-weight: 800; border: 3px solid rgb(var(--surface)); box-shadow: 0 10px 22px -12px rgb(0 0 0 / .5) }
+@media (min-width: 640px) { .pp-logo { width: 5.5rem; height: 5.5rem; margin-top: -2.75rem } }
+.pp-logo.pp-logo-sm { width: 3rem; height: 3rem; margin-top: 0; font-size: 1.25rem; border-radius: .85rem; border-width: 0 }
+.pp-tile { display: flex; align-items: center; gap: .7rem; min-width: 0; padding: .75rem .85rem; border-radius: 1rem; border: 1px solid rgb(var(--line)); background: rgb(var(--surface)) }
+.pp-tile-ic { width: 2.4rem; height: 2.4rem; flex-shrink: 0; display: grid; place-items: center; border-radius: .8rem; background: rgb(var(--brand)); color: rgb(var(--brandfg)) }
+.pp-bar { display: inline-grid; grid-template-columns: repeat(4, 1.6rem); gap: 3px; flex-shrink: 0 }
+.pp-bar > span { height: .5rem; border-radius: 9999px; background: rgb(var(--surface3)) }
+.pp-bar > span.on { background: rgb(var(--primary)) }
+.pp-ben { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; min-height: 5rem; padding: .6rem; border-radius: 1rem;
+  border: 1px dashed rgb(var(--line)); color: rgb(var(--muted)) }
+.pp-ben.on { border-style: solid; border-color: rgb(var(--ok-line)); background: rgb(var(--ok-bg) / .55); color: rgb(var(--ok-fg)) }
+.pp-note { display: flex; align-items: flex-start; gap: .5rem; padding: .55rem .75rem; border-radius: .75rem; font-size: .8125rem;
+  border: 1px solid rgb(var(--warn-line)); background: rgb(var(--warn-bg) / .7); color: rgb(var(--warn-fg)) }
+.pp-rings { display: inline-flex; gap: 4px; align-items: center }
+.pp-rings > li { width: 1.6rem; height: .45rem; border-radius: 9999px; background: rgb(var(--surface3)) }
+.pp-rings > li.done { background: rgb(var(--ok-fg)) }
+.pp-rings > li.cur { background: rgb(var(--primary)); box-shadow: 0 0 0 3px rgb(var(--primary) / .25) }
+
 /* modal windows (check before posting, confirm, posted, membership package): solid, raised, easy to read */
 .modal-panel { background: linear-gradient(180deg, rgb(var(--surface)), rgb(var(--surface2))); box-shadow: var(--elev-hi), 0 30px 80px -20px rgb(0 0 0 / .6) }
 /* membership price: the planned price struck through, "free now" next to it */
