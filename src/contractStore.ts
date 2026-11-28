@@ -5,6 +5,7 @@
 import type { ContractTerms } from './domain/match/contract'
 import type { IdRecord } from './domain/match/mrz'
 import { cleanSignature, type Review, type SignState } from './domain/match/sign'
+import { EXTRA_LEN, EXTRA_MAX, FILL_MAX, type ContractFill } from './domain/match/basicContract'
 
 export interface ContractSave {
   terms?: ContractTerms
@@ -13,6 +14,10 @@ export interface ContractSave {
   mrz?: string
   review?: Review
   sign?: SignState
+  /** the blanks both sides see (owner, 29 Nov 2026) — never the passport number, the date of birth or the worker's address */
+  fill?: ContractFill
+  /** the AI's verdict on one text of the contract (its fingerprint); a high risk locks signing until the text changes */
+  ai?: { hash: string; verdict: 'ok' | 'review' | 'high_risk'; at: string }
 }
 const KEY = 'call.contract.v1'
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -35,11 +40,33 @@ export function cleanContract(v: unknown): ContractSave {
     out.sign = { hash: v.sign.hash, mode: v.sign.mode, ...(w ? { worker: w } : {}), ...(e ? { employer: e } : {}),
       ...(isObj(p) && typeof p.name === 'string' && typeof p.at === 'string' ? { paper: { name: p.name.slice(0, 120), size: Number(p.size) || 0, at: p.at } } : {}) } as SignState
   }
+  if (isObj(v.fill)) {
+    const f = v.fill, s = (x: unknown) => (typeof x === 'string' ? x.slice(0, FILL_MAX) : undefined)
+    const fill: ContractFill = {}
+    for (const k of ['madeAt', 'signDate', 'regNo', 'companyAddress', 'employerSigner', 'employerPosition', 'witness1', 'witness2'] as const) { const x = s(f[k]); if (x !== undefined) fill[k] = x }
+    if (fill.signDate && !/^\d{4}-\d{2}-\d{2}$/.test(fill.signDate)) delete fill.signDate
+    if (Array.isArray(f.extra)) fill.extra = f.extra.filter((x): x is string => typeof x === 'string').slice(0, EXTRA_MAX).map((x) => x.slice(0, EXTRA_LEN))
+    out.fill = fill
+  }
+  if (isObj(v.ai) && typeof v.ai.hash === 'string' && ['ok', 'review', 'high_risk'].includes(v.ai.verdict as string) && typeof v.ai.at === 'string') out.ai = { hash: v.ai.hash, verdict: v.ai.verdict as 'ok', at: v.ai.at }
   return out
+}
+
+/* the private blanks: on this device only (localStorage 'call.contract.private.v1'), per case */
+const PKEY = 'call.contract.private.v1'
+export type PrivateFill = Pick<ContractFill, 'passport' | 'birth' | 'workerAddress'>
+export function loadPrivate(id: string): PrivateFill {
+  try { const all: unknown = JSON.parse(localStorage.getItem(PKEY) ?? '{}'); const v = isObj(all) ? all[id] : null; if (!isObj(v)) return {}
+    const s = (x: unknown) => (typeof x === 'string' ? x.slice(0, FILL_MAX) : undefined)
+    return { passport: s(v.passport), birth: s(v.birth), workerAddress: s(v.workerAddress) } } catch { return {} }
+}
+export function savePrivate(id: string, p: PrivateFill): void {
+  try { const raw: unknown = JSON.parse(localStorage.getItem(PKEY) ?? '{}'); const all = isObj(raw) ? raw : {}; all[id] = p; localStorage.setItem(PKEY, JSON.stringify(all)) } catch { /* storage blocked */ }
 }
 export function saveContract(id: string, patch: Partial<ContractSave>): void {
   try { const all = readAll(); all[id] = { ...(isObj(all[id]) ? all[id] : {}), ...patch }; localStorage.setItem(KEY, JSON.stringify(all)) } catch { /* storage full or blocked: the page still works for this visit */ }
 }
 export function clearContract(id: string): void {
   try { const all = readAll(); delete all[id]; localStorage.setItem(KEY, JSON.stringify(all)) } catch { /* ignore */ }
+  savePrivate(id, {})
 }

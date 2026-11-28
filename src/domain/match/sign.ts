@@ -38,10 +38,12 @@ export async function sha256(text: string): Promise<string> {
 export const shortHash = (h: string) => (h.length > 16 ? `${h.slice(0, 8)}…${h.slice(-8)}` : h)
 
 /** why signing is not possible yet (null = it is) */
-export type SignBlock = 'notChecked' | 'contractRisk' | 'idNotChecked' | 'idProblem'
-export function signBlock(s: { checked: boolean; contractHigh: number; idChecked: boolean; idHigh: number }): SignBlock | null {
+export type SignBlock = 'notChecked' | 'contractRisk' | 'aiRisk' | 'idNotChecked' | 'idProblem'
+export function signBlock(s: { checked: boolean; contractHigh: number; idChecked: boolean; idHigh: number; aiHigh?: boolean }): SignBlock | null {
   if (!s.checked) return 'notChecked'
   if (s.contractHigh > 0) return 'contractRisk'
+  // the AI rated this very text high risk (owner, 29 Nov 2026): fix it first, as with the rules
+  if (s.aiHigh) return 'aiRisk'
   if (!s.idChecked) return 'idNotChecked'
   if (s.idHigh > 0) return 'idProblem'
   return null

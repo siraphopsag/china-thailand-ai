@@ -23,6 +23,8 @@ export interface ContractTerms {
   deductPct: number
 }
 export type ContractFlag = 'payBelowPost' | 'belowMinWage' | 'passportKept' | 'deposit' | 'noWeeklyDayOff' | 'heavyDeductions'
+  // in the employer's own extra clauses (owner, 29 Nov 2026): the usual ways a bad contract hides a trap
+  | 'extraPassport' | 'extraDeposit' | 'extraFines' | 'extraNoQuit' | 'extraDebt' | 'extraConfine' | 'extraContact'
 export interface ContractFinding {
   flag: ContractFlag
   severity: 'high' | 'medium'
@@ -48,6 +50,36 @@ const LAWS: Record<ContractFlag, Record<Country, string[]>> = {
   deposit: { CN: ['c2.law.cnLcl9'], TH: ['c2.law.thLpa10'] },
   noWeeklyDayOff: { CN: ['c2.law.cnLabour38'], TH: ['c2.law.thLpa28'] },
   heavyDeductions: { CN: ['c2.law.cnWagePay'], TH: ['c2.law.thLpa76'] },
+  extraPassport: { CN: ['c2.law.cnLcl9'], TH: ['c2.law.thTip'] },
+  extraDeposit: { CN: ['c2.law.cnLcl9'], TH: ['c2.law.thLpa10'] },
+  extraFines: { CN: ['c2.law.cnWagePay'], TH: ['c2.law.thLpa76'] },
+  extraNoQuit: { CN: [], TH: ['c2.law.thTip'] },
+  extraDebt: { CN: [], TH: ['c2.law.thTip'] },
+  extraConfine: { CN: [], TH: ['c2.law.thTip'] },
+  extraContact: { CN: [], TH: [] },
+}
+/**
+ * Words that mark a trap in a clause the employer wrote, in Thai, Chinese and English: keeping the passport, a deposit, fines,
+ * no right to leave the job, a debt to pay back, not being allowed out, contact details. A plain rule, so it works without the AI.
+ */
+const EXTRA_RULES: [ContractFlag, RegExp][] = [
+  ['extraPassport', /(ยึด|เก็บ|ฝาก|扣押|扣留|保管|代管|keep|hold|retain).{0,20}(พาสปอร์ต|หนังสือเดินทาง|บัตรประชาชน|护照|身份证|passport|id card)|(พาสปอร์ต|หนังสือเดินทาง|护照|passport).{0,20}(ไว้ที่นายจ้าง|นายจ้างเก็บ|由甲方|by the employer)/i],
+  ['extraDeposit', /เงินประกัน|มัดจำ|ค้ำประกัน|押金|保证金|担保金|deposit|\bbond\b/i],
+  ['extraFines', /ค่าปรับ|ปรับเงิน|ถูกปรับ|罚款|罚金|扣钱|\bfine[sd]?\b|penalt/i],
+  ['extraNoQuit', /ห้ามลาออก|ลาออกไม่ได้|ไม่อนุญาตให้ลาออก|ไม่สามารถลาออก|不得辞职|不能辞职|禁止辞职|不得离职|(cannot|can't|may not|must not)\s+(resign|quit|leave the job)/i],
+  ['extraDebt', /หนี้|ค่านายหน้า|ค่าหัว|ใช้คืน|ชดใช้|债|中介费|偿还|赔偿培训|\bdebt\b|recruitment fee|pay back|repay/i],
+  ['extraConfine', /ห้ามออกจาก|ห้ามออกนอก|ออกนอก.{0,10}ไม่ได้|不得离开|禁止外出|不准外出|不得外出|(not|never)\s+(be\s+)?(allowed\s+)?to\s+leave\s+the\s+(premises|dormitory|factory|site)/i],
+]
+/** the problems of the employer's extra clauses, pointing at their clause (just before the end of the contract) */
+export function checkExtra(extra: string[], country: Country, contact: (s: string) => boolean): ContractFinding[] {
+  const at = BASIC_CLAUSES.indexOf('end') + 1
+  const out: ContractFinding[] = []
+  const seen = new Set<ContractFlag>()
+  extra.forEach((x, n) => {
+    for (const [flag, re] of EXTRA_RULES) if (re.test(x) && !seen.has(flag)) { seen.add(flag); out.push({ flag, severity: 'high', clause: at, laws: LAWS[flag][country], vars: { n: n + 1 } }) }
+    if ((contact(x) || /[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(x)) && !seen.has('extraContact')) { seen.add('extraContact'); out.push({ flag: 'extraContact', severity: 'high', clause: at, laws: [], vars: { n: n + 1 } }) }
+  })
+  return out
 }
 
 /** the contract exactly as the post promised it (the starting point of every draft) */

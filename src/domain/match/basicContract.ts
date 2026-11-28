@@ -22,10 +22,27 @@ export interface ContractInfo {
   startDate: string | null; employment: Employment | null
   benefits: Benefit[]; extras: PostExtras
 }
+/**
+ * What the two sides type into the contract's blanks (owner, 29 Nov 2026: "let us fill the blanks"). The shared part is saved with
+ * the contract for both sides; the worker's passport number, date of birth and address stay on the device that typed them (never
+ * the database, never the AI) and only appear on that device's screen and print-out.
+ */
+export interface ContractFill {
+  madeAt?: string; signDate?: string; regNo?: string; companyAddress?: string; employerSigner?: string; employerPosition?: string
+  witness1?: string; witness2?: string
+  /** extra clauses the employer wrote (at most 5) — checked by the rules and the AI like the rest */
+  extra?: string[]
+  /** device only */
+  passport?: string; birth?: string; workerAddress?: string
+}
+export const PRIVATE_FILL = ['passport', 'birth', 'workerAddress'] as const
+export const FILL_MAX = 120, EXTRA_MAX = 5, EXTRA_LEN = 300
+/** the part of the fill that may be saved and shared (and read by the AI) */
+export const sharedFill = (f: ContractFill): ContractFill => { const o = { ...f }; for (const k of PRIVATE_FILL) delete o[k]; return o }
 export interface ContractPaper {
   title: string; subject: string; madeAt: string; date: string
-  clauses: { key: BasicClause; h: string; text: string }[]
-  signers: { role: 'employer' | 'worker' | 'witness1' | 'witness2'; label: string; name: string }[]
+  clauses: { key: BasicClause | 'extra'; h: string; text: string }[]
+  signers: { role: 'employer' | 'worker' | 'witness1' | 'witness2'; label: string; name: string; position?: string }[]
   /** "Signed …", "(………)", "Date …" in this language */
   signWord: string; dateWord: string; posWord: string
 }
@@ -39,8 +56,10 @@ const nm = (s: string, lg: Lang) => (s.startsWith('@') ? tr(s.slice(1) as never,
 const fmt = (n: number) => n.toLocaleString('en-US')
 
 /** the contract in one language */
-export function basicContract(i: ContractInfo, terms: ContractTerms, lg: Lang): ContractPaper {
+export function basicContract(i: ContractInfo, terms: ContractTerms, lg: Lang, fill: ContractFill = {}): ContractPaper {
   const t = (k: string, v?: Record<string, string | number>) => tr(k as never, v as never, lg)
+  const v = (s: string | undefined) => s?.trim() || BLANK
+  const extra = (fill.extra ?? []).map((s) => s.trim()).filter(Boolean).slice(0, EXTRA_MAX)
   const x = i.extras
   const place = [x.area, tr(`prov.${i.province}` as never, undefined, lg), tr(`geo.c.${i.country}` as never, undefined, lg)].filter(Boolean).join(' ')
   const cur = tr(`m.cur.${terms.currency}` as never, undefined, lg)
@@ -61,7 +80,8 @@ export function basicContract(i: ContractInfo, terms: ContractTerms, lg: Lang): 
   if (i.benefits.includes('workDocs')) ben.push(t('bc.ben.workDocs'))
   if (x.shuttle) ben.push(t('bc.ben.shuttle'))
   const texts: Record<BasicClause, string> = {
-    parties: t('bc.parties', { company, worker: i.worker.trim() || BLANK, nat: i.nationality ? tr(`geo.c.${i.nationality}` as never, undefined, lg) : BLANK, b: BLANK }),
+    parties: t('bc.parties', { company, worker: i.worker.trim() || BLANK, nat: i.nationality ? tr(`geo.c.${i.nationality}` as never, undefined, lg) : BLANK,
+      reg: v(fill.regNo), caddr: v(fill.companyAddress), pp: v(fill.passport), dob: fill.birth ? day(fill.birth, lg) : BLANK, waddr: v(fill.workerAddress) }),
     job: t('bc.job', { position, place, kind: i.employment ? tr(`m.emp.type.${i.employment}` as never, undefined, lg) : t('bc.kindBlank') }),
     term,
     pay: t('bc.pay', { pay: fmt(terms.pay), cur, cycle: t(`bc.cycle.${x.pay ?? 'monthly'}`) }),
@@ -74,13 +94,14 @@ export function basicContract(i: ContractInfo, terms: ContractTerms, lg: Lang): 
     law: t('bc.law', { law, prevail: tr(i.country === 'CN' ? 'bc.lang.zh' : 'bc.lang.th', undefined, lg) }),
   }
   return {
-    title: t('bc.title'), subject: t('bc.subject', { position }), madeAt: t('bc.madeAt', { b: BLANK }), date: t('bc.date'),
-    clauses: BASIC_CLAUSES.map((key) => ({ key, h: t(`bc.h.${key}`), text: texts[key] })),
+    title: t('bc.title'), subject: t('bc.subject', { position }), madeAt: t('bc.madeAt', { b: v(fill.madeAt) }), date: fill.signDate ? t('bc.dateFilled', { d: day(fill.signDate, lg) }) : t('bc.date'),
+    // the employer's own clauses come before the end of the contract, so the checked clauses keep their numbers
+    clauses: BASIC_CLAUSES.flatMap((key) => [...(key === 'end' && extra.length ? [{ key: 'extra' as const, h: t('bc.h.extra'), text: extra.map((x, n) => `(${n + 1}) ${x}`).join(' ') }] : []), { key, h: t(`bc.h.${key}`), text: texts[key] }]),
     signers: [
-      { role: 'employer', label: t('bc.sign.employer'), name: company },
+      { role: 'employer', label: t('bc.sign.employer'), name: fill.employerSigner?.trim() || company, position: fill.employerPosition?.trim() || undefined },
       { role: 'worker', label: t('bc.sign.worker'), name: i.worker.trim() },
-      { role: 'witness1', label: t('bc.sign.witness', { n: 1 }), name: '' },
-      { role: 'witness2', label: t('bc.sign.witness', { n: 2 }), name: '' },
+      { role: 'witness1', label: t('bc.sign.witness', { n: 1 }), name: fill.witness1?.trim() ?? '' },
+      { role: 'witness2', label: t('bc.sign.witness', { n: 2 }), name: fill.witness2?.trim() ?? '' },
     ],
     signWord: t('bc.sign.word'), dateWord: t('bc.sign.date'), posWord: t('bc.sign.pos'),
   }

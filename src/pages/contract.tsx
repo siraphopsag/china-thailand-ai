@@ -10,13 +10,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { useI18n } from '../i18n'
 import { useMatch } from '../matchData'
 import { useSearchParam } from '../store'
-import { checkContract, draftFromPost, riskyDraft, termsProblem, type ContractFinding, type ContractTerms } from '../domain/match/contract'
+import { checkContract, checkExtra, draftFromPost, riskyDraft, termsProblem, type ContractFinding, type ContractTerms } from '../domain/match/contract'
 import { identityCheck, parseMrz, type IdRecord } from '../domain/match/mrz'
 import { addSignature, reviewNotes, sha256, signBlock, signStatus, type Review, type Side, type SignState } from '../domain/match/sign'
 import { minMonthlyWage } from '../domain/match/minwage'
 import { localDay } from '../domain/match/logic'
 import { ME, MY_EMPLOYER, type Benefit, type Country, type Currency, type Employment, type Salary } from '../domain/match/types'
-import { clearContract, cleanContract, loadContract, saveContract, type ContractSave } from '../contractStore'
+import { clearContract, cleanContract, loadContract, loadPrivate, saveContract, savePrivate, type ContractSave, type PrivateFill } from '../contractStore'
+import { hasContact } from '../domain/contact'
 import { isUuid, useRemoteContract } from '../shared'
 import { Icon, type IconName } from '../components/icons'
 import { Warn } from '../components/ui'
@@ -26,7 +27,7 @@ import { aiContract } from '../ai/client'
 import type { AiCheck, AiResponse } from '../ai/spec'
 import { AiCheckResult } from './ask'
 import { ContractPaperView, IdentityStep, ReviewStep, SignStep, SAMPLE_MRZ, SAMPLE_RECORD, badSampleMrz, idHigh } from './contract-steps'
-import { basicContract, paperLines } from '../domain/match/basicContract'
+import { EXTRA_LEN, EXTRA_MAX, FILL_MAX, basicContract, paperLines, sharedFill, type ContractFill } from '../domain/match/basicContract'
 import type { PostExtras } from '../domain/match/postExtras'
 
 /** the post a contract is checked against (a real post of one of my cases, or the training sample from the slides) */
@@ -76,28 +77,29 @@ export function ContractPage() {
   const fresh = () => {
     const s = remote ? cleanContract(doc.data) : loadContract(key)
     return { terms: s.terms ?? draftFromPost(post), checked: s.checked ?? false, record: s.record ?? (isSample ? SAMPLE_RECORD : emptyRecord(post.country)),
-      mrz: s.mrz ?? '', idChecked: !!s.mrz && !!s.record, review: s.review ?? null, sign: s.sign ?? null }
+      mrz: s.mrz ?? '', idChecked: !!s.mrz && !!s.record, review: s.review ?? null, sign: s.sign ?? null, fill: s.fill ?? {}, aiVerdict: s.ai ?? null }
   }
   const [w, setW] = useState(fresh)
   const [loaded, setLoaded] = useState(key)
-  if (loaded !== key) { setLoaded(key); setW(fresh()); setAi(null) } // another case: load its own work
+  const [priv, setPriv] = useState<PrivateFill>(() => loadPrivate(key))
+  if (loaded !== key) { setLoaded(key); setW(fresh()); setAi(null); setPriv(loadPrivate(key)) } // another case: load its own work
   // shared contract: what either side saved (a signature, a changed clause) replaces the screen's copy as it arrives
   const [seenVer, setSeenVer] = useState(0)
   if (remote && doc.ver !== seenVer) { setSeenVer(doc.ver); setW(fresh()) }
   const [step, setStep] = useState<Step>('check')
   const save = (patch: Partial<typeof w>) => {
     setW((x) => ({ ...x, ...patch }))
-    const { idChecked: _i, ...rest } = patch; void _i
+    const { idChecked: _i, aiVerdict, ...rest } = patch; void _i
+    if (aiVerdict !== undefined) (rest as Record<string, unknown>).ai = aiVerdict
     if (remote) doc.save(rest as never); else saveContract(key, rest as never)
   }
   const setTerms = (terms: ContractTerms) => { save({ terms, checked: false }); setAi(null) }
   const set = (patch: Partial<ContractTerms>) => setTerms({ ...w.terms, ...patch })
 
-  const findings: ContractFinding[] | null = w.checked && !termsProblem(w.terms) ? checkContract(w.terms, post) : null
+  const findings: ContractFinding[] | null = w.checked && !termsProblem(w.terms) ? [...checkContract(w.terms, post), ...checkExtra(w.fill.extra ?? [], post.country, hasContact)] : null
   const parsed = w.mrz.trim() ? parseMrz(w.mrz, today) : null
   const idFindings = w.idChecked && parsed?.ok ? identityCheck(parsed.value, w.record, post.country, today) : null
   const contractHigh = findings ? findings.filter((f) => f.severity === 'high').length : 0
-  const block = signBlock({ checked: !!findings, contractHigh, idChecked: !!idFindings, idHigh: idHigh(idFindings) })
 
   const name = (s: string) => (s.startsWith('@') ? t(s.slice(1) as never) : s)
   const acc = useMemo(() => { const c = st.cases.find((x) => x.id === key); return c ? st.acceptances.find((a) => a.id === c.accId) : undefined }, [st.cases, st.acceptances, key])
@@ -105,18 +107,31 @@ export function ContractPage() {
   const nat = parsed?.ok ? parsed.value.nationality : w.record.nationality
   const nationality: Country | '' = nat === 'THA' ? 'TH' : nat === 'CHN' ? 'CN' : ''
   // the basic employment contract of the country of work, in Thai and Chinese (owner, 29 Nov 2026); the signatures are bound to its text
-  const papers = useMemo(() => {
-    const info = { country: post.country, province: post.province, company: post.company, position: post.position, worker: workerName, nationality, startDate: post.startDate, employment: post.employment, benefits: post.benefits, extras: post.extras }
-    return { th: basicContract(info, w.terms, 'th'), zh: basicContract(info, w.terms, 'zh') }
-  }, [w.terms, post, workerName, nationality])
-  const docs = useMemo(() => ({ th: paperLines(papers.th), zh: paperLines(papers.zh) }), [papers])
+  const info = useMemo(() => ({ country: post.country, province: post.province, company: post.company, position: post.position, worker: workerName, nationality, startDate: post.startDate, employment: post.employment, benefits: post.benefits, extras: post.extras }), [post, workerName, nationality])
+  // what both sides share, what the AI reads and what the signatures are bound to: without the private blanks
+  const shared = useMemo(() => sharedFill(w.fill), [w.fill])
+  const papersShared = useMemo(() => ({ th: basicContract(info, w.terms, 'th', shared), zh: basicContract(info, w.terms, 'zh', shared) }), [info, w.terms, shared])
+  // what this device shows and prints: with the private blanks typed here
+  const papers = useMemo(() => ({ th: basicContract(info, w.terms, 'th', { ...w.fill, ...priv }), zh: basicContract(info, w.terms, 'zh', { ...w.fill, ...priv }) }), [info, w.terms, w.fill, priv])
+  const docs = useMemo(() => ({ th: paperLines(papersShared.th), zh: paperLines(papersShared.zh) }), [papersShared])
   const [hash, setHash] = useState('')
   useEffect(() => { let live = true; void sha256(JSON.stringify(docs)).then((h) => { if (live) setHash(h) }); return () => { live = false } }, [docs])
+  const aiHigh = !!w.aiVerdict && w.aiVerdict.hash === hash && w.aiVerdict.verdict === 'high_risk'
+  const aiStale = !!w.aiVerdict && !!hash && w.aiVerdict.hash !== hash
+  const block = signBlock({ checked: !!findings, contractHigh, idChecked: !!idFindings, idHigh: idHigh(idFindings), aiHigh })
+  const setFill = (patch: Partial<ContractFill>, recheck = false) => save({ fill: { ...w.fill, ...patch }, ...(recheck ? { checked: false } : {}) })
+  const setPrivate = (patch: PrivateFill) => { const p = { ...priv, ...patch }; setPriv(p); savePrivate(key, p) }
 
-  const askAi = async () => {
+  const checkAll = async () => {
+    save({ checked: true }); setAi(null)
+    if (!canAi) return
     setAi('busy')
-    const clauses = basicContract({ country: post.country, province: post.province, company: post.company, position: post.position, worker: workerName, nationality, startDate: post.startDate, employment: post.employment, benefits: post.benefits, extras: post.extras }, w.terms, lang).clauses.map((c) => `${c.h}: ${c.text}`)
-    setAi(await aiContract({ country: post.country, province: post.province, position: name(post.position), postSalary: post.salary, clauses }, lang))
+    const at = hash
+    // the AI reads the contract without the worker's private details (owner's choice: never sent)
+    const clauses = basicContract(info, w.terms, lang, shared).clauses.map((c) => `${c.h}: ${c.text}`)
+    const r = await aiContract({ country: post.country, province: post.province, position: name(post.position), postSalary: post.salary, clauses }, lang)
+    setAi(r)
+    if (r.ok) save({ aiVerdict: { hash: at, verdict: r.result.verdict, at: new Date(now).toISOString() } })
   }
   const sendReview = () => { const at = new Date(now).toISOString(); save({ review: { firm: post.country, status: 'sent', sentAt: at, at, notes: [] } }) }
   const advanceReview = () => {
@@ -131,11 +146,11 @@ export function ContractPage() {
   const onSign = (side: Side, nm: string, img: string) => { const s = addSignature(w.sign, side, { at: new Date(now).toISOString(), name: nm, img }, hash); if (s) save({ sign: s }) }
   const onMode = (mode: 'online' | 'paper') => save({ sign: { ...(w.sign && w.sign.hash === hash ? w.sign : { hash }), mode } as SignState })
   const onPaper = (f: File) => save({ sign: { mode: 'paper', hash, paper: { name: f.name.slice(0, 80), size: f.size, at: new Date(now).toISOString() } } })
-  const restart = () => { if (remote) doc.clear(); else clearContract(key); setW({ terms: draftFromPost(post), checked: false, record: isSample ? SAMPLE_RECORD : emptyRecord(post.country), mrz: '', idChecked: false, review: null, sign: null }); setAi(null); setStep('check') }
+  const restart = () => { if (remote) doc.clear(); else clearContract(key); setW({ terms: draftFromPost(post), checked: false, record: isSample ? SAMPLE_RECORD : emptyRecord(post.country), mrz: '', idChecked: false, review: null, sign: null, fill: {}, aiVerdict: null }); setPriv({}); setAi(null); setStep('check') }
 
   const sStatus = signStatus(w.sign, hash)
   const state: Record<Step, 'done' | 'warn' | 'todo'> = {
-    check: findings ? (contractHigh ? 'warn' : 'done') : 'todo',
+    check: findings ? (contractHigh || aiHigh ? 'warn' : 'done') : 'todo',
     id: idFindings ? (idHigh(idFindings) ? 'warn' : 'done') : 'todo',
     review: w.review?.status === 'done' ? 'done' : 'todo',
     sign: sStatus === 'signed' || sStatus === 'paperSigned' ? 'done' : sStatus === 'changed' ? 'warn' : 'todo',
@@ -200,14 +215,19 @@ export function ContractPage() {
                 <label className="sm:col-span-2 flex items-start gap-2 min-h-control"><input type="checkbox" className="mt-1" checked={w.terms.keepsPassport} onChange={(e) => set({ keepsPassport: e.target.checked })} /><span>{t('c2.f.passport')}</span></label>
               </div>
               {bad && <p className="text-sm text-danger-fg" role="alert">{t('c2.bad')}</p>}
-              <div className="flex justify-end"><button type="button" className="btn-primary" disabled={!!bad} onClick={() => save({ checked: true })}><Icon name="ok" size={16} />{t('c2.check')}</button></div>
+            </section>
+            <FillCard fill={w.fill} priv={priv} onFill={setFill} onPrivate={setPrivate} employer={chosen.sides.includes('employer')}
+              fromPassport={parsed?.ok ? { passport: parsed.value.number, birth: w.record.birth } : null} />
+            <section className="card space-y-3" aria-labelledby="cf-go">
+              <h2 id="cf-go" className="h2 flex items-center gap-2"><Icon name="ai" size={18} className="text-primary" />{t('cf.go.h')}</h2>
+              <p className="text-sm text-muted">{t(canAi ? 'cf.go.d' : 'cf.go.dNoAi')}</p>
+              <button type="button" className="btn-primary w-full sm:w-auto justify-center" disabled={!!bad || ai === 'busy'} onClick={() => void checkAll()}><Icon name="ok" size={16} />{ai === 'busy' ? t('c2.ai.busy') : t('cf.go')}</button>
               {findings && <Findings list={findings} />}
-              {findings && (canAi
-                ? <div className="space-y-2 border-t border-line pt-3">
-                    <button type="button" className="btn-soft" disabled={ai === 'busy'} onClick={() => void askAi()}><Icon name="ai" size={16} />{ai === 'busy' ? t('c2.ai.busy') : t('c2.ai.go')}</button>
-                    {ai && ai !== 'busy' && (ai.ok ? <AiCheckResult res={ai.result} left={ai.left} /> : <p className="text-sm text-muted">{t('c2.ai.fail', { why: t(`ai.why.${ai.reason}` as never) })}</p>)}
-                  </div>
-                : <p className="text-xs text-muted border-t border-line pt-3">{t('c2.ai.signin')}</p>)}
+              {ai && ai !== 'busy' && (ai.ok ? <div className="space-y-2 border-t border-line pt-3"><p className="text-sm font-semibold flex items-center gap-1.5"><Icon name="ai" size={15} />{t('cf.ai.h')}</p><AiCheckResult res={ai.result} left={ai.left} /></div>
+                : <p className="text-sm text-muted">{t('c2.ai.fail', { why: t(`ai.why.${ai.reason}` as never) })}</p>)}
+              {!ai && w.aiVerdict && !aiStale && <p className={`text-sm flex items-center gap-1.5 ${aiHigh ? 'text-danger-fg font-semibold' : 'text-muted'}`}><Icon name={aiHigh ? 'alert' : 'ai'} size={15} />{t(`cf.ai.saved.${w.aiVerdict.verdict}` as never)}</p>}
+              {aiStale && <p className="text-sm text-warn-fg flex items-center gap-1.5"><Icon name="warn" size={15} />{t('cf.ai.stale')}</p>}
+              {aiHigh && <Warn tone="danger">{t('cf.ai.locked')}</Warn>}
             </section>
             <section className="card space-y-3" aria-labelledby="bc-h">
               <h2 id="bc-h" className="h2 flex items-center gap-2"><Icon name="documents" size={18} className="text-primary" />{t('bc.paper.h')}</h2>
@@ -247,5 +267,66 @@ function Findings({ list }: { list: ContractFinding[] }) {
         </li>))}</ul>
       <p className="text-xs text-muted">{t('c2.notLegal')}</p>
     </div>
+  )
+}
+
+/** one blank of the contract: typed freely, saved when it is left */
+function Field({ k, label, type = 'text', value, onSave }: { k: string; label: string; type?: string; value: string | undefined; onSave: (v: string) => void }) {
+  const [v, setV] = useState(value ?? '')
+  useEffect(() => { setV(value ?? '') }, [value])
+  return <label className="block space-y-1 text-sm"><span className="font-medium">{label}</span><input id={`cf-${k}`} className="input w-full" type={type} maxLength={FILL_MAX} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v !== (value ?? '')) onSave(v) }} autoComplete="off" /></label>
+}
+/**
+ * The contract's blanks (owner, 29 Nov 2026): typed here instead of by hand. The company's details, the place and date, the
+ * signatories and witnesses are saved with the contract for both sides; the worker's passport number, date of birth and address
+ * stay on this device (not the database, not the AI) and only appear on this screen and its print-out. The employer may add up to
+ * five clauses of their own; the rules and the AI check them with the rest. Each field saves when it is left.
+ */
+function FillCard({ fill, priv, onFill, onPrivate, employer, fromPassport }: { fill: ContractFill; priv: PrivateFill; onFill: (p: Partial<ContractFill>, recheck?: boolean) => void
+  onPrivate: (p: PrivateFill) => void; employer: boolean; fromPassport: { passport: string; birth: string } | null }) {
+  const { t } = useI18n()
+  const extra = fill.extra ?? []
+  const [drafts, setDrafts] = useState<string[]>(extra)
+  useEffect(() => { setDrafts(fill.extra ?? []) }, [fill.extra])
+  const commit = (list: string[]) => onFill({ extra: list.map((x) => x.slice(0, EXTRA_LEN)) }, true)
+  return (
+    <section className="card space-y-4" aria-labelledby="cf-h">
+      <h2 id="cf-h" className="h2 flex items-center gap-2"><Icon name="edit" size={18} className="text-primary" />{t('cf.h')}</h2>
+      <p className="text-xs text-muted">{t('cf.d')}</p>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <Field k="madeAt" label={t('cf.madeAt')} value={fill.madeAt} onSave={(v) => onFill({ madeAt: v })} />
+        <Field k="signDate" type="date" label={t('cf.signDate')} value={fill.signDate} onSave={(v) => onFill({ signDate: v })} />
+        <Field k="regNo" label={t('cf.regNo')} value={fill.regNo} onSave={(v) => onFill({ regNo: v })} />
+        <Field k="companyAddress" label={t('cf.companyAddress')} value={fill.companyAddress} onSave={(v) => onFill({ companyAddress: v })} />
+        <Field k="employerSigner" label={t('cf.employerSigner')} value={fill.employerSigner} onSave={(v) => onFill({ employerSigner: v })} />
+        <Field k="employerPosition" label={t('cf.employerPosition')} value={fill.employerPosition} onSave={(v) => onFill({ employerPosition: v })} />
+        <Field k="witness1" label={t('cf.witness', { n: 1 })} value={fill.witness1} onSave={(v) => onFill({ witness1: v })} />
+        <Field k="witness2" label={t('cf.witness', { n: 2 })} value={fill.witness2} onSave={(v) => onFill({ witness2: v })} />
+      </div>
+      <div className="rounded-xl border border-line p-3 space-y-3">
+        <p className="text-sm font-semibold flex items-center gap-1.5"><Icon name="lock" size={15} className="text-primary" />{t('cf.private.h')}</p>
+        <p className="text-xs text-muted">{t('cf.private.d')}</p>
+        <div className="grid sm:grid-cols-3 gap-3">
+          <Field k="passport" label={t('cf.passport')} value={priv.passport} onSave={(v) => onPrivate({ passport: v })} />
+          <Field k="birth" type="date" label={t('cf.birth')} value={priv.birth} onSave={(v) => onPrivate({ birth: v })} />
+          <Field k="workerAddress" label={t('cf.workerAddress')} value={priv.workerAddress} onSave={(v) => onPrivate({ workerAddress: v })} />
+        </div>
+        {fromPassport && <button type="button" className="btn-ghost text-sm" onClick={() => onPrivate({ passport: fromPassport.passport, ...(fromPassport.birth ? { birth: fromPassport.birth } : {}) })}><Icon name="personCheck" size={15} />{t('cf.fromPassport')}</button>}
+      </div>
+      <div className="space-y-2">
+        <p className="text-sm font-semibold">{t('cf.extra.h')}</p>
+        <p className="text-xs text-muted">{t(employer ? 'cf.extra.d' : 'cf.extra.readOnly')}</p>
+        {drafts.length === 0 && !employer && <p className="text-sm text-muted">{t('cf.extra.none')}</p>}
+        <ol className="space-y-2">{drafts.map((x, n) => (
+          <li key={n} className="flex gap-2 items-start">
+            <span className="text-sm font-semibold mt-2.5 w-6 shrink-0">({n + 1})</span>
+            {employer ? <textarea className="input flex-1 min-h-[64px]" maxLength={EXTRA_LEN} value={x} aria-label={t('cf.extra.n', { n: n + 1 })}
+              onChange={(e) => setDrafts(drafts.map((y, m) => (m === n ? e.target.value : y)))} onBlur={() => { if (drafts.join('|') !== extra.join('|')) commit(drafts) }} />
+              : <p className="text-sm flex-1 mt-2">{x}</p>}
+            {employer && <button type="button" className="btn-ghost text-sm shrink-0" aria-label={t('cf.extra.remove', { n: n + 1 })} onClick={() => { const l = drafts.filter((_, m) => m !== n); setDrafts(l); commit(l) }}><Icon name="close" size={15} /></button>}
+          </li>))}</ol>
+        {employer && drafts.length < EXTRA_MAX && <button type="button" className="btn-soft text-sm" onClick={() => setDrafts([...drafts, ''])}><Icon name="plus" size={15} />{t('cf.extra.add')}</button>}
+      </div>
+    </section>
   )
 }
