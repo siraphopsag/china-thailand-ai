@@ -27,8 +27,8 @@ describe('the basic employment contract', () => {
   it('China: Chinese social insurance and the 30-day notice; Thai text prevails in Thailand, Chinese in China', () => {
     const cn = basicContract({ ...info, country: 'CN', province: 'CN-GD', nationality: 'TH' }, { ...terms, currency: 'CNY' }, 'zh')
     expect(paperLines(cn).join('\n')).toContain('依法为乙方缴纳社会保险'); expect(paperLines(cn).join('\n')).toContain('提前三十日')
-    expect(basicContract(info, terms, 'th').clauses.at(-1)!.text).toContain('ฉบับภาษาไทยเป็นหลัก')
-    expect(cn.clauses.at(-1)!.text).toContain('以中文文本为准')
+    expect(basicContract(info, terms, 'th').clauses.slice(-1)[0].text).toContain('ฉบับภาษาไทยเป็นหลัก')
+    expect(cn.clauses.slice(-1)[0].text).toContain('以中文文本为准')
   })
   it('the checks point at the clauses of this contract; a risky draft shows in its text', () => {
     expect(CLAUSES).toBe(BASIC_CLAUSES)
