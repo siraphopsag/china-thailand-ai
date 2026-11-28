@@ -234,6 +234,17 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
    stand aside meanwhile and come back in their new places */
 .map-move { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform }
 .map-labels { transition: opacity .18s ease }
+/* phones: the map is still inside the page and opens full screen when tapped (geomap.tsx) */
+.is-still .map-tilt { transition: none }
+.map-open { position: absolute; inset: 0; z-index: 1; display: flex; align-items: flex-end; justify-content: center; padding: .75rem; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent }
+.map-open:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: -3px; border-radius: inherit }
+.map-open-pill, .map-close { display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; padding: 0 .9rem; border-radius: 9999px; font-size: calc(13px * var(--fs)); font-weight: 600;
+  background: rgb(var(--surface)); color: rgb(var(--ink)); border: 1px solid rgb(var(--control-line)); box-shadow: var(--elev-2) }
+.map-full { position: fixed; inset: 0; z-index: 70; height: 100dvh; border-radius: 0; overscroll-behavior: contain }
+.map-close { position: absolute; z-index: 3; left: max(.75rem, env(safe-area-inset-left)); top: max(.75rem, env(safe-area-inset-top)) }
+.map-close:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: 2px }
+.map-full .map-zoom { top: max(.75rem, env(safe-area-inset-top)); right: max(.75rem, env(safe-area-inset-right)) }
+.map-full .map-key { bottom: max(.75rem, env(safe-area-inset-bottom)) }
 .is-moving .map-labels { opacity: 0; transition-duration: .08s } /* the lean itself is set by geomap.tsx (TILT), which also places the upright labels */
 .map-stage { background-color: rgb(var(--globe-ocean)); background-image: linear-gradient(to right, rgb(var(--grid-line) / calc(var(--grid-a) * .55)) 1px, transparent 0), linear-gradient(to bottom, rgb(var(--grid-line) / calc(var(--grid-a) * .55)) 1px, transparent 0); background-size: 56px 56px }
 

@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { geoCentroid, geoMercator, geoPath } from 'd3-geo'
 import { feature, merge, mesh } from 'topojson-client'
@@ -219,12 +220,27 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
   const [failed, setFailed] = useState(false)
   useEffect(() => { let alive = true; loadGeo().then((d) => alive && setData(d)).catch(() => alive && setFailed(true)); return () => { alive = false } }, [])
   const box = useRef<HTMLDivElement>(null)
+  // on a touch screen the map stays still inside the page (the page scrolls over it and a change of place shows at once);
+  // tapping it opens it full screen, where it can be dragged, zoomed and tapped (owner, 29 Nov 2026: "show only the map, with
+  // no movement until I tap to look at it"; it still stuttered on an iPhone; full screen, on every page with this map)
+  const touch = useMemo(isTouch, [])
+  const [open, setOpen] = useState(false)
+  const still = touch && !open
+  const opener = useRef<HTMLButtonElement>(null), closer = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const root = document.documentElement, was = root.style.overflow; root.style.overflow = 'hidden'
+    closer.current?.focus()
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', key)
+    return () => { root.style.overflow = was; window.removeEventListener('keydown', key); opener.current?.focus() }
+  }, [open])
   const [size, setSize] = useState({ w: 800, h: 460 })
   useLayoutEffect(() => {
     const el = box.current; if (!el) return
     const m = () => setSize((o) => { const n = { w: Math.max(200, el.clientWidth), h: Math.max(200, el.clientHeight) }; return o.w === n.w && o.h === n.h ? o : n })
     m(); const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(m) : null; ro?.observe(el); return () => ro?.disconnect()
-  }, [])
+  }, [open]) // full screen is a new box
   const { w, h } = size
   const { proj, path, shapes, provs } = useMemo(() => (data ? projectedFor(data, w, h) : NOT_LOADED), [data, w, h])
   const borderD = useMemo(() => (country === 'TH' || country === 'CN') && data ? path(data.borders[country]) ?? '' : '', [data, path, country])
@@ -277,6 +293,7 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
     return HOME
   }, [intro, country, province, provs, shapes, path, proj, w, h]) // eslint-disable-line react-hooks/exhaustive-deps -- capitalOf reads a constant
   const flyTo = (to: View) => {
+    if (still) { jump(to); return } // a still map changes place at once
     cancelAnimationFrame(anim.current)
     const from = live.current, t0 = performance.now()
     // zooming out: draw the wider view first, so nothing is missing round the edges while it moves; zooming in: the drawn
@@ -307,7 +324,6 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
   }, [target]) // eslint-disable-line react-hooks/exhaustive-deps -- flyTo reads refs only
   useEffect(() => () => cancelAnimationFrame(anim.current), [])
   // raising the chosen country or province redraws the map each frame: on a touch screen it is raised at once
-  const touch = useMemo(isTouch, [])
   const countryLift = useTween(country && !province ? 12 : 0, touch ? 0 : 420)
   const provLift = useTween(province ? PROV_LIFT : 0, touch ? 0 : 380)
   // fewer effects (older phones): a flat map
@@ -423,14 +439,15 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
       taken.push(box); countLabels.push({ code: pv.code, x: p[0], y: p[1], text })
     }
   }
-  return (
-    <div ref={box} className={`relative rounded-2xl overflow-hidden border border-line map-ocean ${moving ? 'is-moving' : ''} ${className}`}>
+  const map = (
+    <div ref={box} className={`relative overflow-hidden map-ocean ${open ? 'map-full' : `rounded-2xl border border-line ${className}`} ${moving ? 'is-moving' : ''} ${still ? 'is-still' : ''}`}
+      {...(open ? { role: 'dialog', 'aria-modal': true, 'aria-label': label } : {})}>
       {failed && <p className="absolute inset-0 grid place-items-center p-6 text-center" role="alert">{t('geo.error')}</p>}
       {!data && !failed && <p className="absolute inset-0 grid place-items-center" role="status"><span className="flex items-center gap-2"><Icon name="globe" size={18} className="animate-pulse text-primary" />{t('geo.loading')}</span></p>}
       {data && (
         <div className="map-tilt map-stage" style={{ transform: `perspective(${perspectiveFor(w)}px) rotateX(${tilt}deg) scale(${scaleFor(tilt)})` }}>
           <div ref={mover} className="map-move"><svg ref={svg} width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
-            className="block select-none cursor-grab active:cursor-grabbing" style={{ touchAction: 'none' }}>
+            className="block select-none cursor-grab active:cursor-grabbing" style={{ touchAction: still ? 'auto' : 'none' }}>
             <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
               {shapes.map((s, i) => <path key={i} d={s.d} data-code={s.code} className={'g-c ' + paint(s.code)}>{s.code && <title>{name(s.code)}</title>}</path>)}
               {focusShape && <Raised d={focusShape.d} lift={countryLift} k={view.k} side={GEO[focusShape.code!].status === 'active' ? 'g-side' : 'g-side-soon'} top={GEO[focusShape.code!].status === 'active' ? 'g-top' : 'g-top-soon'} />}
@@ -475,20 +492,27 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
             return <p key={i} className="map-key-row"><span className={`map-key-sw g-heat-${heatShade(s, steps)}`} />{lo >= s ? fmt(s) : `${fmt(lo)}–${fmt(s)}`}</p> })}
         </div>)}
       {scene.length > 0 && (
-        <div className="map-intro absolute inset-0 pointer-events-none">
+        <div className="map-intro absolute inset-0 pointer-events-none z-[2]">
           {scene.map((l) => (
             <button key={l.c} type="button" className={`map-flag pointer-events-auto${smallFlags ? ' is-small' : ''}`} style={{ left: l.left, top: l.top, height: smallFlags ? 20 : FLAG_H }}
               onClick={() => { setIntro(false); onPickCountry(l.c) }}>
               <img src={FLAGS[l.c]} alt="" width={18} height={13} className="map-flag-img" /><span>{name(l.c)}</span>
             </button>))}
-          <button type="button" className="map-intro-go pointer-events-auto" onClick={() => setIntro(false)}><Icon name="globe" size={15} />{t('geo.introGo')}</button>
+          <button type="button" className="map-intro-go pointer-events-auto" onClick={() => { setIntro(false); if (still) setOpen(true) }}><Icon name="globe" size={15} />{t('geo.introGo')}</button>
         </div>)}
-      {data && !intro && (
-        <div className="absolute top-3 right-3 flex flex-col gap-1.5">
+      {data && still && !intro && (
+        <button ref={opener} type="button" className="map-open" onClick={() => setOpen(true)} aria-label={`${t('geo.open')} · ${label}`}>
+          <span className="map-open-pill"><Icon name="globe" size={15} />{t('geo.open')}</span>
+        </button>)}
+      {open && <button ref={closer} type="button" className="map-close" onClick={() => setOpen(false)}><Icon name="close" size={18} />{t('geo.close')}</button>}
+      {data && !intro && !still && (
+        <div className="map-zoom absolute top-3 right-3 flex flex-col gap-1.5">
           <button type="button" className="globe-ctl" onClick={() => flyTo(zoomed(live.current, 1.6))} aria-label={t('geo.zoomIn')} title={t('geo.zoomIn')}><Icon name="plus" size={18} /></button>
           <button type="button" className="globe-ctl" onClick={() => flyTo(zoomed(live.current, 1 / 1.6))} aria-label={t('geo.zoomOut')} title={t('geo.zoomOut')}><Icon name="minus" size={18} /></button>        </div>)}
     </div>
   )
+  // full screen: the map moves to the top of the page; its place in the page keeps its size, so nothing below jumps
+  return open ? <><div className={`rounded-2xl border border-line map-ocean ${className}`} aria-hidden />{createPortal(map, document.body)}</> : map
 }
 
 /** the middle of a province (to centre a street map on it before a pin is set; owner, 28 Nov 2026) */

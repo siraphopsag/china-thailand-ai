@@ -43,7 +43,7 @@ describe('the bug the owner found: two-finger zoom on the phone map', () => {
     expect(g).toContain("if (down.current) down.current.moved = Infinity; return } // a pinch is never a tap")
     expect(g).toContain('down.current = rest ? { x: rest.x, y: rest.y, moved: Infinity } : null')
     expect(g).toContain('onPointerCancel={onCancel}')
-    expect(g).toContain("style={{ touchAction: 'none' }}") // the browser's own zoom stays off, so the gesture reaches the map
+    expect(g).toContain("style={{ touchAction: still ? 'auto' : 'none' }}") // the browser's own zoom stays off, so the gesture reaches the map
   })
 })
 
@@ -133,5 +133,19 @@ describe('the bug the owner found: the map stuttered on an iPhone whenever it mo
     expect(g).toContain('const hit = projected.find((x) => x.data === data && x.w === w && x.h === h)') // projected once per size
     expect(css).toContain('.map-move { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform }')
     expect(css).toContain('.is-moving .map-labels { opacity: 0')
+  })
+})
+
+describe('the owner asked: on a phone the map stays still until tapped, then opens full screen (29 Nov 2026)', () => {
+  it('a still map jumps instead of flying, lets the page scroll, and a tap opens it full screen with a close button', () => {
+    const g = src('./components/geomap.tsx'), css = src('./index.css')
+    expect(g).toContain('const still = touch && !open')
+    expect(g).toContain('if (still) { jump(to); return }')
+    expect(g).toContain("onClick={() => setOpen(true)}")
+    expect(g).toContain("onClick={() => setOpen(false)}><Icon name=\"close\"")
+    expect(g).toContain('createPortal(map, document.body)')
+    expect(g).toContain("if (e.key === 'Escape') setOpen(false)")
+    expect(g).toContain('{data && !intro && !still && (') // no zoom buttons on a still map
+    expect(css).toContain('.map-full { position: fixed; inset: 0; z-index: 70')
   })
 })
