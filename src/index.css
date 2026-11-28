@@ -513,7 +513,10 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
 @media (prefers-reduced-motion: reduce) { .map-intro { animation: none } }
 
 /* membership plans: the 1-year plan carries the gold edge of level 1 */
-.plan-best { box-shadow: 0 0 0 2px rgb(var(--rar1-line)), 0 8px 26px -12px rgb(var(--rar1-line) / .8) }
+/* the best-value package: the ring is drawn inside the card (owner, 29 Nov 2026: on a phone it was cut — a box shadow outside the
+   card is clipped by a scrolling parent and replaced by the hover shadow after a tap) */
+.plan-best { box-shadow: 0 8px 26px -12px rgb(var(--rar1-line) / .8) }
+.plan-best::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 2px solid rgb(var(--rar1-line)); pointer-events: none; z-index: 1 }
 /* in-page "are you sure?" (components/confirm.tsx): the yes of a destructive question is red */
 .btn-danger { background: rgb(var(--danger-fg)); border-color: rgb(var(--danger-fg)); color: rgb(var(--page)) }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useI18n } from '../i18n'
 import { NavLink, go, useSearchParam } from '../store'
 import { useMatch } from '../matchData'
@@ -134,6 +134,15 @@ export function HirePage() {
     const x = st.posts.find((q) => q.id === editId && q.employerId === MY_EMPLOYER); if (!x) return
     editOpened.current = true; startEdit(x)
   })
+  // one pin per province with how many of my posts are there (owner, 29 Nov 2026: 563 posts meant 563 pins, redrawn on every
+  // frame of the map's zoom and on every tab switch — slow on a phone), and callbacks that stay the same between renders
+  const minePins = useMemo(() => {
+    const by = new Map<string, { country: 'TH' | 'CN'; province: string; n: number }>()
+    for (const x of st.posts) if (x.employerId === MY_EMPLOYER) { const k = `${x.country}|${x.province}`; const e = by.get(k); if (e) e.n++; else by.set(k, { country: x.country, province: x.province, n: 1 }) }
+    return [...by.values()].map((e) => ({ country: e.country, province: e.province, label: `${N.place(e.country, e.province)} · ${t('pv.jobs.n', { n: e.n })}`, tone: 'post' as const }))
+  }, [st.posts]) // eslint-disable-line react-hooks/exhaustive-deps
+  const pickCountry = useCallback((x: GeoCode) => { setC(x); setP(null); setForm(false) }, [])
+  const pickProvince = useCallback((x: string | null) => { setP(x); setForm(false) }, [])
   if (gate) return <Page title={t('m.emp.title')}>{gate}</Page>
   if (st.role !== 'employer') return <Page title={t('m.emp.title')}><NeedRole role="employer" /></Page>
   const mine = st.posts.filter((x) => x.employerId === MY_EMPLOYER)
@@ -244,8 +253,7 @@ export function HirePage() {
   return (
     <Page title={t('m.emp.title')} fit>
       <MapLayout hideMap={form && fit && side === 'new'} map={<>
-        <GeoMap className={MAP_SIZE} label={t('m.mapLabel')} country={c} province={p} pins={mine.map((x) => ({ country: x.country, province: x.province, label: `${x.position} · ${N.place(x.country, x.province)}`, tone: 'post' }))}
-          onPickCountry={(x) => { setC(x); setP(null); setForm(false) }} onPickProvince={(x) => { setP(x); setForm(false) }} />
+        <GeoMap className={MAP_SIZE} label={t('m.mapLabel')} country={c} province={p} pins={minePins} onPickCountry={pickCountry} onPickProvince={pickProvince} />
         <p className="text-xs text-muted">{t('m.mapHint')}</p></>}>
       {st.suspended && <Warn tone="danger">{t('m.rpt.suspended')}</Warn>}
       <PanelTabs label={t('m.emp.title')} value={side} onChange={setSide} tabs={[{ k: 'new', text: t(editing ? 'm.edit.title' : 'm.emp.tab.new') }, { k: 'mine', text: t('m.posts'), n: mine.length }, { k: 'verify', text: t('m.vf.title') }]} />

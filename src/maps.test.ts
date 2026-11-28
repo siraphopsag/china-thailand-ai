@@ -34,3 +34,14 @@ describe('maps', () => {
     expect(src('./components/workplaceMap.tsx')).toContain("tr(`prov.${post.province}` as never, undefined, 'zh')")
   })
 })
+
+// owner, 29 Nov 2026: the post page felt slow on a phone (563 posts drew 563 pins, redrawn on every tab switch and zoom frame)
+describe('the map stays light', () => {
+  it('redraws only when its own props change; the post page groups pins by province; the best-value ring is inside its card', () => {
+    expect(src('./components/geomap.tsx')).toContain('export const GeoMap = memo(GeoMapView)')
+    const h = src('./pages/hire.tsx')
+    expect(h).toContain('pins={minePins} onPickCountry={pickCountry} onPickProvince={pickProvince}')
+    expect(h).toContain("const k = `${x.country}|${x.province}`")
+    expect(src('./index.css')).toContain(".plan-best::after { content: ''; position: absolute; inset: 0;")
+  })
+})

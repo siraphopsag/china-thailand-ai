@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { geoCentroid, geoMercator, geoPath } from 'd3-geo'
 import { feature, merge, mesh } from 'topojson-client'
 import type { Feature, FeatureCollection, Geometry } from 'geojson'
@@ -184,7 +184,10 @@ const CAPITAL_PROV: Partial<Record<GeoCode, string>> = { TH: 'TH-10', CN: 'CN-BJ
 export interface MapPin { country: 'TH' | 'CN'; province: string; label: string; tone?: 'mine' | 'post' }
 /** `counts` (the board): a number per province shown as its shade, with a key; the number itself appears on a province once it is
  * large enough on screen (zoomed in) and in the name of a chosen province — the same numbers are listed in text next to the map */
-export function GeoMap({ country, province, pins = [], counts, onPickCountry, onPickProvince, label, className = 'h-[46vh] min-h-[280px] max-h-[520px]' }: {
+const NO_PINS: MapPin[] = []
+/** the map, redrawn only when its own props change (a tab or a form field changing beside it no longer redraws hundreds of shapes) */
+export const GeoMap = memo(GeoMapView)
+function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, onPickProvince, label, className = 'h-[46vh] min-h-[280px] max-h-[520px]' }: {
   country: GeoCode | null; province: string | null; pins?: MapPin[]; counts?: Record<string, number>; onPickCountry: (c: GeoCode) => void; onPickProvince: (code: string | null) => void; label: string; className?: string
 }) {
   const { t } = useI18n()
