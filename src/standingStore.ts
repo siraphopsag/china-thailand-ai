@@ -92,7 +92,9 @@ export type FalseKind = 'post' | 'chat' | 'complaint'
 export async function reportFalse(kind: FalseKind, id: string, user?: string): Promise<boolean> {
   try { const sb = await getClient(); const { error } = await sb.rpc('report_false', { p_kind: kind, p_id: id, p_user: user ?? null }); return !error } catch { return false }
 }
-export interface CheckRow { userId: string; name: string; role: string | null; warnings: number; eAvg: number | null; eN: number; wAvg: number | null; wN: number; appeals: number; suspended: boolean }
+export interface CheckRow { userId: string; name: string; role: string | null; warnings: number; eAvg: number | null; eN: number; wAvg: number | null; wN: number; appeals: number; suspended: boolean
+  /** what the person wrote to the team (open explanations) and why the warnings were given: the team reads them before deciding */
+  appealTexts?: { body: string; at: string }[]; warningList?: Warning[] }
 export interface ReportRow { id: string; body: string; kinds: string[]; at: string }
 /** the team's list (signed in as an administrator) — the local demo: my own account and the reports made in this browser */
 export function useTeamStanding(enabled: boolean) {
@@ -113,8 +115,20 @@ export function useTeamStanding(enabled: boolean) {
       const [a, r] = await Promise.all([sb.rpc('accounts_to_check'), sb.from('chat_reports').select('id, body, kinds, at').eq('status', 'open').order('at', { ascending: false }).limit(100)])
       if (!alive) return
       if (a.error || r.error) { setProblem(problemOf(a.error ?? r.error)); return }
-      setRows(((a.data ?? []) as Record<string, unknown>[]).map((x) => ({ userId: String(x.user_id), name: String(x.name ?? ''), role: (x.user_type as string | null) ?? null, warnings: Number(x.warnings ?? 0),
-        eAvg: x.e_avg == null ? null : Number(x.e_avg), eN: Number(x.e_n ?? 0), wAvg: x.w_avg == null ? null : Number(x.w_avg), wN: Number(x.w_n ?? 0), appeals: Number(x.appeals ?? 0), suspended: x.suspended === true })))
+      const list = (a.data ?? []) as Record<string, unknown>[]
+      const ids = list.map((x) => String(x.user_id)).filter(isUuid)
+      // the team reads the explanations and the reasons for the warnings (both readable by administrators, 0028)
+      const [ap, wr] = ids.length ? await Promise.all([
+        sb.from('standing_appeals').select('user_id, body, at').in('user_id', ids).eq('status', 'open').order('at', { ascending: false }).limit(200),
+        sb.from('account_warnings').select('user_id, kind, at').in('user_id', ids).order('at', { ascending: false }).limit(500),
+      ]) : [{ data: [] }, { data: [] }]
+      if (!alive) return
+      const apBy = new Map<string, { body: string; at: string }[]>(), wBy = new Map<string, Warning[]>()
+      for (const x of (ap.data ?? []) as { user_id: string; body: string; at: string }[]) apBy.set(x.user_id, [...(apBy.get(x.user_id) ?? []), { body: x.body, at: new Date(x.at).toISOString() }])
+      for (const x of (wr.data ?? []) as { user_id: string; kind: string; at: string }[]) if (KINDS.includes(x.kind as WarningKind)) wBy.set(x.user_id, [...(wBy.get(x.user_id) ?? []), { kind: x.kind as WarningKind, at: new Date(x.at).toISOString() }])
+      setRows(list.map((x) => ({ userId: String(x.user_id), name: String(x.name ?? ''), role: (x.user_type as string | null) ?? null, warnings: Number(x.warnings ?? 0),
+        eAvg: x.e_avg == null ? null : Number(x.e_avg), eN: Number(x.e_n ?? 0), wAvg: x.w_avg == null ? null : Number(x.w_avg), wN: Number(x.w_n ?? 0), appeals: Number(x.appeals ?? 0), suspended: x.suspended === true,
+        appealTexts: apBy.get(String(x.user_id)) ?? [], warningList: wBy.get(String(x.user_id)) ?? [] })))
       setReports(((r.data ?? []) as { id: string; body: string; kinds: string[]; at: string }[]).map((x) => ({ id: x.id, body: x.body, kinds: x.kinds ?? [], at: new Date(x.at).toISOString() })))
       setProblem(null)
     }).catch(() => alive && setProblem('network'))

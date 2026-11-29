@@ -77,5 +77,5 @@ describe('the letter in the team view', () => {
       const worker = wrap('worker')
       expect(worker).not.toContain(T('lt.btn', undefined, 'th'))
     } finally { delete g.document }
-  })
+  }, 30_000) // loads the whole page module: slow when every test file runs at once
 })

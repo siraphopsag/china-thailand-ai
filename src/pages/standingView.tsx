@@ -69,6 +69,7 @@ export function TeamStanding() {
   const N = useNames()
   const { isAdmin } = useAuth()
   const { rows, reports, problem, decideReport, decideAccount, markFalse, remote } = useTeamStanding(true)
+  const { limitNow } = useMatch()
   const [falseFail, setFalseFail] = useState(false)
   const [ai, setAi] = useState<Record<string, AiResponse<AiTriage> | 'busy'>>({})
   const read = async (id: string, body: string) => { setAi((m) => ({ ...m, [id]: 'busy' })); const r = await aiChatReport(body, lang); setAi((m) => ({ ...m, [id]: r })) }
@@ -90,6 +91,8 @@ export function TeamStanding() {
                 {r.appeals > 0 && <span className="chip bg-info-bg text-info-fg border-info-line">{t('sd.appeal.open', { n: r.appeals })}</span>}
                 {r.suspended && <span className="chip bg-danger-bg text-danger-fg border-danger-line">{t('sd.adm.suspend')}</span>}
               </p>
+              {!!r.warningList?.length && <ul className="space-y-0.5 text-xs">{recentWarnings(r.warningList, limitNow).slice(0, 5).map((w, i) => <li key={i} className="flex items-start gap-1.5"><Icon name="warn" size={12} className="text-warn-fg mt-0.5 shrink-0" />{t(`sd.k.${w.kind}` as never)} <span className="text-muted">· {N.day(w.at)}</span></li>)}</ul>}
+              {!!r.appealTexts?.length && <div className="space-y-1">{r.appealTexts.map((a, i) => <blockquote key={i} className="rounded-lg border-l-4 border-info-line bg-info-bg/40 px-3 py-1.5 text-sm whitespace-pre-wrap break-words">{a.body}<span className="block text-xs text-muted">{N.dayTime(Date.parse(a.at))}</span></blockquote>)}</div>}
               {isAdmin && <div className="flex flex-wrap gap-2">
                 {r.appeals > 0 && <button type="button" className="btn-ghost text-sm" onClick={() => void decideAccount(r.userId, null)}>{t('sd.adm.seen')}</button>}
                 <button type="button" className={`${r.suspended ? 'btn-ghost' : 'btn-danger'} text-sm`} onClick={() => void decideAccount(r.userId, !r.suspended)}>{t(r.suspended ? 'sd.adm.restore' : 'sd.adm.suspend')}</button>

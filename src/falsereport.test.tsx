@@ -63,3 +63,13 @@ describe('the team’s button', () => {
     for (const [k, v] of Object.entries(false30)) { expect(v.length, k).toBe(3); for (const x of v) expect(x.trim().length, k).toBeGreaterThan(0) }
   })
 })
+
+describe('the team reads before deciding (found while testing with two demo accounts, 29 Nov 2026)', () => {
+  it('the list of accounts shows what the person wrote and why each warning was given', () => {
+    const s = readFileSync('src/standingStore.ts', 'utf8'), v = readFileSync('src/pages/standingView.tsx', 'utf8')
+    expect(s).toContain("sb.from('standing_appeals').select('user_id, body, at').in('user_id', ids).eq('status', 'open')")
+    expect(s).toContain("sb.from('account_warnings').select('user_id, kind, at').in('user_id', ids)")
+    expect(v).toContain('{r.appealTexts.map((a, i) => <blockquote')
+    expect(v).toContain('recentWarnings(r.warningList, limitNow)')
+  })
+})
