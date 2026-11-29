@@ -126,6 +126,11 @@ describe('from the map tiles, when Overpass is slow or down', () => {
     expect(list[0].rings).toHaveLength(1)
     expect(list[0].height).toBe(30)
     expect(list[1].rings).toEqual([])
+    // the tiles merge neighbouring buildings into one multipolygon: only the part the agency stands in is coloured
+    const sqr = (lng: number, lat: number, d: number) => [[lng - d, lat - d], [lng + d, lat - d], [lng + d, lat + d], [lng - d, lat + d], [lng - d, lat - d]]
+    const merged = { properties: { render_height: 20 }, geometry: { type: 'MultiPolygon', coordinates: [[sqr(AT.lng + 0.003, AT.lat, 0.0001)], [sqr(AT.lng + 0.001, AT.lat, 0.0001)], [sqr(AT.lng + 0.005, AT.lat, 0.0001)]] } }
+    expect(agenciesFromTiles([pois[1]], [merged], AT, 'th')[0].rings).toEqual([sqr(AT.lng + 0.001, AT.lat, 0.0001)])
+    expect(agenciesFromTiles([pois[1]], [sq(AT.lng + 0.001, AT.lat, 0.01)], AT, 'th')[0].rings).toEqual([]) // a campus, not a building
     expect(agenciesFromTiles([{ properties: null, geometry: null }, pt(NaN, 1, { subclass: 'police' })], [], AT, 'th')).toEqual([])
   })
   it('the view shows the tile list while Overpass is slow and keeps it when Overpass fails', () => {

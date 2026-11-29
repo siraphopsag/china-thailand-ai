@@ -140,6 +140,8 @@ function inRing(p: [number, number], r: Ring): boolean {
   }
   return inside
 }
+/** a building, not a whole campus: at most about 400 m across */
+const small = (r: Ring) => Math.max(...r.map((p) => p[0])) - Math.min(...r.map((p) => p[0])) < 0.004 && Math.max(...r.map((p) => p[1])) - Math.min(...r.map((p) => p[1])) < 0.004
 const outerRings = (g: TileFeature['geometry']): Ring[] =>
   g?.type === 'Polygon' ? [(g.coordinates as Ring[])[0]].filter(Boolean)
     : g?.type === 'MultiPolygon' ? (g.coordinates as Ring[][]).map((p) => p[0]).filter(Boolean) : []
@@ -166,9 +168,14 @@ export function agenciesFromTiles(pois: TileFeature[], buildings: TileFeature[],
     const name = agencyName(tags, lang) || unnamed(kind)
     // the same place in two tiles (a tile edge) comes back twice: one per kind within 30 m
     if (out.some((a) => a.kind === kind && distance(a.at, at) < 30)) continue
-    const home = buildings.find((b) => outerRings(b.geometry).some((r) => r.length >= 4 && inRing([lng, lat], r)))
-    const h = Number(home?.properties?.render_height)
-    out.push({ id: `tile/${kind}/${at.lng},${at.lat}`, kind, name, at, dist, rings: home ? outerRings(home.geometry).filter((r) => r.length >= 4) : [],
+    // only the one outline the agency stands in: the tiles merge neighbouring buildings into one multipolygon
+    let home: { ring: Ring; h: number } | null = null
+    for (const b of buildings) {
+      const ring = outerRings(b.geometry).find((r) => r.length >= 4 && small(r) && inRing([lng, lat], r))
+      if (ring) { home = { ring, h: Number(b.properties?.render_height) }; break }
+    }
+    const h = home?.h ?? NaN
+    out.push({ id: `tile/${kind}/${at.lng},${at.lat}`, kind, name, at, dist, rings: home ? [home.ring] : [],
       height: Number.isFinite(h) && h > 0 ? Math.min(400, h) : 12 })
   }
   return out.sort((a, b) => a.dist - b.dist).slice(0, max)
