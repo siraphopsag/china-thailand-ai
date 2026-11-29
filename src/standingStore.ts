@@ -6,7 +6,7 @@ import { getClient, useAuth } from './auth'
 import { useMatch } from './matchData'
 import { hasContact } from './domain/contact'
 import { isUuid, type SyncProblem } from './shared'
-import { localWarnings, type Appeal, type RiskKind, type Warning, type WarningKind } from './domain/match/standing'
+import { localWarnings, warningFrom, type Appeal, type RiskKind, type Warning, type WarningKind } from './domain/match/standing'
 
 const APPEALS = 'call.standing.appeals.v1'
 const REPORTS = 'call.chatReports.v1'
@@ -120,12 +120,12 @@ export function useTeamStanding(enabled: boolean) {
       // the team reads the explanations and the reasons for the warnings (both readable by administrators, 0028)
       const [ap, wr] = ids.length ? await Promise.all([
         sb.from('standing_appeals').select('user_id, body, at').in('user_id', ids).eq('status', 'open').order('at', { ascending: false }).limit(200),
-        sb.from('account_warnings').select('user_id, kind, at').in('user_id', ids).order('at', { ascending: false }).limit(500),
+        sb.from('account_warnings').select('user_id, kind, at, ref_key').in('user_id', ids).order('at', { ascending: false }).limit(500),
       ]) : [{ data: [] }, { data: [] }]
       if (!alive) return
       const apBy = new Map<string, { body: string; at: string }[]>(), wBy = new Map<string, Warning[]>()
       for (const x of (ap.data ?? []) as { user_id: string; body: string; at: string }[]) apBy.set(x.user_id, [...(apBy.get(x.user_id) ?? []), { body: x.body, at: new Date(x.at).toISOString() }])
-      for (const x of (wr.data ?? []) as { user_id: string; kind: string; at: string }[]) if (KINDS.includes(x.kind as WarningKind)) wBy.set(x.user_id, [...(wBy.get(x.user_id) ?? []), { kind: x.kind as WarningKind, at: new Date(x.at).toISOString() }])
+      for (const x of (wr.data ?? []) as { user_id: string; kind: string; at: string; ref_key?: string | null }[]) if (KINDS.includes(x.kind as WarningKind)) wBy.set(x.user_id, [...(wBy.get(x.user_id) ?? []), { kind: x.kind as WarningKind, at: new Date(x.at).toISOString(), from: warningFrom(x.ref_key) }])
       setRows(list.map((x) => ({ userId: String(x.user_id), name: String(x.name ?? ''), role: (x.user_type as string | null) ?? null, warnings: Number(x.warnings ?? 0),
         eAvg: x.e_avg == null ? null : Number(x.e_avg), eN: Number(x.e_n ?? 0), wAvg: x.w_avg == null ? null : Number(x.w_avg), wN: Number(x.w_n ?? 0), appeals: Number(x.appeals ?? 0), suspended: x.suspended === true,
         appealTexts: apBy.get(String(x.user_id)) ?? [], warningList: wBy.get(String(x.user_id)) ?? [] })))

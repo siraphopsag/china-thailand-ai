@@ -68,7 +68,7 @@ describe('the team reads before deciding (found while testing with two demo acco
   it('the list of accounts shows what the person wrote and why each warning was given', () => {
     const s = readFileSync('src/standingStore.ts', 'utf8'), v = readFileSync('src/pages/standingView.tsx', 'utf8')
     expect(s).toContain("sb.from('standing_appeals').select('user_id, body, at').in('user_id', ids).eq('status', 'open')")
-    expect(s).toContain("sb.from('account_warnings').select('user_id, kind, at').in('user_id', ids)")
+    expect(s).toContain("sb.from('account_warnings').select('user_id, kind, at, ref_key').in('user_id', ids)")
     expect(v).toContain('{r.appealTexts.map((a, i) => <blockquote')
     expect(v).toContain('recentWarnings(r.warningList, limitNow)')
   })
@@ -97,5 +97,14 @@ describe('suspend and restore (found testing with two demo accounts, 29 Nov 2026
     expect(v).toContain('onClick={() => void suspendOrRestore(r.userId, !r.suspended)}')
     expect(T('m.err.suspended')).toContain('ปักหมุด')
     expect(T('m.err.suspended')).not.toContain('นายจ้าง')
+  })
+})
+
+describe('the team sees which report each false-report warning came from (found testing, 29 Nov 2026)', () => {
+  it('reads it from the warning reference', async () => {
+    const { warningFrom } = await import('./domain/match/standing')
+    expect(warningFrom('post:abc')).toBe('post'); expect(warningFrom('chat:x')).toBe('chat'); expect(warningFrom('complaint:cm-1')).toBe('complaint')
+    expect(warningFrom(null)).toBeUndefined(); expect(warningFrom('other:1')).toBeUndefined()
+    expect(readFileSync('src/standingStore.ts', 'utf8')).toContain("select('user_id, kind, at, ref_key')")
   })
 })

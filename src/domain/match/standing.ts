@@ -15,7 +15,9 @@ export const WARN_LIMIT = 3
 export const WARN_DAYS = 180
 export const LOW_STARS = 2.5
 export type WarningKind = 'chat_contact' | 'post_cancelled' | 'post_removed' | 'chat_illegal' | 'false_report'
-export interface Warning { kind: WarningKind; at: string }
+/** `from`: for a false report, which report it was (SQL 0029 ref_key 'post:' / 'chat:' / 'complaint:'), shown to the team */
+export interface Warning { kind: WarningKind; at: string; from?: 'post' | 'chat' | 'complaint' }
+export const warningFrom = (refKey: unknown): Warning['from'] => { const k = typeof refKey === 'string' ? refKey.split(':')[0] : ''; return k === 'post' || k === 'chat' || k === 'complaint' ? k : undefined }
 export interface Appeal { at: string; body: string; status: 'open' | 'seen' }
 
 /** warnings of the last WARN_DAYS days, newest first */
