@@ -103,7 +103,7 @@ export function TeamStanding() {
               {!!r.appealTexts?.length && <div className="space-y-1">{r.appealTexts.map((a, i) => <blockquote key={i} className="rounded-lg border-l-4 border-info-line bg-info-bg/40 px-3 py-1.5 text-sm whitespace-pre-wrap break-words">{a.body}<span className="block text-xs text-muted">{N.dayTime(Date.parse(a.at))}</span></blockquote>)}</div>}
               {isAdmin && <div className="flex flex-wrap gap-2">
                 {r.appeals > 0 && <button type="button" className="btn-ghost text-sm" onClick={() => void decideAccount(r.userId, null)}>{t('sd.adm.seen')}</button>}
-                <button type="button" className={`${r.suspended ? 'btn-ghost' : 'btn-danger'} text-sm`} onClick={() => void suspendOrRestore(r.userId, !r.suspended)}>{t(r.suspended ? 'sd.adm.restore' : 'sd.adm.suspend')}</button>
+                <button type="button" className={`${r.suspended ? 'btn-ghost' : 'btn btn-danger'} text-sm`} onClick={() => void suspendOrRestore(r.userId, !r.suspended)}>{t(r.suspended ? 'sd.adm.restore' : 'sd.adm.suspend')}</button>
               </div>}
             </li>))}</ul>)}
       </section>
@@ -119,7 +119,7 @@ export function TeamStanding() {
               {a && a !== 'busy' && !a.ok && <p className="text-xs text-danger-fg">{t('sh.network')}</p>}
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="btn-ghost text-sm" disabled={a === 'busy'} onClick={() => void read(r.id, r.body)}><Icon name="ai" size={14} />{t('sd.adm.ai')}</button>
-                <button type="button" className="btn-danger text-sm" onClick={() => void decideReport(r.id, true)}>{t('sd.adm.uphold')}</button>
+                <button type="button" className="btn btn-danger text-sm" onClick={() => void decideReport(r.id, true)}>{t('sd.adm.uphold')}</button>
                 <button type="button" className="btn-ghost text-sm" onClick={() => void decideReport(r.id, false)}>{t('sd.adm.dismiss')}</button>
                 <FalseButton onConfirm={async () => setFalseFail(!(await markFalse(r.id)))} />
               </div>

@@ -335,7 +335,7 @@ export function FalseButton({ onConfirm, small }: { onConfirm: () => void | Prom
       <p>{t('fr.d')}</p>
       <p className="font-semibold">{t('fr.confirm')}</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-danger text-xs" onClick={() => { setAsk(false); void onConfirm() }}>{t('fr.yes')}</button>
+        <button type="button" className="btn btn-danger !min-h-[32px] !px-3 text-xs" onClick={() => { setAsk(false); void onConfirm() }}>{t('fr.yes')}</button>
         <button type="button" className="btn-ghost text-xs" onClick={() => setAsk(false)}>{t('fr.no')}</button>
       </div>
     </div>

@@ -108,3 +108,12 @@ describe('the team sees which report each false-report warning came from (found 
     expect(readFileSync('src/standingStore.ts', 'utf8')).toContain("select('user_id, kind, at, ref_key')")
   })
 })
+
+describe('red buttons have the full button style (found in the manual screenshots, 29 Nov 2026)', () => {
+  it('every btn-danger button also has btn or btn-primary, so its icon and label sit on one line', () => {
+    for (const f of ['src/pages/chat.tsx', 'src/pages/aftercare.tsx', 'src/pages/standingView.tsx']) {
+      const v = readFileSync(f, 'utf8')
+      expect(v.match(/['"` ]btn-danger/g)?.length ?? 0, f).toBe((v.match(/(btn|btn-primary) btn-danger/g) ?? []).length)
+    }
+  })
+})

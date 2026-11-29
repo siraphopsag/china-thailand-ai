@@ -171,7 +171,7 @@ function Bubble({ m, mine, when, reported, onReport }: { m: ChatMsg; mine: boole
             <p>{risk.map((k) => t(`sd.risk.${k}` as never)).join(' · ')}</p>
             <p>{t('sd.risk.do')}</p>
             {canReport && (reported ? <p className="font-semibold">{t('sd.reported')}</p>
-              : <button type="button" className="btn-danger !min-h-[32px] !px-3 text-xs" onClick={report} title={t('sd.report.d')}><Icon name="alert" size={13} />{t('sd.report')}</button>)}
+              : <button type="button" className="btn btn-danger !min-h-[32px] !px-3 text-xs" onClick={report} title={t('sd.report.d')}><Icon name="alert" size={13} />{t('sd.report')}</button>)}
           </div>)}
         <p className="text-[0.625rem] opacity-70 mt-0.5 flex items-center gap-1.5">{when}{m.masked && <span>· {t('ch.hidden')}</span>}
           {canReport && risk.length === 0 && (reported ? <span>· {t('sd.reported')}</span> : <button type="button" className="underline" onClick={report} title={t('sd.report.d')}>{t('sd.report')}</button>)}
