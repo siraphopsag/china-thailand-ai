@@ -20,6 +20,8 @@ import { useWorkerReview, useWorkerReviews } from '../workerReviewStore'
 import { ME } from '../domain/match/types'
 import { Icon } from '../components/icons'
 import { Warn } from '../components/ui'
+import { tr } from '../i18n/core'
+import { agencyLetter, letterAgencies, letterLang, letterRef } from '../domain/match/agencyLetter'
 import { useNames } from './match'
 
 /** the arrival day: the earlier of the two confirmations */
@@ -277,6 +279,39 @@ function EvidenceList({ problem, have, setHave }: { problem: ProblemKind; have: 
   )
 }
 
+/** the team's letter to the agency, in the agency's language; the team sends it itself (nothing is sent by the system) */
+function LetterBox({ cm }: { cm: Complaint }) {
+  const { t } = useI18n()
+  const list = letterAgencies(cm)
+  const [ag, setAg] = useState(list[0])
+  const [copied, setCopied] = useState(false)
+  const L = letterLang(cm)
+  const day = (iso: string) => new Intl.DateTimeFormat(L === 'zh' ? 'zh-CN' : 'th-TH', { dateStyle: 'long' }).format(new Date(iso))
+  const text = agencyLetter(cm, (k, v, l) => tr(k as never, v, l), day, ag)
+  const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true) } catch { setCopied(false) } }
+  const save = () => {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
+    const a = document.createElement('a'); a.href = url; a.download = `${letterRef(cm)}.txt`; a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  return (
+    <details className="rounded-lg border border-line bg-surface3/40" onToggle={() => setCopied(false)}>
+      <summary className="cursor-pointer px-3 py-2 text-sm font-medium flex items-center gap-2"><Icon name="documents" size={14} />{t('lt.btn')}</summary>
+      <div className="px-3 pb-3 space-y-2">
+        <p className="text-xs text-muted">{t('lt.d')}</p>
+        {list.length > 1 && <label className="flex flex-wrap items-center gap-2 text-xs"><span>{t('lt.for')}</span>
+          <select className="input !py-1 text-xs" value={ag} onChange={(e) => { setAg(e.target.value); setCopied(false) }}>{list.map((a) => <option key={a} value={a}>{t(`rp.ag.${a}` as never)}</option>)}</select></label>}
+        <p className="text-xs text-muted">{t('lt.inLang', { l: t(L === 'zh' ? 'bc.lang.zh' : 'bc.lang.th') })}</p>
+        <textarea readOnly className="input w-full min-h-[220px] text-xs font-mono" value={text} aria-label={t('lt.btn')} />
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-soft text-sm" onClick={() => void copy()}><Icon name="posts" size={14} />{copied ? t('lt.copied') : t('lt.copy')}</button>
+          <button type="button" className="btn-ghost text-sm" onClick={save}><Icon name="download" size={14} />{t('lt.save')}</button>
+        </div>
+      </div>
+    </details>
+  )
+}
+
 const FLOW = ['sent', 'checking', 'forwarded', 'acknowledged'] as const
 /** a complaint's progress; the team sees the credibility score and acts, the worker adds evidence when asked */
 export function ComplaintCard({ cm, viewer, onAct }: { cm: Complaint; viewer: 'worker' | 'team'; onAct: (x: Omit<ComplaintAction, 'flags' | 'hasCase' | 'arrived'> | ComplaintAction) => void }) {
@@ -303,6 +338,7 @@ export function ComplaintCard({ cm, viewer, onAct }: { cm: Complaint; viewer: 'w
           <p className="flex flex-wrap gap-1">{cm.reasons.map((r) => <span key={r} className="chip bg-surface3 border-line text-[0.6875rem]">{t(`cr.why.${r}` as never)}</span>)}</p>
           {cm.urgent && <p className="text-xs text-danger-fg">{t('cr.urgent.d')}</p>}
           <TriageBox cm={cm} />
+          {cm.status !== 'acknowledged' && <LetterBox cm={cm} />}
           <div className="flex flex-wrap gap-2">
             {cm.status === 'checking' && <><button type="button" className="btn-primary text-sm" onClick={() => onAct({ kind: 'forward' })}><Icon name="send" size={14} />{t('cr.team.forward')}</button>
               <button type="button" className="btn-ghost text-sm" onClick={() => onAct({ kind: 'askMore' })}>{t('cr.team.askMore')}</button></>}
