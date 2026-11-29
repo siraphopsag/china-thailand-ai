@@ -12,7 +12,8 @@ import { Warn } from '../components/ui'
 import { useConfirm } from '../components/confirm'
 import { AgencyLinks, DemoTools, Empty, Page, Toast, useApplicantName, useGate, useNames } from './match'
 import { ScamNote } from './safety'
-import { ArrivalBox, DocAttach } from './case-extras'
+import { ArrivalBox } from './case-extras'
+import { ProgressProof } from './caseEvidence'
 import { AftercarePanel, arrivalDay } from './aftercare'
 import { useSeekerVerified } from './seeker-verify'
 import { ThaiIdCard } from './thai-id'
@@ -172,7 +173,8 @@ export function CaseView({ c, sub, isSeeker, isEmployer, withName, agency, act, 
             {(isSeeker || isEmployer) && <NavLink to={chatTo ?? `chat?acc=${c.accId}`} className="text-sm text-primary underline underline-offset-4 inline-flex items-center gap-1 min-h-[24px] mr-3"><Icon name="users" size={14} />{t('ch.open')}</NavLink>}
             {c.steps.submitted && <NavLink to={contractTo ?? `contract?case=${c.id}`} className="text-sm text-primary underline underline-offset-4 inline-flex items-center gap-1 min-h-[24px]"><Icon name="documents" size={14} />{t('c2.open')}</NavLink>}
           </section>
-          {isSeeker && c.steps.submitted && !c.steps.arrived && <DocAttach c={c} />}
+          {/* proof of progress (29 Nov 2026): certificates, results, tickets, photos; the employer follows along (SQL 0033) */}
+          {(isSeeker || isEmployer || agency) && c.steps.submitted && <ProgressProof c={c} isSeeker={isSeeker} team={!!agency} tick={agency ? act : undefined} />}
           {extra}
         </div>
 

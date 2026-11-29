@@ -15,6 +15,7 @@ import { caseItems, rankItems, type InboxItem } from '../domain/match/inbox'
 import { useTeamAftercare } from '../aftercareStore'
 import { reportFalse, useTeamStanding } from '../standingStore'
 import { useTeamIdReviews } from '../idReviewStore'
+import { usePendingEvidence } from '../evidenceStore'
 import { ComplaintCard, FalseButton, arrivalDay } from './aftercare'
 import { useNames } from './match'
 
@@ -27,6 +28,7 @@ export function useInbox(enabled: boolean) {
   const standing = useTeamStanding(enabled)
   const ids = useTeamIdReviews(enabled)
   const care = useTeamAftercare(enabled)
+  const proofs = usePendingEvidence(enabled)
   const { mode } = useMatch()
   const [seen, setSeen] = useState(readSeen)
   // "Seen" is shared by the whole team once SQL 0032 has been run (team_seen); before that, or offline, it stays on this device
@@ -51,7 +53,9 @@ export function useInbox(enabled: boolean) {
     ...standing.rows.filter((r) => r.appeals > 0 || !r.suspended).map((r): InboxItem => ({ kind: 'account', key: `ac:${r.userId}`, urgent: false, userId: r.userId, at: r.appealTexts?.[0]?.at ?? '' })),
     ...standing.reports.map((r): InboxItem => ({ kind: 'chatReport', key: `ch:${r.id}`, urgent: false, id: r.id, at: r.at })),
     ...ids.rows.map((r): InboxItem => ({ kind: 'idPhoto', key: `id:${r.userId}`, urgent: false, userId: r.userId, at: r.at })),
-  ]), [st.cases, care, today, seen, reports, pendingVerifications, standing.rows, standing.reports, ids.rows])
+    // proof of progress waiting for the team (SQL 0033), on cases the team can open
+    ...proofs.filter((p) => st.cases.some((c) => c.id === p.caseId)).map((p): InboxItem => ({ kind: 'evidence', key: `ev:${p.id}`, urgent: false, caseId: p.caseId, id: p.id, evKind: p.kind, at: p.at })),
+  ]), [st.cases, care, today, seen, reports, pendingVerifications, standing.rows, standing.reports, ids.rows, proofs])
   const markSeen = useCallback((key: string) => {
     setSeen((s) => { const n = new Set(s); n.add(key); try { localStorage.setItem(SEEN, JSON.stringify([...n].slice(-500))) } catch { /* this visit only */ } return n })
     if (shared) void getClient().then((sb) => sb.from('team_seen').upsert({ key }, { onConflict: 'key', ignoreDuplicates: true })).catch(() => undefined)
@@ -125,6 +129,7 @@ function InboxCard({ item: x, inbox, onAccounts, onModerate, onVerify, onReportF
       <p className="text-xs">{t('ad.inCase', { job: caseJob(x.caseId) })}</p>,
       <>{openCase(x.caseId)}<button type="button" className="btn-ghost text-sm" onClick={() => inbox.markSeen(x.key.slice(3))}><Icon name="check" size={15} />{t('ad.seen')}</button></>)
   }
+  if (x.kind === 'evidence') return shell(t('ad.k.evidence'), t(`ev.k.${x.evKind}` as never), t('ad.why.evidence'), <p className="text-xs">{t('ad.inCase', { job: caseJob(x.caseId) })}</p>, openCase(x.caseId))
   if (x.kind === 'postReport') {
     const g = reports.find((y) => y.postId === x.postId); const p = st.posts.find((y) => y.id === x.postId)
     if (!g) return null

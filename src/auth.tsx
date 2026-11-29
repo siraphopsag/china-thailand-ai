@@ -243,6 +243,7 @@ export function AuthProvider({ children, enabled = isConfigured(ENV_URL, ENV_KEY
         // the profile photos are files in storage, not rows of the account, so they are removed first (owner, 29 Nov 2026: the
         // privacy notice says everything linked to the account is deleted); if that fails, nothing is deleted and the person can retry
         if (user && !(await removeMyPhotos(sb, user.id))) return false
+        if (user && !(await removeMyEvidence(sb, user.id))) return false // proof of progress on cases (SQL 0033)
         const { error } = await sb.rpc('delete_my_account')
         if (error) return false
         if (user) forgetAccount(user.id)
@@ -264,6 +265,21 @@ export async function removeMyPhotos(sb: Awaited<ReturnType<typeof getClient>>, 
       ...(top.data ?? []).filter((f) => f.id).map((f) => `${uid}/${f.name}`), // files only (a folder has no id)
       ...(gallery.data ?? []).filter((f) => f.id).map((f) => `${uid}/g/${f.name}`),
     ]
+    if (!paths.length) return true
+    const { error } = await bucket.remove(paths)
+    return !error
+  } catch { return false }
+}
+
+/** deleting an account: every evidence file in the person's folder <uid>/<case>/… (the rows go with the cases) */
+export async function removeMyEvidence(sb: Awaited<ReturnType<typeof getClient>>, uid: string): Promise<boolean> {
+  try {
+    const bucket = sb.storage.from('case-evidence') // SQL 0033
+    const top = await bucket.list(uid, { limit: 100 })
+    if (top.error) return /not found/i.test(top.error.message) // no bucket yet (SQL 0033 not run): nothing to delete
+    const folders = (top.data ?? []).filter((f) => !f.id).map((f) => f.name)
+    const paths: string[] = []
+    for (const f of folders) { const l = await bucket.list(`${uid}/${f}`, { limit: 100 }); if (l.error) return false; paths.push(...(l.data ?? []).filter((x) => x.id).map((x) => `${uid}/${f}/${x.name}`)) }
     if (!paths.length) return true
     const { error } = await bucket.remove(paths)
     return !error

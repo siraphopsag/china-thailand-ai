@@ -178,7 +178,7 @@ describe('C. case team and arrival confirmed by both sides', () => {
       expect(tr(k, undefined, 'en')).not.toMatch(/employment agency/i)
     }
     const page = html(<CasePage />, { ...seedState(NOW), role: 'seeker' }, '?id=case-s1')
-    expect(page).toContain(T('att.h')) // the worker can attach scans while the case runs
+    expect(page).toContain(esc(tr('ev.h' as never, undefined, 'th'))) // proof of progress while the case runs (29 Nov 2026)
   })
 })
 
@@ -238,6 +238,7 @@ describe('F. the new systems are easy to find (owner, Nov 2026)', () => {
   })
   it('the demo page needs no account: the note, the side switcher, the arrival box and the attachments', () => {
     const page = html(<CaseDemoPage />, seedState(NOW))
-    for (const k of ['dm.title', 'dm.note', 'dm.as.seeker', 'dm.as.employer', 'dm.reset', 'ar.h', 'ar.seeker.yes', 'att.h', 'ar.alert.h'] as const) expect(page, k).toContain(T(k))
+    for (const k of ['dm.title', 'dm.note', 'dm.as.seeker', 'dm.as.employer', 'dm.reset', 'ar.h', 'ar.seeker.yes', 'ar.alert.h'] as const) expect(page, k).toContain(T(k))
+    expect(page).toContain(esc(tr('ev.h' as never, undefined, 'th')))
   })
 })

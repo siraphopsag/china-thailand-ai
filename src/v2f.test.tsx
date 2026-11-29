@@ -323,7 +323,8 @@ describe('P. a first check of document photos, on the device (owner’s blueprin
   })
   it('nothing is sent: the check runs in the browser and only the result is kept', () => {
     const code = src('./domain/photoCheck.ts'); expect(code).not.toMatch(/fetch\(|api\/ai|XMLHttpRequest/)
-    expect(src('./pages/case-extras.tsx')).toContain("t('pc.note')")
+    // 29 Nov 2026: the check runs before a proof of progress is sent (caseEvidence.tsx)
+    expect(src('./pages/caseEvidence.tsx')).toContain('if (f) void checkPhotoFile(f).then((q) => setQuality(q ? q.issues : null))')
   })
 })
 

@@ -12,6 +12,7 @@ export type InboxItem =
   | { kind: 'account'; key: string; urgent: false; userId: string; at: string }
   | { kind: 'chatReport'; key: string; urgent: false; id: string; at: string }
   | { kind: 'idPhoto'; key: string; urgent: false; userId: string; at: string }
+  | { kind: 'evidence'; key: string; urgent: false; caseId: string; id: string; evKind: string; at: string }
 
 /** what a case's aftercare holds that the team acts on */
 export interface CaseCare { checkins: CheckIn[]; complaints: Complaint[] }
@@ -36,7 +37,7 @@ export function caseItems(cases: Case[], careOf: (c: Case) => CaseCare | undefin
   })
 }
 
-const ORDER: InboxItem['kind'][] = ['complaint', 'alert', 'chatReport', 'postReport', 'account', 'idPhoto', 'verify']
+const ORDER: InboxItem['kind'][] = ['complaint', 'alert', 'chatReport', 'postReport', 'evidence', 'account', 'idPhoto', 'verify']
 /** urgent first; then by kind (people before posts and paperwork); oldest first within a kind (it has waited longest) */
 export function rankItems(items: InboxItem[]): InboxItem[] {
   return [...items].sort((a, b) => Number(b.urgent) - Number(a.urgent) || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.at.localeCompare(b.at))
