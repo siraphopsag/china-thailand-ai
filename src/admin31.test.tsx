@@ -61,6 +61,10 @@ describe('the back office page', () => {
     expect(x).toContain('<ComplaintCard cm={x.complaint} viewer="team" onAct={(a) => void act(a as ComplaintAction)} />')
     expect(x).toContain("if (a.kind === 'markFalse' && mode === 'remote' && !(await reportFalse('complaint', cm.id, x.seekerId)))")
     expect(x).toContain("const SEEN = 'call.team.seen.v1'")
+    // shared by the team once SQL 0032 has run (only administrators read and add; nobody changes or removes a row)
+    expect(x).toContain("sb.from('team_seen').upsert({ key }, { onConflict: 'key', ignoreDuplicates: true })")
+    const sql = src('../supabase/migrations/0032_team_seen.sql')
+    expect(sql).toContain('using (public.is_admin())'); expect(sql).toContain('with check (public.is_admin() and by = auth.uid())'); expect(sql).toContain('revoke update, delete on public.team_seen from authenticated')
     expect(src('./aftercareStore.ts')).toContain("sb.from('aftercare').select('seeker_id, case_key, data')")
   })
   it('every new message has Thai, Chinese and English in the right scripts', () => {

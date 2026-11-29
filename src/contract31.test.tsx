@@ -58,6 +58,7 @@ describe('the AI reads the contract the worker received', () => {
     const twice = cleanContractRead({ keepsPassport: true, deposit: 5000, concerns: [{ quote: 'นายจ้างจะเก็บหนังสือเดินทางไว้', plain: 'a' }, { quote: 'วางเงินประกัน 5,000 บาท', plain: 'b' }, { quote: 'ลาออกก่อน 2 ปี ปรับ 2 เดือน', plain: 'c' }] })
     expect(twice.concerns.map((c) => c.plain)).toEqual(['c'])
     expect(cleanContractRead({ keepsPassport: false, concerns: [{ quote: 'ต้องให้นายจ้างดูพาสปอร์ตวันแรก', plain: 'd' }] }).concerns).toHaveLength(1)
+    expect(cleanContractRead({ daysOff: 0, concerns: [{ quote: 'สัปดาห์ละ 7 วัน', plain: 'e' }, { quote: 'ห้ามออกจากหอพักหลัง 20.00 น.', plain: 'f' }] }).concerns.map((c) => c.plain)).toEqual(['f'])
   })
   it('what was read becomes the terms the rules check; a day off that is not written is asked about', () => {
     const r = cleanContractRead({ pay: 24000, currency: 'THB', daysOff: null, deposit: 0, deductPct: 0, keepsPassport: false, concerns: [], summary: '' })

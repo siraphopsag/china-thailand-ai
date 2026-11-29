@@ -370,6 +370,8 @@ export interface AiContractRead {
 const REPEATS: Array<[RegExp, (r: Record<string, unknown>) => boolean]> = [
   [/passport|พาสปอร์ต|หนังสือเดินทาง|护照|证件/i, (r) => r.keepsPassport === true],
   [/deposit|guarantee|เงินประกัน|มัดจำ|押金|保证金/i, (r) => typeof r.deposit === "number" && r.deposit > 0],
+  // found on Preview with a photographed contract (29 Nov 2026): "7 days a week" came back as a concern next to the missing day off
+  [/วันหยุด|ทุกวัน|7 วัน|day off|days off|7 days|every day|休息|每天|七天|7天/i, (r) => r.daysOff === 0],
 ]
 /** long runs of digits (passport, ID or phone numbers the model copied anyway) are hidden */
 export const hideNumbers = (s: string) => s.replace(/\+?\d[\d -]{6,}\d/g, (m) => (m.replace(/\D/g, '').length >= 9 ? '[•••]' : m)).replace(/\b[A-Z]{1,2}\d{6,9}\b/g, '[•••]')

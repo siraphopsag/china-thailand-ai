@@ -1,12 +1,12 @@
 // The back office's first tab (owner, 29 Nov 2026: "make the admin pages easier to use"): every item the team must decide in one
 // list, urgent first, each card saying what happened, why it matters and what to press. Complaints are decided on the card itself
-// (the same card as on the case page); check-in alerts can be marked seen (on this device); post reports and employer verification
+// (the same card as on the case page); check-in alerts can be marked seen (shared by the team with SQL 0032, else on this device); post reports and employer verification
 // keep their buttons; accounts, reported chat messages and ID photos point to the Accounts tab, where the full reading is.
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useI18n } from '../i18n'
 import { NavLink } from '../store'
 import { useMatch, type PendingVerify } from '../matchData'
-import { useAuth } from '../auth'
+import { getClient, useAuth } from '../auth'
 import { Icon } from '../components/icons'
 import { Warn } from '../components/ui'
 import { localDay } from '../domain/match/logic'
@@ -27,7 +27,21 @@ export function useInbox(enabled: boolean) {
   const standing = useTeamStanding(enabled)
   const ids = useTeamIdReviews(enabled)
   const care = useTeamAftercare(enabled)
+  const { mode } = useMatch()
   const [seen, setSeen] = useState(readSeen)
+  // "Seen" is shared by the whole team once SQL 0032 has been run (team_seen); before that, or offline, it stays on this device
+  const [shared, setShared] = useState(false)
+  useEffect(() => {
+    if (!enabled || mode !== 'remote') return
+    let alive = true
+    void getClient().then(async (sb) => {
+      const { data, error } = await sb.from('team_seen').select('key').order('at', { ascending: false }).limit(2000)
+      if (!alive || error) return
+      setShared(true)
+      setSeen((s) => new Set([...s, ...((data ?? []) as { key: string }[]).map((r) => r.key)]))
+    }).catch(() => undefined)
+    return () => { alive = false }
+  }, [enabled, mode])
   const today = localDay(new Date(now).toISOString())
   const items = useMemo(() => rankItems([
     ...caseItems(st.cases, (c) => care.get(c.id, c.seekerId), arrivalDay, today, seen),
@@ -40,8 +54,9 @@ export function useInbox(enabled: boolean) {
   ]), [st.cases, care, today, seen, reports, pendingVerifications, standing.rows, standing.reports, ids.rows])
   const markSeen = useCallback((key: string) => {
     setSeen((s) => { const n = new Set(s); n.add(key); try { localStorage.setItem(SEEN, JSON.stringify([...n].slice(-500))) } catch { /* this visit only */ } return n })
-  }, [])
-  return { items, standing, ids, care, markSeen }
+    if (shared) void getClient().then((sb) => sb.from('team_seen').upsert({ key }, { onConflict: 'key', ignoreDuplicates: true })).catch(() => undefined)
+  }, [shared])
+  return { items, standing, ids, care, markSeen, shared }
 }
 export type Inbox = ReturnType<typeof useInbox>
 
@@ -63,7 +78,7 @@ export function AdminInbox({ inbox, onAccounts, onModerate, onVerify, onReportFa
           {urgent.length > 0 && <section className="space-y-2" aria-labelledby="ad-urgent"><h2 id="ad-urgent" className="text-sm font-bold text-danger-fg flex items-center gap-1.5"><Icon name="alert" size={16} />{t('ad.urgent')} · {urgent.length}</h2><ul className="space-y-2">{urgent.map(card)}</ul></section>}
           {rest.length > 0 && <section className="space-y-2" aria-labelledby="ad-decide"><h2 id="ad-decide" className="text-sm font-bold text-warn-fg flex items-center gap-1.5"><Icon name="clock" size={16} />{t('ad.decide')} · {rest.length}</h2><ul className="space-y-2">{rest.map(card)}</ul></section>}
         </>)}
-      {items.some((x) => x.kind === 'alert') && <p className="text-xs text-muted">{t('ad.seenNote')}</p>}
+      {items.some((x) => x.kind === 'alert') && !inbox.shared && <p className="text-xs text-muted">{t('ad.seenNote')}</p>}
     </div>
   )
 }
