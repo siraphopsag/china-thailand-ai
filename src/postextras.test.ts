@@ -36,7 +36,7 @@ describe('more about the job', () => {
     for (const k of ['job', 'skills', 'lang', 'pay', 'hours', 'contract', 'place', 'review']) expect(h).toContain(`{stepK === '${k}' && <StepPart k="${k}">`)
     for (const g of ['live', 'more']) expect(h).toContain(`t('pf.g.${g}')`) // housing and meals, and more details, are inside steps now
     expect(h.indexOf("t('pf.final.h')")).toBeGreaterThan(h.indexOf("{stepK === 'review' && <StepPart k=\"review\">"))
-    expect(src('./pages/match.tsx')).toContain('<SkillGroup key={g}') // the skills open group by group
+    expect(src('./pages/match.tsx')).toContain("className={`sk-tab ${on ? 'sk-tab-on' : ''}`}") // the skills open group by group (big group buttons since 29 Nov 2026)
     expect(src('../supabase/migrations/0024_post_extras.sql')).toContain('public.no_contact(extras::text)')
   })
   it('the chat covers a phone screen and the page behind does not scroll', () => {

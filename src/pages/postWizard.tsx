@@ -30,7 +30,7 @@ export function StepRow({ at, need, visited, onGo }: { at: PostStep; need: Parti
   const { t } = useI18n()
   const i = POST_STEPS.indexOf(at)
   return (
-    <nav aria-label={t('pw.steps')} className="space-y-1.5">
+    <nav aria-label={t('pw.steps')} className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
       <p className="text-sm text-muted">{t('pw.step', { n: i + 1, total: POST_STEPS.length })} · <b className="text-ink">{t(STEP_META[at].title as never)}</b></p>
       <ol className="flex flex-wrap gap-1 sm:gap-1.5">{POST_STEPS.map((k, j) => {
         const cur = k === at, ok = visited.has(k) && !need[k], bad = visited.has(k) && !!need[k] && !cur
@@ -95,13 +95,14 @@ export function Completeness({ need, onGo }: { need: Partial<Record<PostStep, bo
       <div className="flex items-baseline justify-between gap-2"><h3 id="pw-full" className="font-semibold">{t('pw.full.h')}</h3><span className="text-sm text-muted">{t('pw.full.n', { n: done, total: req.length })}</span></div>
       <div className="h-2 rounded-full bg-surface3 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={req.length} aria-valuenow={done} aria-label={t('pw.full.h')}>
         <div className="h-full rounded-full bg-ok-fg transition-all" style={{ width: `${Math.round((done / req.length) * 100)}%` }} /></div>
-      <ul className="text-sm space-y-0.5">{req.map((k) => (
+      {/* short computer screens (a 1440×820 laptop): the list goes in two columns and the note hides, so the step still fits without scrolling */}
+      <ul className="text-sm space-y-0.5 [@media(max-height:900px)]:grid [@media(max-height:900px)]:grid-cols-2 [@media(max-height:900px)]:gap-x-1 [@media(max-height:900px)]:space-y-0">{req.map((k) => (
         <li key={k}><button type="button" onClick={() => onGo(k)} className="w-full min-h-[32px] flex items-center gap-2 rounded-lg px-1.5 hover:bg-surface3 text-left">
           <Icon name={need[k] ? 'square' : 'squareCheck'} size={16} className={need[k] ? 'text-muted' : 'text-ok-fg'} />
           <span className={need[k] ? '' : 'text-muted'}>{t(STEP_META[k].title as never)}</span>
           {need[k] && <span className="ml-auto text-xs text-primary">{t('pw.full.go')}</span>}
         </button></li>))}</ul>
-      <p className="text-xs text-muted">{done === req.length ? t('pw.full.ok') : t('pw.full.why')}</p>
+      <p className="text-xs text-muted [@media(max-height:900px)]:hidden">{done === req.length ? t('pw.full.ok') : t('pw.full.why')}</p>
     </section>
   )
 }

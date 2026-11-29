@@ -350,6 +350,16 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
 .sk-bar:hover { background: rgb(var(--surface3) / .6) }
 .sk-bar:focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px }
 .sk-group[data-open] .fold-chev { transform: rotate(180deg) }
+/* the skill groups (29 Nov 2026): the group is a big button, its skills smaller boxes below */
+.sk-tab { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .15rem; min-height: 60px; padding: .55rem .8rem; border: 2px solid rgb(var(--line)); border-radius: .9rem; background: rgb(var(--surface3) / .55); text-align: left; transition: border-color .15s ease, background-color .15s ease }
+.sk-tab:hover { border-color: rgb(var(--primary) / .5) }
+.sk-tab:focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px }
+.sk-tab-name { font-size: .95rem; font-weight: 700; line-height: 1.25 }
+.sk-tab-on { border-color: rgb(var(--primary)); background: rgb(var(--primary) / .14); color: rgb(var(--primary)) }
+.sk-panel { padding: .6rem; border-radius: .9rem; border: 1px dashed rgb(var(--primary) / .45) }
+.sk-panel .chip-check { min-height: 38px; padding: .35rem .6rem; font-size: .8125rem }
+/* short computer screens (a 1440×820 laptop): a little tighter, so each step of the post form fits without scrolling */
+@media (min-width: 1024px) and (max-height: 900px) { .fold-body { gap: .6rem } .sk-tab { min-height: 50px; padding: .4rem .7rem } }
 @media (prefers-reduced-motion: reduce) { .fold-chev, .fold { transition: none } }
 
 /* the chat on phones (owner, 28 Nov 2026): over the whole screen like a messaging app; only the messages scroll. Plain CSS:

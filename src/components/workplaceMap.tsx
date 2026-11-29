@@ -54,7 +54,7 @@ export function WorkplaceMap({ post, map = true, fallback }: { post: Post; map?:
  * Setting the pin in the post form (owner, 28 Nov 2026): tap the map or drag the pin, use where I am now, or paste a point or a
  * Google Maps link. Only matched workers (and the team) will see it; everyone else sees the area.
  */
-export function PinPicker({ value, onChange, province }: { value: Point | null; onChange: (p: Point | null) => void; province: string | null }) {
+export function PinPicker({ value, onChange, province, mapClass = 'h-64 sm:h-72' }: { value: Point | null; onChange: (p: Point | null) => void; province: string | null; /** the map's height (the post form keeps it lower so the step fits a computer screen) */ mapClass?: string }) {
   const { t } = useI18n()
   const [paste, setPaste] = useState(''), [msg, setMsg] = useState<string | null>(null)
   const here = () => {
@@ -67,7 +67,7 @@ export function PinPicker({ value, onChange, province }: { value: Point | null; 
     <div className="space-y-2.5">
       <p className="text-sm font-medium">{t('mp.pickH')}</p>
       <p className="text-xs text-muted flex items-start gap-1.5"><Icon name="lock" size={13} className="mt-0.5 shrink-0" />{t('mp.pickNote')}</p>
-      <Suspense fallback={<div className="h-64 rounded-xl bg-surface3 animate-pulse" />}><PinMap value={value} onPick={onChange} province={province ?? undefined} className="h-64 sm:h-72" label={t('mp.pickLabel')} /></Suspense>
+      <Suspense fallback={<div className="h-64 rounded-xl bg-surface3 animate-pulse" />}><PinMap value={value} onPick={onChange} province={province ?? undefined} className={mapClass} label={t('mp.pickLabel')} /></Suspense>
       <p className="text-xs text-muted">{value ? t('mp.picked', { p: `${value.lat.toFixed(5)}, ${value.lng.toFixed(5)}` }) : t('mp.pickHow')}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-ghost text-sm" onClick={here}><Icon name="target" size={15} />{t('mp.here')}</button>

@@ -55,9 +55,9 @@ export const form28 = {
   'pf.shuttle': ['มีรถรับส่ง', '有班车接送', 'Shuttle to work'],
   'pf.transit': ['ใกล้สถานีรถไฟฟ้า รถไฟ หรือรถเมล์', '靠近地铁、火车站或公交站', 'Near a metro, train or bus station'],
   // the last step: who can apply
-  'pf.final.h': ['ขั้นสุดท้าย: ใครสมัครได้', '最后一步：谁可以申请', 'Last step: who can apply'],
+  'pf.final.h': ['ใครสมัครงานนี้ได้บ้าง', '谁可以申请这份工作', 'Who can apply for this job'],
   'pf.final.wait': ['กรอกข้อที่จำเป็นให้ครบก่อน แล้วตัวเลือกสุดท้ายจะขึ้นที่นี่', '请先填完必填项，最后的选项会显示在这里', 'Fill in the required parts first; the last choice appears here'],
-  'pf.final.lead': ['อ่านก่อนโพสต์ ตัวเลือกนี้มีผลกับว่าประกาศจะไปถึงใครบ้าง', '发布前请阅读：此选项决定招聘信息会送达哪些人', 'Read before posting: this decides who the post reaches'],
+  'pf.final.lead': ['ถ้าไม่ติ๊กอะไรเลย คนไทยและคนจีนที่ตรงกับงานนี้สมัครได้ทุกคน ติ๊กเฉพาะข้อที่ต้องการจำกัด', '如果都不勾选，符合条件的泰国人和中国人都可以申请。只勾选需要限制的项目', 'If you tick nothing, every matching Thai and Chinese job seeker can apply. Tick only what you want to limit'],
   'pf.final.none': ['เปิดรับทุกคน (ค่าเริ่มต้น)', '面向所有人（默认）', 'Open to everyone (default)'],
   // the post page
   'm.err.area': ['ย่านหรือนิคมยาวเกินไป (ไม่เกิน 80 ตัวอักษร)', '区域名称过长（不超过 80 个字符）', 'The district is too long (80 characters at most)'],

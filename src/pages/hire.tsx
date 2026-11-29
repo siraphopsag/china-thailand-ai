@@ -30,6 +30,8 @@ import { postToInput } from '../domain/match/remote'
 import { PlanGrid } from './member'
 import { Completeness, POST_STEPS, PostPreview, STEP_META, STEP_OF_FIELD, StepPart, StepRow, missingSteps, type PostStep, type PreviewData } from './postWizard'
 import { PinPicker } from '../components/workplaceMap'
+import { DatePick, ShiftChips, TimeSelect } from '../components/timeDate'
+import { vaguePosition } from '../domain/match/positionCheck'
 import { usePinSaver, usePostPin } from '../postLocation'
 import type { Point } from '../domain/mapLinks'
 import { AREA_MAX, HOUSING, PAY_CYCLES, cleanExtras, hasExtras, hoursADay, type PostExtras } from '../domain/match/postExtras'
@@ -258,8 +260,9 @@ export function HirePage() {
   const toggleBenefit = (b: Benefit) => setBenefits((xs) => (xs.includes(b) ? xs.filter((x) => x !== b) : [...xs, b]))
   const perDay = hFrom && hTo && hFrom !== hTo ? hoursADay({ from: hFrom, to: hTo }) : null
   // what each step still needs (pay and working hours are required since 29 Nov 2026), and moving between steps
+  const vague = vaguePosition(position)
   const need: Partial<Record<PostStep, boolean>> = {
-    job: company.trim().length < 2 || position.trim().length < 2 || !(Number(headcount) >= 1), skills: skills.length === 0, lang: langs.length === 0,
+    job: company.trim().length < 2 || position.trim().length < 2 || vague || !(Number(headcount) >= 1), skills: skills.length === 0, lang: langs.length === 0,
     pay: salMin.trim() === '' || salMax.trim() === '', hours: !hFrom || !hTo || !ex.days, contract: !start,
   }
   const missing = missingSteps(need)
@@ -290,7 +293,8 @@ export function HirePage() {
       <Toast msg={msg} />
       {side === 'new' && !editing && empLv === 'none' && !isAdmin && <div className="space-y-3"><Warn tone="info">{t('vl.need.emp')}</Warn><VerifyCard /></div>}
       {side === 'new' && (editing || empLv !== 'none' || isAdmin) && (<>
-      <Steps items={[t('m.emp.s1'), t('m.emp.s2')]} at={form ? 1 : 0} />
+      {/* the form has its own row of steps (29 Nov 2026): this row shows only while the place is being chosen */}
+      {!form && <Steps items={[t('m.emp.s1'), t('m.emp.s2')]} at={0} />}
       {!form ? (
         <section className="card space-y-3" aria-labelledby="e1h">
           <h2 id="e1h" className="h2">{t('m.emp.s1')}</h2>
@@ -298,7 +302,7 @@ export function HirePage() {
           <button type="button" className="btn-primary" disabled={!isCountry(c) || !p} onClick={() => { setForm(true); setMsg(null); focusHead.current = true }}><Icon name="posts" size={16} />{t('m.emp.fill')}</button>
         </section>
       ) : (
-        <form className="card space-y-5" onSubmit={submit} aria-labelledby="e2h" noValidate autoComplete="off">
+        <form className="card space-y-4 fit:!py-4" onSubmit={submit} aria-labelledby="e2h" noValidate autoComplete="off">
           {/* owner, 19 Oct 2026: autoComplete off — no list of what was typed in earlier posts under the fields (form history) */}
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="e2h" tabIndex={-1} className="h2 outline-none">{t(editing ? 'm.edit.title' : 'm.emp.s2')}</h2><p className="text-sm text-muted">{c && p && N.place(c, p)} <button type="button" className="underline text-primary min-h-[24px]" onClick={() => { setForm(false); requestAnimationFrame(() => document.getElementById('emp-prov')?.focus()) }}>{t('m.edit')}</button></p></div>
 
@@ -309,12 +313,14 @@ export function HirePage() {
           <div className="grid lg:grid-cols-[minmax(0,1fr)_20rem] gap-4 items-start">
             <div className="space-y-4 min-w-0">
           {stepK === 'job' && <StepPart k="job">
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
               <div><label className="block"><span className="label">{t('m.emp.company')}<Req /></span><input id="emp-company" className="input" maxLength={80} aria-required="true" aria-invalid={fe.invalid('emp-company')} aria-describedby={fe.describe('emp-company', 'emp-company-hint')} value={company} onChange={(e) => { setCompany(e.target.value); clear('emp-company') }} /></label>
                 <span id="emp-company-hint" className="block text-xs text-muted mt-1">{t('m.hint.company')}</span>{fe.msg('emp-company')}</div>
               <IndustrySelect value={industry} onChange={setIndustry} label={t('jb.field.industry')} />
               <div><label className="block"><span className="label">{t('m.emp.position')}<Req /></span><input id="emp-position" className="input" maxLength={80} aria-required="true" aria-invalid={fe.invalid('emp-position')} aria-describedby={fe.describe('emp-position', 'emp-position-hint')} value={position} onChange={(e) => { setPosition(e.target.value); clear('emp-position') }} /></label>
-                <span id="emp-position-hint" className="block text-xs text-muted mt-1">{t('m.hint.position')}</span>{fe.msg('emp-position')}</div>
+                <span id="emp-position-hint" className="block text-xs text-muted mt-1">{t('m.hint.position')}</span>{fe.msg('emp-position')}
+                {/* owner, 29 Nov 2026: a "position" such as "ไม่บอก" (not telling) is caught before the next step */}
+                {vague && <p className="text-sm text-danger-fg mt-1 flex items-start gap-1.5" role="alert"><Icon name="warn" size={14} className="mt-0.5 shrink-0" />{t('pw.vague')}</p>}</div>
               <div><label className="block"><span className="label">{t('m.f.headcount')}<Req /></span><input id="emp-headcount" className="input" type="number" min={1} max={99} step={1} aria-required="true" aria-invalid={fe.invalid('emp-headcount')} aria-describedby={fe.describe('emp-headcount')} value={headcount} onChange={(e) => { setHeadcount(e.target.value); clear('emp-headcount') }} /></label>{fe.msg('emp-headcount')}</div>
               <div><label className="block"><span className="label">{t('m.f.employment')}<Req /></span><select id="emp-employment" className="input" value={employment} onChange={(e) => setEmployment(e.target.value as Employment)}>{EMPLOYMENT.map((x) => <option key={x} value={x}>{N.employment(x)}</option>)}</select></label>{fe.msg('emp-employment')}</div>
               <div><label className="block"><span className="label">{t('m.emp.years')}</span><input id="emp-years" className="input" type="number" min={0} max={40} step={1} aria-invalid={fe.invalid('emp-years')} aria-describedby={fe.describe('emp-years')} value={years} onChange={(e) => { setYears(e.target.value); clear('emp-years') }} /></label>{fe.msg('emp-years')}</div>
@@ -343,55 +349,66 @@ export function HirePage() {
               </div>
               <span id="emp-salary-hint" className="block text-xs text-muted mt-1">{t('m.f.salaryHint')}</span>{fe.msg('emp-salary')}
             </fieldset>
+            <div className="grid lg:grid-cols-2 gap-3 items-start">
             <label className="block"><span className="label">{t('pf.pay')}</span><select className="input" value={ex.pay ?? ''} onChange={(e) => ux({ pay: (e.target.value || undefined) as PostExtras['pay'] })}><option value="">{t('pf.notSaid')}</option>{PAY_CYCLES.map((x) => <option key={x} value={x}>{t(`pf.pay.${x}` as never)}</option>)}</select></label>
             <fieldset><legend className="label">{t('m.f.benefits')}</legend>
               <div className="grid grid-cols-2 auto-rows-fr gap-2">{(['insurance', 'workDocs'] as const).map((b) => (
                 <label key={b} className="chip-check"><input type="checkbox" className="sr-only" checked={benefits.includes(b)} onChange={() => toggleBenefit(b)} /><span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{N.benefit(b)}</label>))}</div>
             </fieldset>
+            </div>
           </StepPart>}
           {stepK === 'hours' && <StepPart k="hours">
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block"><span className="label">{t('pf.h.from')}<Req /></span><input id="emp-hours" type="time" className="input" aria-required="true" value={hFrom} onChange={(e) => setHFrom(e.target.value)} /></label>
-              <label className="block"><span className="label">{t('pf.h.to')}<Req /></span><input type="time" className="input" aria-required="true" value={hTo} onChange={(e) => setHTo(e.target.value)} /></label>
-            </div>
-            {perDay !== null && <p className="text-sm text-muted">{t('pf.h.perDay', { h: perDay })}</p>}
-            {perDay !== null && perDay > 9 && <Warn tone="info">{t('pf.h.long')}</Warn>}
-            <div className="grid sm:grid-cols-2 gap-3">
+            {/* owner, 29 Nov 2026: 24-hour times (no am/pm), the usual shifts one tap away */}
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+              <label className="block"><span className="label">{t('pf.h.from')}<Req /></span><TimeSelect id="emp-hours" label={t('pf.h.from')} value={hFrom} onChange={setHFrom} /></label>
+              <label className="block"><span className="label">{t('pf.h.to')}<Req /></span><TimeSelect label={t('pf.h.to')} value={hTo} onChange={setHTo} /></label>
               <label className="block"><span className="label">{t('pf.days')}<Req /></span><select className="input" value={ex.days ?? ''} onChange={(e) => ux({ days: e.target.value ? Number(e.target.value) : undefined })}><option value="">{t('pf.notSaid')}</option>{[5, 6, 7, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{t('pf.days.n', { n })}</option>)}</select></label>
               <label className="block"><span className="label">{t('pf.ot')}</span><select className="input" value={ex.ot ?? ''} onChange={(e) => ux({ ot: (e.target.value || undefined) as PostExtras['ot'] })}><option value="">{t('pf.notSaid')}</option><option value="paid">{t('pf.ot.paid')}</option><option value="none">{t('pf.ot.none')}</option></select></label>
             </div>
+            <ShiftChips from={hFrom} to={hTo} onPick={(a, b) => { setHFrom(a); setHTo(b) }} />
+            {perDay !== null && <p className="text-sm text-muted">{t('pf.h.perDay', { h: perDay })}</p>}
+            {perDay !== null && perDay > 9 && <Warn tone="info">{t('pf.h.long')}</Warn>}
             {ex.days === 7 && <Warn>{t('pf.days.seven')}</Warn>}
             <h4 className="font-semibold text-sm border-t border-line pt-3 flex items-center gap-1.5"><Icon name="home" size={15} />{t('pf.g.live')} <span className="fold-req">{t('pw.optional')}</span></h4>
+            <div className="grid lg:grid-cols-2 gap-3 items-start"><div className="space-y-2">
             <label className="chip-check chip-auto"><input type="checkbox" className="sr-only" checked={benefits.includes('housing')} onChange={() => toggleBenefit('housing')} /><span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{t('pf.housing')}</label>
             {benefits.includes('housing') && (
               <div className="grid sm:grid-cols-2 gap-3 pl-2 border-l-2 border-primary/40">
                 <label className="block"><span className="label">{t('pf.housing')}</span><select className="input" value={ex.housing ?? ''} onChange={(e) => ux({ housing: (e.target.value || undefined) as PostExtras['housing'] })}><option value="">{t('pf.notSaid')}</option>{HOUSING.map((x) => <option key={x} value={x}>{t(`pf.housing.${x}` as never)}</option>)}</select></label>
                 <label className="block"><span className="label">{t('pf.room')}</span><select className="input" value={ex.room ?? ''} onChange={(e) => ux({ room: e.target.value ? Number(e.target.value) : undefined })}><option value="">{t('pf.notSaid')}</option>{[1, 2, 3, 4, 6, 8, 10, 12].map((n) => <option key={n} value={n}>{t('pf.people', { n })}</option>)}</select></label>
               </div>)}
+            </div><div className="space-y-2">
             <label className="chip-check chip-auto"><input type="checkbox" className="sr-only" checked={benefits.includes('meals')} onChange={() => toggleBenefit('meals')} /><span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{t('pf.meals')}</label>
             {benefits.includes('meals') && (
               <div className="pl-2 border-l-2 border-primary/40">
                 <label className="block"><span className="label">{t('pf.meals')}</span><select className="input" value={ex.meals ?? ''} onChange={(e) => ux({ meals: e.target.value ? Number(e.target.value) : undefined })}><option value="">{t('pf.notSaid')}</option>{[1, 2, 3].map((n) => <option key={n} value={n}>{t('pf.meals.n', { n })}</option>)}</select></label>
               </div>)}
+            </div></div>
           </StepPart>}
           {stepK === 'contract' && <StepPart k="contract">
-            <div><label className="block"><span className="label">{t('m.f.start')}<Req /></span><input id="emp-start" className="input" type="date" min={editing?.startDate && editing.startDate < today(now) ? editing.startDate : today(now)} max={plusDays(now, 730)} aria-required="true" aria-invalid={fe.invalid('emp-start')} aria-describedby={fe.describe('emp-start')} value={start} onChange={(e) => { setStart(e.target.value); clear('emp-start') }} /></label>{fe.msg('emp-start')}</div>
+            {/* owner, 29 Nov 2026: day · month by name · year (B.E. in Thai) and quick picks, instead of the browser's mm/dd/yyyy box */}
+            <div className="grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-3 items-start">
+            <div><span className="label" id="emp-start-l">{t('m.f.start')}<Req /></span><DatePick id="emp-start" now={now} min={editing?.startDate && editing.startDate < today(now) ? editing.startDate : today(now)} max={plusDays(now, 730)} invalid={fe.invalid('emp-start')} describedBy={fe.describe('emp-start')} value={start} onChange={(v) => { setStart(v); clear('emp-start') }} />{fe.msg('emp-start')}</div>
             <div className="grid sm:grid-cols-2 gap-3">
               <label className="block"><span className="label">{t('pf.contract')}</span><select className="input" value={ex.contract ?? ''} onChange={(e) => ux({ contract: e.target.value === '' ? undefined : Number(e.target.value) })}><option value="">{t('pf.notSaid')}</option><option value="0">{t('pf.contract.open')}</option>{[3, 6, 12, 24, 36].map((n) => <option key={n} value={n}>{t('pf.contract.m', { n })}</option>)}</select></label>
               <label className="block"><span className="label">{t('pf.probation')}</span><select className="input" value={ex.probation ?? ''} onChange={(e) => ux({ probation: e.target.value === '' ? undefined : Number(e.target.value) })}><option value="">{t('pf.notSaid')}</option><option value="0">{t('pf.probation.none')}</option>{[1, 2, 3, 4, 6].map((n) => <option key={n} value={n}>{t('pf.contract.m', { n })}</option>)}</select></label>
             </div>
+            </div>
           </StepPart>}
           {stepK === 'place' && <StepPart k="place">
+            <div className="grid lg:grid-cols-2 gap-4 items-start"><div className="space-y-3 min-w-0">
             <div><label className="block"><span className="label">{t('pf.area')}</span><input id="emp-area" className="input" maxLength={AREA_MAX} aria-invalid={fe.invalid('emp-area')} aria-describedby={fe.describe('emp-area', 'emp-area-hint')} value={ex.area ?? ''} onChange={(e) => { ux({ area: e.target.value || undefined }); clear('emp-area') }} /></label>
               <span id="emp-area-hint" className="block text-xs text-muted mt-1">{t('pf.area.hint')}</span>{fe.msg('emp-area')}</div>
             <div className="grid sm:grid-cols-2 gap-2">
               <label className="chip-check"><input type="checkbox" className="sr-only" checked={!!ex.shuttle} onChange={(e) => ux({ shuttle: e.target.checked || undefined })} /><span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{t('pf.shuttle')}</label>
               <label className="chip-check"><input type="checkbox" className="sr-only" checked={!!ex.transit} onChange={(e) => ux({ transit: e.target.checked || undefined })} /><span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{t('pf.transit')}</label>
             </div>
-            <PinPicker value={pin} onChange={setPin} province={p} />
             <h4 className="font-semibold text-sm border-t border-line pt-3 flex items-center gap-1.5"><Icon name="info" size={15} />{t('pf.g.more')}</h4>
-            <div><label className="block"><span className="label">{t('m.emp.details')}</span><textarea id="emp-details" className="input min-h-[96px]" maxLength={600} aria-invalid={fe.invalid('emp-details')} aria-describedby={fe.describe('emp-details', 'det-hint')} value={details} onChange={(e) => { setDetails(e.target.value); clear('emp-details') }} /></label>
+            <div><label className="block"><span className="label">{t('m.emp.details')}</span><textarea id="emp-details" className="input min-h-[96px] [@media(max-height:900px)]:min-h-[60px]" rows={2} maxLength={600} aria-invalid={fe.invalid('emp-details')} aria-describedby={fe.describe('emp-details', 'det-hint')} value={details} onChange={(e) => { setDetails(e.target.value); clear('emp-details') }} /></label>
               <span id="det-hint" className="block text-xs text-muted mt-1">{t('m.emp.detailsHint')}</span>{fe.msg('emp-details')}</div>
+            </div><div className="min-w-0">
+            <PinPicker value={pin} onChange={setPin} province={p} mapClass="h-56 lg:h-60 [@media(max-height:900px)]:!h-40" />
+            </div></div>
           </StepPart>}
           {stepK === 'review' && <StepPart k="review">
             {missing.length > 0 && <div className="rounded-xl border border-warn-line bg-warn-bg text-warn-fg p-3 text-sm space-y-2" role="alert"><p>{t('pw.missing', { list: missing.map((k) => t(STEP_META[k].title as never)).join(' · ') })}</p>
@@ -446,10 +463,10 @@ export function HirePage() {
 
       {askDialog}
       {/* 1) pre-check: the real AI when available, otherwise the basic rules (labelled as such) */}
-      <Modal open={stage === 'check'} onClose={closeCheck} wide>{(id) => check && (<>
+      <Modal open={stage === 'check'} onClose={closeCheck} wide="xl">{(id) => check && (<>
         <div className="flex flex-wrap items-center gap-2"><h2 id={id} className="h2">{t('m.chk.title')}</h2><span className="chip bg-info-bg text-info-fg border-info-line"><Icon name="ai" size={12} />{t(aiRes && (aiRes === 'busy' || aiRes.ok) ? 'ai.chk.by' : 'm.chk.sim')}</span></div>
         {orbOn ? <><ThinkingOrb lite={lite} done={aiRes !== 'busy'} onDone={() => setShown(true)} chips={[t('ai.cat.scam'), t('ai.cat.trafficking'), t('ai.cat.labour_law'), t('ai.cat.discrimination'), t('ai.cat.missing_info')]} label={(c) => t('ai.chk.now', { c })} doneText={t('ai.chk.allDone')} summing={t('ai.chk.summing')} /><p className="text-xs text-muted text-center">{t('ai.chk.wait')}</p></>
-          : aiOk ? <><p className="mo-checked"><span className="mo-checked-ball" aria-hidden="true" />{t('ai.chk.allDone')}</p><AiCheckResult res={aiOk.result} left={aiOk.left} /></>
+          : aiOk ? <><p className="mo-checked"><span className="mo-checked-ball" aria-hidden="true" />{t('ai.chk.allDone')}</p><AiCheckResult res={aiOk.result} left={aiOk.left} cols /></>
           : <p className="text-xs text-muted">{aiRes && !aiRes.ok ? t('ai.chk.fallback', { why: t(`ai.why.${aiRes.reason}` as never) }) : t('m.chk.simNote')}</p>}
         {!aiOk && !orbOn && check.errors.length === 0 && check.warnings.length === 0 && check.laws.length === 0 && <p className="text-sm text-ok-fg flex items-center gap-1.5"><Icon name="ok" size={16} />{t('m.chk.ok')}</p>}
         {held && <HoldNotice />}

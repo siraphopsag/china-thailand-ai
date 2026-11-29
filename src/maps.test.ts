@@ -28,7 +28,7 @@ describe('maps', () => {
     expect(sql).toContain('revoke all on public.post_locations from anon, authenticated')
     expect(src('./components/pinMap.tsx')).toContain("const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'")
     expect(src('../vercel.json')).toContain('https://tile.openstreetmap.org;')
-    expect(src('./pages/hire.tsx')).toContain('<PinPicker value={pin} onChange={setPin} province={p} />')
+    expect(src('./pages/hire.tsx')).toContain('<PinPicker value={pin} onChange={setPin} province={p} mapClass="h-56 lg:h-60 [@media(max-height:900px)]:!h-40" />')
     expect(src('./pages/case.tsx')).toContain('<CaseWorkplace postId={c.postId} />')
     // China's map apps read Chinese: the search uses the Chinese place names
     expect(src('./components/workplaceMap.tsx')).toContain("tr(`prov.${post.province}` as never, undefined, 'zh')")

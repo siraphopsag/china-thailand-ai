@@ -278,38 +278,33 @@ export function SoonNote({ country }: { country: GeoCode }) {
 }
 export function SkillPicker({ skills, onChange, idp, fe }: { skills: Skill[]; onChange: (s: Skill[]) => void; idp: string; fe: FieldError }) {
   const { t } = useI18n()
+  const N = useNames()
   const groups = Object.keys(SKILL_GROUPS) as (keyof typeof SKILL_GROUPS)[]
+  const of = (g: keyof typeof SKILL_GROUPS) => SKILL_GROUPS[g] as readonly Skill[]
+  // the group shown: one with a chosen skill, else the first (owner, Oct 2026: legal and specialist skills too)
+  const [open, setOpen] = useState<keyof typeof SKILL_GROUPS>(() => groups.find((g) => of(g).some((s) => skills.includes(s))) ?? groups[0])
+  const panel = `${idp}-panel`
   return (
-    <fieldset aria-describedby={fe.describe(idp)}><legend className="label">{t('m.skills')} <span className="font-normal text-muted text-xs">· {t('jb.skills.max', { n: MAX_SKILLS })} · {t('sk.chosen', { n: skills.length })}</span></legend>
-      {/* grouped (owner, Oct 2026: more varied skills, legal and specialist ones too); each group opens when tapped (owner,
-          28 Nov 2026: so many boxes at once that nobody knew what to tick) — a group with a chosen skill starts open */}
-      <div className="space-y-2">{groups.map((g, gi) => <SkillGroup key={g} g={g} skills={skills} onChange={onChange} idp={idp} fe={fe} force={gi === 0 && !!fe.invalid(idp)} />)}</div>
+    <fieldset aria-describedby={fe.describe(idp)} className="space-y-2.5"><legend className="label">{t('m.skills')} <span className="font-normal text-muted text-xs">· {t('jb.skills.max', { n: MAX_SKILLS })} · {t('sk.chosen', { n: skills.length })}</span></legend>
+      {/* owner, 29 Nov 2026: the group names are the big buttons (they used to look like the boxes to tick); the skills of the chosen
+          group are smaller boxes underneath, side by side, so the whole list fits on a computer screen without scrolling */}
+      <div role="tablist" aria-label={t('m.skills')} className="grid grid-cols-2 lg:grid-cols-5 gap-2">{groups.map((g) => {
+        const n = of(g).filter((x) => skills.includes(x)).length, on = g === open
+        return (
+          <button key={g} type="button" role="tab" aria-selected={on} aria-controls={panel} onClick={() => setOpen(g)} className={`sk-tab ${on ? 'sk-tab-on' : ''}`}>
+            <span className="sk-tab-name">{t(`jb.skg.${g}` as never)}</span>
+            <span className="text-xs opacity-80">{n > 0 ? t('sk.chosen', { n }) : t('sk.count', { n: of(g).length })}</span>
+          </button>)
+      })}</div>
+      <div id={panel} role="tabpanel" className="sk-panel grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">{of(open).map((x) => {
+        const on = skills.includes(x)
+        return (
+          <label key={x} className="chip-check">
+            <input id={x === SKILLS[0] ? `${idp}-0` : undefined} type="checkbox" className="sr-only" aria-invalid={fe.invalid(idp)} aria-describedby={x === SKILLS[0] ? fe.describe(idp) : undefined} checked={on} disabled={!on && skills.length >= MAX_SKILLS} onChange={() => onChange(on ? skills.filter((y) => y !== x) : [...skills, x])} />
+            <span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{N.skill(x)}
+          </label>) })}</div>
       {fe.msg(idp)}
     </fieldset>
-  )
-}
-function SkillGroup({ g, skills, onChange, idp, fe, force }: { g: keyof typeof SKILL_GROUPS; skills: Skill[]; onChange: (s: Skill[]) => void; idp: string; fe: FieldError; force: boolean }) {
-  const { t } = useI18n()
-  const N = useNames()
-  const list = SKILL_GROUPS[g] as readonly Skill[]
-  const n = list.filter((s) => skills.includes(s)).length
-  const [open, setOpen] = useState(n > 0)
-  const shown = open || force
-  const id = `${idp}-g-${g}`
-  return (
-    <div className="sk-group" data-open={shown || undefined}>
-      <button type="button" className="sk-bar" aria-expanded={shown} aria-controls={id} onClick={() => setOpen(!shown)}>
-        <span>{t(`jb.skg.${g}` as never)}{n > 0 && <span className="ml-2 chip bg-brand text-brandfg border-primary text-[0.6875rem]">{t('sk.chosen', { n })}</span>}</span>
-        <Icon name="down" size={16} className="fold-chev shrink-0" />
-      </button>
-      <div id={id} hidden={!shown} className="grid grid-cols-2 auto-rows-fr gap-2 px-2 pb-2">{list.map((s) => {
-        const on = skills.includes(s)
-        return (
-        <label key={s} className="chip-check">
-          <input id={s === SKILLS[0] ? `${idp}-0` : undefined} type="checkbox" className="sr-only" aria-invalid={fe.invalid(idp)} aria-describedby={s === SKILLS[0] ? fe.describe(idp) : undefined} checked={on} disabled={!on && skills.length >= MAX_SKILLS} onChange={() => onChange(on ? skills.filter((x) => x !== s) : [...skills, s])} />
-          <span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{N.skill(s)}
-        </label>) })}</div>
-    </div>
   )
 }
 export const IndustrySelect = ({ value, onChange, label }: { value: Industry; onChange: (i: Industry) => void; label: string }) => {

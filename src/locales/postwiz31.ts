@@ -32,5 +32,21 @@ export const postwiz31 = {
   'pw.full.n': ['{n}/{total} ส่วนที่จำเป็น', '必填部分 {n}/{total}', '{n}/{total} required parts'],
   'pw.full.go': ['ไปกรอก', '去填写', 'Fill in'],
   'pw.full.ok': ['ครบแล้ว พร้อมโพสต์', '已完整，可以发布', 'Complete: ready to post'],
+  'pw.vague': ['ชื่อตำแหน่งนี้ไม่บอกว่าเป็นงานอะไร ผู้หางานจะตัดสินใจไม่ได้ — ใส่ชื่องานจริง เช่น "พนักงานคลังสินค้า" หรือ "ล่ามภาษาจีน"', '这个职位名称看不出是什么工作，求职者无法决定——请填写真实的岗位，例如“仓库管理员”或“中文翻译”', 'This position does not say what the job is, so job seekers cannot decide — write the real job, e.g. “Warehouse staff” or “Chinese interpreter”'],
+
+  'sk.count': ['{n} อย่าง', '{n} 项', '{n} skills'],
+
+  /* times and dates (24-hour, no am/pm; day, month by name, year) */
+  'td.pick': ['เลือกเวลา', '选择时间', 'Choose a time'],
+  'td.oclock': ['น.', '点', 'h'],
+  'td.quick': ['เลือกเร็ว:', '快速选择：', 'Quick pick:'],
+  'td.day': ['วันที่', '日', 'Day'],
+  'td.month': ['เดือน', '月', 'Month'],
+  'td.year': ['ปี', '年', 'Year'],
+  'td.in1w': ['อีก 1 สัปดาห์', '1 周后', 'In 1 week'],
+  'td.in2w': ['อีก 2 สัปดาห์', '2 周后', 'In 2 weeks'],
+  'td.in1m': ['อีก 1 เดือน', '1 个月后', 'In 1 month'],
+  'td.in2m': ['อีก 2 เดือน', '2 个月后', 'In 2 months'],
+
   'pw.full.why': ['ประกาศที่ข้อมูลครบ ผู้หางานตัดสินใจได้ง่ายกว่า และระบบร่างสัญญาให้ได้ครบกว่า', '信息完整的招聘信息更便于求职者决定，系统也能起草更完整的合同', 'A complete post is easier to decide on, and the site can draft a fuller contract'],
 } as const satisfies Record<string, Msg>

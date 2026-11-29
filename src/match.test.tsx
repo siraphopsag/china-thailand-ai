@@ -478,7 +478,8 @@ describe('accessibility audit, rounds 2–3 (#3–#6, #8–#10)', () => {
     expect(page).toContain(`(${T('m.req')})`)
     expect(page).toMatch(/<button id="dest-prov" type="button" role="combobox"[^>]*aria-required="true"/)
     expect(page).toContain('id="dest-prov-c"') // focus target when no country is chosen yet
-    expect(page.match(/class="chip-check"/g)?.length).toBe(36) // every skill, in groups (owner, Oct 2026: more varied skills)
+    // every skill, in groups (owner, Oct 2026: more varied skills); since 29 Nov 2026 the groups are big buttons and one group's skills show at a time
+    expect(page.match(/class="sk-tab /g)?.length).toBe(5); expect(page.match(/class="chip-check"/g)?.length).toBeGreaterThan(5)
     expect(page).toMatch(/<input id="seek-skills-0" type="checkbox" class="sr-only"/)
     const m = src('./pages/match.tsx')
     expect(m).toContain('if (jump.current && errs[0]) { jump.current = false; document.getElementById(errs[0].focus)?.focus() }')
@@ -638,7 +639,7 @@ describe('languages look alike (owner, Oct 2026)', () => {
     }
   })
   it('skill chips in a row share one height; the menu capsule shows icons only, so no label can overflow in any language', () => {
-    expect(src('./pages/match.tsx')).toContain('grid grid-cols-2 auto-rows-fr gap-2')
+    expect(src('./pages/match.tsx')).toContain('<div id={panel} role="tabpanel" className="sk-panel grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">')
     expect(css).toMatch(/\.chip-check \{[^}]*height: 100%/)
     const nav = src('./components/sidenav.tsx'), cap = nav.slice(nav.indexOf('const iconLink'), nav.indexOf('const moreOn'))
     // no text label inside the capsule buttons — the only name is the hover/focus bubble, which floats outside the capsule (Oct 2026)

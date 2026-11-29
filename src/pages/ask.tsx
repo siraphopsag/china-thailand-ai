@@ -37,14 +37,14 @@ function LawRef({ id }: { id: string }) {
 const SEV_TONE = { high: 'border-danger-line bg-danger-bg text-danger-fg', medium: 'border-warn-line bg-warn-bg text-warn-fg', low: 'border-line bg-surface3 text-muted' } as const
 const VERDICT = { ok: ['ok', 'text-ok-fg'], review: ['warn', 'text-warn-fg'], high_risk: ['alert', 'text-danger-fg'] } as const
 
-export function AiCheckResult({ res, left, quoteKey = 'ai.chk.quote' }: { res: AiCheck; left: number | null; quoteKey?: 'ai.chk.quote' | 'cf.ai.quote' }) {
+export function AiCheckResult({ res, left, quoteKey = 'ai.chk.quote', cols }: { res: AiCheck; left: number | null; quoteKey?: 'ai.chk.quote' | 'cf.ai.quote'; /** two columns of findings on a wide screen */ cols?: boolean }) {
   const { t } = useI18n()
   const [icon, tone] = VERDICT[res.verdict]
   return (
     <div className="space-y-3">
       <p className={`font-semibold flex items-center gap-1.5 ${tone}`}><Icon name={icon} size={18} />{t(`ai.chk.v.${res.verdict}`)}</p>
       {res.summary && <p className="text-sm">{res.summary}</p>}
-      {res.flags.length > 0 && <ol className="space-y-2.5">{res.flags.map((f, i) => (
+      {res.flags.length > 0 && <ol className={cols ? 'grid lg:grid-cols-2 gap-2.5 items-start' : 'space-y-2.5'}>{res.flags.map((f, i) => (
         <li key={i} className="card-i !p-3 space-y-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className={`chip border ${SEV_TONE[f.severity]}`}>{t(`ai.sev.${f.severity}`)}</span>
