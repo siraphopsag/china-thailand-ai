@@ -408,7 +408,7 @@ export function HirePage() {
                 <NavLink to={`post?id=${x.id}`} className="inline-flex items-center gap-1 text-sm font-medium text-primary min-h-[24px]">{t('m.pp.view')}<Icon name="next" size={14} /></NavLink>
                 <button type="button" className="inline-flex items-center gap-1 text-sm font-medium min-h-[24px] hover:underline underline-offset-4" onClick={() => startEdit(x)} aria-label={`${t('m.post.edit')}: ${x.position}`}><Icon name="edit" size={14} />{t('m.post.edit')}</button>
                 {/* a held post cannot reach anyone yet: renewing would only use up a post */}
-                {!x.held && <button type="button" className="inline-flex items-center gap-1 text-sm font-medium min-h-[24px] hover:underline underline-offset-4" onClick={() => renewIt(x)} disabled={renewing === x.id} aria-label={`${t('m.em.renew')}: ${x.position}`}><Icon name="renew" size={14} />{renewing === x.id ? t('m.ask.busy') : t('m.em.renew')}</button>}
+                {!x.held && !x.cancelledAt && <button type="button" className="inline-flex items-center gap-1 text-sm font-medium min-h-[24px] hover:underline underline-offset-4" onClick={() => renewIt(x)} disabled={renewing === x.id} aria-label={`${t('m.em.renew')}: ${x.position}`}><Icon name="renew" size={14} />{renewing === x.id ? t('m.ask.busy') : t('m.em.renew')}</button>}
                 <button type="button" className="inline-flex items-center gap-1 text-sm font-medium text-danger-fg min-h-[24px] hover:underline underline-offset-4" onClick={() => remove(x)} disabled={deleting === x.id} aria-label={`${t('m.post.delete')}: ${x.position}`}><Icon name="trash" size={14} />{deleting === x.id ? t('m.ask.busy') : t('m.post.delete')}</button>
               </div>
             </PostCard>))}</ul>

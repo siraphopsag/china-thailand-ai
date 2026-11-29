@@ -15,6 +15,7 @@ import { MoneyInput } from '../components/money-input'
 import { Drawer } from '../components/drawer'
 import { EndlessEnd, useEndless, useFit } from '../components/pager'
 import { DemoBadge, DemoTools, Empty, LevelBadge, MAP_SIZE, ReachRings, MapLayout, Page, PinList, PostFacts, SampleBadge, SampleNote, SortToggle, TranslatedNote, UnverifiedChip, VerifyTick, useGate, useNames, useRel } from './match'
+import { EmployerRating } from './aftercare'
 import { ReportButton } from './safety'
 import { MarketPanel } from './market'
 import { ExternalPanel, externalCounts, useDates, useExternal } from './marketOpen'
@@ -265,6 +266,7 @@ function BoardCard({ post, level, reached, applied, viewer, onOpen }: { post: Po
           {/* the whole card opens the details (the title button stretches over it) */}
           <h3 className="font-semibold leading-snug text-[0.9375rem] sm:text-base"><button type="button" onClick={onOpen} className="block w-full text-left hover:underline underline-offset-4 after:absolute after:inset-0 after:content-[''] after:rounded-[inherit] focus-visible:outline-none [&:focus-visible]:after:ring-2 [&:focus-visible]:after:ring-primary"><span className="[overflow-wrap:anywhere] line-clamp-2">{post.position}</span></button></h3>
           <p className="text-xs sm:text-sm text-muted [overflow-wrap:anywhere] line-clamp-1">{post.company}<VerifyTick post={post} size={13} /></p>
+          <EmployerRating employerId={post.employerId} compact />
         </div>
       </div>
       <p className={`bd-pay ${post.salary ? '' : 'is-none'}`}><Icon name="funding" size={16} className="shrink-0" />{post.salary ? N.money(post.salary) : t('bd.noPay')}</p>

@@ -151,7 +151,7 @@ export const offersFor = (st: MatchState, pool: PinLike[], now: number) => { con
   .sort((a, b) => b.releasedAt.localeCompare(a.releasedAt)) }
 /** an administrator's "No problem" on a held post: shown and open again (local demo; the database: moderate_post, 0012) */
 export const releaseHeld = (st: MatchState, postId: string): MatchState =>
-  ({ ...st, posts: st.posts.map((p) => { if (p.id !== postId) return p; const { held: _h, hidden: _d, ...shown } = p; return shown }) })
+  ({ ...st, posts: st.posts.map((p) => { if (p.id !== postId) return p; const { held: _h, hidden: _d, cancelledAt: _c, ...shown } = p; return shown }) })
 /** what a post still shows after its 6 months: nothing (the post and its applications are removed) */
 export const hasOpenCase = (st: MatchState, postId: string) => st.cases.some((c) => c.postId === postId && currentStep(c) !== null)
 export const withoutExpired = (st: MatchState, now: number): MatchState => {
@@ -270,7 +270,8 @@ export function endForContact(st: MatchState, accId: string, by: 'seeker' | 'emp
   if (st.cases.some((c) => c.accId === accId && (c.steps.submitted || c.steps.accepted))) return fail('caseStarted')
   const acceptances = promote(st.acceptances.map((x) => (x.id === accId ? { ...x, status: 'rejected' as const, decidedAt: at, endedFor: 'contact' as const, endedBy: by } : x)), post, at)
   const ended = acceptances.filter((x) => x.postId === post.id && x.endedFor === 'contact' && x.endedBy === 'employer').length
-  const posts = by === 'employer' && ended >= ENDED_BEFORE_HOLD ? st.posts.map((p) => (p.id === post.id ? { ...p, held: true, hidden: true } : p)) : st.posts
+  // cancelled, not only held (owner, 29 Nov 2026: the blueprint's "the post is cancelled if it keeps happening"); SQL 0028
+  const posts = by === 'employer' && ended >= ENDED_BEFORE_HOLD ? st.posts.map((p) => (p.id === post.id && !p.cancelledAt ? { ...p, hidden: true, held: undefined, cancelledAt: at } : p)) : st.posts
   return { ok: true, value: { ...st, acceptances, posts, cases: st.cases.filter((c) => c.accId !== accId) } }
 }
 /** simulated: the admin marks a confirmed case as forwarded to the employment authority; no data leaves the browser */
@@ -326,7 +327,8 @@ export function parseState(input: unknown): MatchState | null {
   // posts saved before verification existed: samples count as verified, my own as not yet
   const posts = (Array.isArray(raw.posts) ? raw.posts.map((p) => (isObj(p) ? { ...withLegacy(p), verified: typeof p.verified === 'boolean' ? p.verified : p.employerId !== MY_EMPLOYER, verifiedAs: oneOf(VERIFY_KINDS, p.verifiedAs) ? p.verifiedAs : undefined, sample: p.employerId !== MY_EMPLOYER, ...(p.translations !== undefined ? { translations: cleanTranslations(p.translations) } : {}),
     // held for review (owner, Oct 2026): only my own posts, and held always means hidden
-    held: p.held === true && p.employerId === MY_EMPLOYER ? true : undefined, hidden: p.held === true && p.employerId === MY_EMPLOYER ? true : undefined } : p)) : []).filter(isPost)
+    held: p.held === true && p.employerId === MY_EMPLOYER ? true : undefined, hidden: (p.held === true || isIso(p.cancelledAt)) && p.employerId === MY_EMPLOYER ? true : undefined,
+    cancelledAt: isIso(p.cancelledAt) && p.employerId === MY_EMPLOYER ? p.cancelledAt : undefined } : p)) : []).filter(isPost)
     .filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i)
   const postIds = new Set(posts.map((p) => p.id)), people = new Set([ME, ...seekers.map((s) => s.id)])
   const seen = new Set<string>()

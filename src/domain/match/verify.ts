@@ -10,6 +10,15 @@ export function isThaiJuristicNo(v: string): boolean {
   for (let i = 0; i < 12; i++) sum += Number(v[i]) * (13 - i)
   return (11 - (sum % 11)) % 10 === Number(v[12])
 }
+/**
+ * Thai national ID card number (เลขบัตรประชาชน, owner, 29 Nov 2026): 13 digits with the same check digit as the juristic number
+ * above. It is checked on the person's own device only; the full number is never sent or stored, just its last 4 digits.
+ */
+export const isThaiId = (v: string) => isThaiJuristicNo(v)
+/** the digits only: spaces and dashes typed as on the card ("1-2345-67890-12-3") are ignored */
+export const cleanThaiId = (v: string) => v.replace(/[\s-]/g, '')
+/** what is kept of a Thai ID number: the last 4 digits */
+export const thaiIdLast4 = (v: string) => cleanThaiId(v).slice(-4)
 /** Chinese unified social credit code (统一社会信用代码): 18 characters from 31 symbols (no I, O, Z, S, V); the last is a check character */
 const USCC = '0123456789ABCDEFGHJKLMNPQRTUWXY'
 const USCC_W = [1, 3, 9, 27, 19, 26, 16, 17, 20, 29, 25, 13, 8, 24, 10, 30, 28]
@@ -26,7 +35,8 @@ export const isRegNo = (country: Country, v: string) => (country === 'TH' ? isTh
 /**
  * An employer who is a private person (owner, Oct 2026, option ก): a mobile number that can receive a code by SMS — Thai
  * 06/08/09 + 8 digits, Chinese 1[3-9] + 9 digits; "+66 …" / "+86 …", spaces, dashes and brackets are accepted. Only the last
- * 4 digits are ever sent or stored (the administrator sees "••••1234"); identity-card numbers are never asked for.
+ * 4 digits are ever sent or stored (the administrator sees "••••1234"). A Thai ID card (owner, 29 Nov 2026) is checked the
+ * same way: all 13 digits on the device, only the last 4 kept (isThaiId below).
  */
 export function cleanPhone(country: Country, v: string): string {
   const s = v.replace(/[\s\-().]/g, '')

@@ -277,6 +277,17 @@ whatever the evidence. Reply in ${LANG_NAME[lang]} with JSON only:
 The team decides; say nothing that sounds like a final decision.`
 }
 export const triageUser = (x: TriageInput) => JSON.stringify(x)
+/** a chat message a worker or an employer reported to the team (owner, 29 Nov 2026): the same answer shape as a complaint */
+export const MAX_CHAT_REPORT = 500
+export function chatReportSystem(lang: AiLang): string {
+  return `You help the C.A.L.L. case team (a job platform between Thailand and China) read ONE chat message that one side of a job match
+reported. Contact details in it were already replaced by [•••]. Say how strongly the message points to an illegal or abusive practice:
+keeping someone's passport or ID, recruitment fees, deposits or debt bondage, not letting the person leave, scam or online-gambling
+work, threats or force. A question ("will you keep my passport?") is not the act itself. Reply in ${LANG_NAME[lang]} with JSON only:
+{"level": "strong"|"mixed"|"weak", "reasons": [up to 4 short reasons], "ask": [up to 3 short things the team could check]}.
+The team decides; say nothing that sounds like a final decision.`
+}
+export const chatReportUser = (text: string) => JSON.stringify({ message: text.slice(0, MAX_CHAT_REPORT) })
 export function cleanTriage(raw: unknown): AiTriage | null {
   const r = (raw ?? {}) as Record<string, unknown>
   if (!['strong', 'mixed', 'weak'].includes(r.level as string)) return null

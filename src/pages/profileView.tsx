@@ -21,6 +21,7 @@ import { Modal } from '../components/modal'
 import { WorkplaceMap } from '../components/workplaceMap'
 import { Warn } from '../components/ui'
 import { EmployerRating, WorkerRating } from './aftercare'
+import { StandingCard } from './standingView'
 import { SeekerBadge } from './seeker-verify'
 import { Page, VerifyTick, useApplicantName, useNames, useShowName } from './match'
 
@@ -127,7 +128,7 @@ export function CompanyProfile({ owner, employerId, name, b, posts }: { owner: s
         <div className="space-y-4 min-w-0">
           <Gallery owner={owner} title={t('pv.photos.place')} empty={t('pv.photos.none')} />
           <section className="card space-y-2" id="pv-reviews" aria-labelledby="pv-rev-h"><h3 id="pv-rev-h" className="h2 flex items-center gap-2"><Icon name="star" size={18} className="er-gold" />{t('pv.reviews')}</h3>
-            <EmployerRating employerId={employerId} /><p className="text-xs text-muted">{t('pv.reviews.anon')}</p></section>
+            <EmployerRating employerId={employerId} /><p className="text-xs text-muted">{t('pv.reviews.anon')} {t('sd.blind')}</p></section>
         </div>
       </div>
       {posts.length > 0 && (
@@ -190,13 +191,13 @@ export function MyProfile() {
   const [w] = useMyWork()
   if (st.role === 'employer') {
     const posts = st.posts.filter((p) => p.employerId === MY_EMPLOYER && !p.hidden)
-    return <CompanyProfile owner="me" employerId={MY_EMPLOYER} name={st.myCompany || t('m.role.employer')} b={b} posts={posts} />
+    return <><CompanyProfile owner="me" employerId={MY_EMPLOYER} name={st.myCompany || t('m.role.employer')} b={b} posts={posts} /><StandingCard /></>
   }
   if (st.role === 'seeker') {
     const pins = activePins(st.me, limitNow)
     const skills = [...new Set(pins.flatMap((p) => p.skills))]
-    return <PersonProfile owner="me" seekerId={ME} name={show(user?.name || '') || t('m.role.seeker')} w={w} skills={skills}
-      sub={st.me.origin ? t('m.seek.from', { p: N.place(st.me.origin.country, st.me.origin.province) }) : undefined} />
+    return <><PersonProfile owner="me" seekerId={ME} name={show(user?.name || '') || t('m.role.seeker')} w={w} skills={skills}
+      sub={st.me.origin ? t('m.seek.from', { p: N.place(st.me.origin.country, st.me.origin.province) }) : undefined} /><StandingCard /></>
   }
   return null
 }

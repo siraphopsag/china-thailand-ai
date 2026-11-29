@@ -15,6 +15,7 @@ import { ScamNote } from './safety'
 import { ArrivalBox, DocAttach } from './case-extras'
 import { AftercarePanel, arrivalDay } from './aftercare'
 import { useSeekerVerified } from './seeker-verify'
+import { ThaiIdCard } from './thai-id'
 import { caseGuide, type Guide, type GuideLink } from '../domain/match/guide'
 
 /**
@@ -424,6 +425,8 @@ export function VerifyCard() {
           )}
         </div>
       ) : <button type="button" className="btn-ghost text-sm" onClick={() => { setEditing(true); if (person && ev?.status === 'verified') choose('company') }}><Icon name="edit" size={15} />{t(person ? 'm.vf.toCompanyBtn' : 'm.vf.change')}</button>}
+      {/* optional Thai ID card for an employer who is a private person (owner, 29 Nov 2026); the approval above is unchanged */}
+      <ThaiIdCard when={person || (form && kind === 'person')} />
     </section>
   )
 }

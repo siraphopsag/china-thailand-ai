@@ -256,15 +256,23 @@ export function useRemoteAftercare<T extends object>(seekerId: string | null, ke
   return [a, save, problem]
 }
 /** the anonymous reviews of one employer */
+const reviewCache = new Map<string, { at: number; p: Promise<EmployerReview[]> }>()
+function employerReviews(employerUid: string): Promise<EmployerReview[]> {
+  const hit = reviewCache.get(employerUid)
+  if (hit && Date.now() - hit.at < 60_000) return hit.p
+  const p = getClient().then(async (sb) => {
+    const { data } = await sb.rpc('employer_reviews_of', { p_employer: employerUid })
+    return Array.isArray(data) ? (data as { stars: number; good: string[]; bad: string[]; at: string }[]).map((r) => ({ employerId: employerUid, at: new Date(r.at).toISOString(), stars: r.stars, good: r.good ?? [], bad: r.bad ?? [] })) : []
+  }).catch(() => { reviewCache.delete(employerUid); return [] as EmployerReview[] })
+  reviewCache.set(employerUid, { at: Date.now(), p })
+  return p
+}
 export function useRemoteReviews(employerUid: string | null): EmployerReview[] {
   const [rs, setRs] = useState<EmployerReview[]>([])
   useEffect(() => {
     if (!employerUid) { setRs([]); return }
     let alive = true
-    void getClient().then(async (sb) => {
-      const { data } = await sb.rpc('employer_reviews_of', { p_employer: employerUid })
-      if (alive && Array.isArray(data)) setRs((data as { stars: number; good: string[]; bad: string[]; at: string }[]).map((r) => ({ employerId: employerUid, at: new Date(r.at).toISOString(), stars: r.stars, good: r.good ?? [], bad: r.bad ?? [] })))
-    }).catch(() => undefined)
+    void employerReviews(employerUid).then((r) => { if (alive) setRs(r) })
     return () => { alive = false }
   }, [employerUid])
   return rs

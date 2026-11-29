@@ -228,7 +228,8 @@ describe('J. contact details in the chat: two warnings, then the match ends (own
     expect(r.value.acceptances.map((x) => [x.id, x.status, x.endedFor ?? ''])).toEqual([['a1', 'rejected', 'contact'], ['a2', 'accepted', '']])
     st = r.value
     for (const id of ['a2', 'a3']) { if (id === 'a3') st = { ...st, acceptances: [...st.acceptances, mk('a3', 'accepted')] }; const x = endForContact(st, id, 'employer', '2026-11-27T02:00:00Z'); if (x.ok) st = x.value }
-    expect(st.posts.find((x) => x.id === p.id)?.held).toBe(true)
+    // cancelled, not only held, since 29 Nov 2026 (owner: the blueprint's "cancel the post if it keeps happening"; SQL 0028)
+    expect(st.posts.find((x) => x.id === p.id)?.cancelledAt).toBeTruthy(); expect(st.posts.find((x) => x.id === p.id)?.hidden).toBe(true)
     const sql = src('../supabase/migrations/0017_chat_strikes.sql')
     expect(sql).toContain("not public.chat_locked(acceptance_id)"); expect(sql).toContain("if n <> 3 then return null; end if;")
     expect(sql).not.toMatch(/delete from public.chat_messages/)

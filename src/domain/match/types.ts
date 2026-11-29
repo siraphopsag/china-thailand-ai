@@ -117,6 +117,8 @@ export interface Post extends Place {
   hidden?: boolean
   /** owner, Oct 2026 (0012): held for review because the AI pre-check rated it high risk — hidden until an administrator releases it */
   held?: boolean
+  /** owner, 29 Nov 2026 (0028): cancelled because chat violations ended 3 matches on it — hidden; the team can bring it back */
+  cancelledAt?: string
   /** a sample post made for the prototype, not a real employer (shown with a "Sample" badge) */
   sample?: boolean
   /** made by a demo account (SQL 0011) — shown with a "demo account" label */

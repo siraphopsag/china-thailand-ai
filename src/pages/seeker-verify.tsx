@@ -17,6 +17,7 @@ import { Icon } from '../components/icons'
 import { Warn } from '../components/ui'
 import { SAMPLE_MRZ, SAMPLE_RECORD } from './contract-steps'
 import { useNames } from './match'
+import { ThaiIdCard } from './thai-id'
 
 export interface SeekerVerify { country: Country; phone4: string; phoneAt: string; passport?: { last4: string; nationality: string; expiry: string; at: string } }
 const KEY = 'call.seekerVerify.v1', EVT = 'call-seeker-verify'
@@ -165,6 +166,8 @@ export function SeekerVerifyCard() {
           <p className="text-xs text-muted">{t('sv.privacy')}</p>
         </form>
       )}
+      {/* optional Thai ID card for Thai job seekers (owner, 29 Nov 2026); it does not change the level above */}
+      <ThaiIdCard when={home === 'TH'} />
       {err && <p className="text-sm text-danger-fg" role="alert">{err}</p>}
       {problem && <p className="text-sm text-danger-fg" role="alert">{t(problem === 'dbOld' ? 'sh.dbOld' : 'sh.network')}</p>}
     </section>

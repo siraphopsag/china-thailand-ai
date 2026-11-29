@@ -23,7 +23,7 @@ describe('profile photos', () => {
     expect(sql).toContain("with check (bucket_id = 'profile-media' and (storage.foldername(name))[1] = auth.uid()::text)")
     expect(sql).toContain("pr.user_type = 'employer'")
     expect(sql).toContain('where a.seeker_id::text = p_owner and p.employer_id = auth.uid()')
-    expect(src('../vercel.json')).toContain("img-src 'self' data: https://*.googleusercontent.com https://*.supabase.co https://tile.openstreetmap.org;")
+    expect(src('../vercel.json')).toContain("img-src 'self' data: blob: https://*.googleusercontent.com https://*.supabase.co https://tiles.openfreemap.org https://tile.openstreetmap.org;")
   })
   it('photos are re-drawn before upload (which drops where they were taken) and the pages link names to profiles', () => {
     expect(src('./mediaStore.ts')).toContain('g.drawImage(img, b.sx, b.sy, b.sw, b.sh, 0, 0, b.dw, b.dh)')

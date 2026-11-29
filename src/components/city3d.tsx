@@ -1,0 +1,214 @@
+// The 3D city around the place of an incident (owner's blueprint, end system, 29 Nov 2026: "a 3D model of the city in that
+// area, focused on the agencies, linked to Google Maps"). MapLibre GL JS with the free OpenFreeMap tiles (OpenStreetMap
+// buildings with their heights), tilted so the buildings stand up; the agencies near the point come from the free Overpass API
+// and their buildings are drawn in strong colours. No key, no paid service. MapLibre (about 1 MB) is loaded only when this view
+// opens, renders only while it is open and is removed when it closes. The agencies are also a plain list (for screen readers,
+// keyboards and devices without WebGL), each with "open in Google Maps" (and Amap in China).
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import type { Map as MlMap, Marker, Popup } from 'maplibre-gl'
+import { useI18n } from '../i18n'
+import { mapLinks, type Point } from '../domain/mapLinks'
+import { AGENCY_COLOR, AGENCY_KINDS, agencyGeoJSON, fetchAgencies, type Agency, type AgencyKind } from '../domain/city3d'
+import type { Country } from '../domain/match/types'
+import { Icon } from './icons'
+
+const STYLE = 'https://tiles.openfreemap.org/styles/liberty'
+const HERE_COLOR = '#ea580c'
+const LABELS = 15 // name tags on the map (the nearest ones); the list has them all
+type ML = typeof import('maplibre-gl')
+
+const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const phone = () => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 639px)').matches
+
+/** "open in Google Maps" for every agency, plus Amap in China (Google Maps does not work there) */
+function agencyLinks(country: Country, a: Agency) {
+  const google = mapLinks('TH', a.at, a.name)[0]
+  return country === 'CN' ? [{ app: 'Google Maps', href: google.open }, { app: '高德地图 Amap', href: mapLinks('CN', a.at, a.name)[0].open }] : [{ app: 'Google Maps', href: google.open }]
+}
+
+export default function City3D({ at, country, onClose }: { at: Point; country: Country; onClose: () => void }) {
+  const { t, lang } = useI18n()
+  const tt = (k: string, v?: Record<string, string | number>) => t(k as never, v)
+  const box = useRef<HTMLDivElement>(null)
+  const head = useRef<HTMLHeadingElement>(null)
+  const map = useRef<MlMap | null>(null)
+  const ml = useRef<ML | null>(null)
+  const markers = useRef<Marker[]>([])
+  const popup = useRef<Popup | null>(null)
+  const [mapState, setMapState] = useState<'loading' | 'ready' | 'nogl'>('loading')
+  const [agencies, setAgencies] = useState<Agency[] | null>(null)
+  const [agState, setAgState] = useState<'busy' | 'done' | 'fail'>('busy')
+  const [tries, setTries] = useState(0)
+  const [sel, setSel] = useState<string | null>(null)
+  const kindName = (k: AgencyKind) => tt(`c3.k.${k}`)
+  const dist = (m: number) => (m < 1000 ? tt('c3.dist.m', { n: m }) : tt('c3.dist.km', { n: (m / 1000).toFixed(1) }))
+  // the strings the map's DOM needs, read when it is drawn (the map lives outside React)
+  const txt = useRef({ kindName, dist, open: (app: string) => t('mp.open', { app }), here: tt('c3.here') })
+  txt.current = { kindName, dist, open: (app: string) => t('mp.open', { app }), here: tt('c3.here') }
+
+  // focus the heading when the view opens; on phones it covers the screen, so the page behind it does not scroll
+  useEffect(() => {
+    head.current?.focus()
+    if (!phone()) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [])
+
+  // the agencies near the point (Overpass, 8 s at most); the map works without them
+  useEffect(() => {
+    const ctl = new AbortController()
+    setAgState('busy')
+    fetchAgencies(at, { lang, unnamed: (k) => tt(`c3.k.${k}`), signal: ctl.signal, ms: 8000 })
+      .then((list) => { setAgencies(list); setAgState('done') })
+      .catch(() => { if (!ctl.signal.aborted) setAgState('fail') })
+    return () => ctl.abort()
+  }, [at.lat, at.lng, lang, tries])
+
+  // the map itself, once while open; removed (with its WebGL context and workers' tiles) when the view closes
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      try {
+        const [lib, , worker] = await Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?url')])
+        if (!alive || !box.current) return
+        const L = ((lib as { default?: ML }).default ?? lib) as ML
+        ml.current = L
+        L.setWorkerUrl(worker.default)
+        const still = reduced()
+        const m = new L.Map({
+          container: box.current, style: STYLE, center: [at.lng, at.lat], zoom: 16, pitch: 60, bearing: -20, maxPitch: 70, minZoom: 12, maxZoom: 19,
+          pixelRatio: Math.min(window.devicePixelRatio || 1, 2), maxTileCacheSize: 60, fadeDuration: still ? 0 : 300, reduceMotion: still || undefined,
+          attributionControl: { compact: true }, cooperativeGestures: false, locale: { 'Map.Title': tt('c3.map') },
+        })
+        map.current = m
+        m.addControl(new L.NavigationControl({ visualizePitch: true }), 'top-right')
+        new L.Marker({ color: HERE_COLOR }).setLngLat([at.lng, at.lat]).addTo(m).getElement().setAttribute('aria-label', txt.current.here)
+        m.on('load', () => {
+          if (!alive) return
+          addLayers(m)
+          setMapState('ready')
+        })
+      } catch {
+        if (alive) setMapState('nogl') // no WebGL, or the library could not load
+      }
+    })()
+    return () => {
+      alive = false
+      popup.current?.remove(); popup.current = null
+      markers.current.forEach((x) => x.remove()); markers.current = []
+      map.current?.remove(); map.current = null
+    }
+  }, [])
+
+  // OpenFreeMap "liberty" already stands the buildings up (building-3d); add our own extrusion only if a style ever lacks it
+  function addLayers(m: MlMap) {
+    const style = m.getStyle()
+    const has3d = style.layers.some((l) => l.type === 'fill-extrusion' && (l as { 'source-layer'?: string })['source-layer'] === 'building')
+    const vec = Object.entries(style.sources).find(([, s]) => s.type === 'vector')?.[0]
+    if (!has3d && vec) m.addLayer({ id: 'c3-buildings', type: 'fill-extrusion', source: vec, 'source-layer': 'building', minzoom: 14,
+      paint: { 'fill-extrusion-color': '#d6d3cf', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 8], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 0.8 } })
+    const empty = { type: 'FeatureCollection' as const, features: [] }
+    m.addSource('c3-polys', { type: 'geojson', data: empty })
+    m.addSource('c3-points', { type: 'geojson', data: empty })
+    m.addLayer({ id: 'c3-ext', type: 'fill-extrusion', source: 'c3-polys', paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.95 } })
+    m.addLayer({ id: 'c3-sel', type: 'line', source: 'c3-polys', filter: ['==', ['get', 'id'], ''], paint: { 'line-color': '#111827', 'line-width': 3 } })
+    m.addLayer({ id: 'c3-dot', type: 'circle', source: 'c3-points', filter: ['!', ['get', 'area']], paint: { 'circle-radius': 8, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2, 'circle-pitch-alignment': 'map' } })
+    for (const id of ['c3-ext', 'c3-dot']) {
+      m.on('click', id, (e) => { const f = e.features?.[0]; const v = f?.properties?.id; if (typeof v === 'string') setSel(v) })
+      m.on('mouseenter', id, () => { m.getCanvas().style.cursor = 'pointer' })
+      m.on('mouseleave', id, () => { m.getCanvas().style.cursor = '' })
+    }
+  }
+
+  // the agencies on the map: coloured buildings, dots for those that are only points, name tags for the nearest
+  useEffect(() => {
+    const m = map.current, L = ml.current
+    if (mapState !== 'ready' || !m || !L || !agencies) return
+    const g = agencyGeoJSON(agencies)
+    ;(m.getSource('c3-polys') as import('maplibre-gl').GeoJSONSource | undefined)?.setData(g.polys)
+    ;(m.getSource('c3-points') as import('maplibre-gl').GeoJSONSource | undefined)?.setData(g.points)
+    markers.current.forEach((x) => x.remove())
+    markers.current = agencies.slice(0, LABELS).map((a) => {
+      const el = document.createElement('div')
+      el.className = 'pointer-events-auto cursor-pointer select-none rounded-full border border-white/80 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-gray-900 shadow max-w-[9rem] truncate'
+      el.style.borderLeft = `4px solid ${AGENCY_COLOR[a.kind]}`
+      el.textContent = a.name
+      el.setAttribute('aria-hidden', 'true') // the list below is the accessible way to reach each agency
+      el.addEventListener('click', (e) => { e.stopPropagation(); setSel(a.id) })
+      return new L.Marker({ element: el, anchor: 'bottom', offset: [0, -6] }).setLngLat([a.at.lng, a.at.lat]).addTo(m)
+    })
+  }, [agencies, mapState])
+
+  // the chosen agency: outline its building, move to it (no flight when motion is reduced) and show its links
+  useEffect(() => {
+    const m = map.current, L = ml.current
+    if (mapState !== 'ready' || !m || !L) return
+    m.setFilter('c3-sel', ['==', ['get', 'id'], sel ?? ''])
+    popup.current?.remove(); popup.current = null
+    const a = sel ? agencies?.find((x) => x.id === sel) : null
+    if (!a) return
+    const still = reduced()
+    if (still) m.jumpTo({ center: [a.at.lng, a.at.lat] })
+    else m.easeTo({ center: [a.at.lng, a.at.lat], duration: 500 })
+    const div = document.createElement('div')
+    div.className = 'space-y-1 text-sm text-gray-900'
+    const name = document.createElement('p'); name.className = 'font-semibold pr-4'; name.textContent = a.name
+    const meta = document.createElement('p'); meta.className = 'text-xs text-gray-600'; meta.textContent = `${txt.current.kindName(a.kind)} · ${txt.current.dist(a.dist)}`
+    div.append(name, meta)
+    for (const l of agencyLinks(country, a)) {
+      const link = document.createElement('a')
+      link.href = l.href; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.className = 'block underline text-blue-700'
+      link.textContent = txt.current.open(l.app)
+      div.append(link)
+    }
+    popup.current = new L.Popup({ offset: 14, maxWidth: '240px', focusAfterOpen: false }).setLngLat([a.at.lng, a.at.lat]).setDOMContent(div).addTo(m)
+    popup.current.on('close', () => setSel((s) => (s === a.id ? null : s)))
+  }, [sel, agencies, mapState, country])
+
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
+
+  return (
+    <section aria-labelledby="c3-h" onKeyDown={onKey}
+      className="fixed inset-0 z-[60] flex flex-col gap-2 overflow-y-auto overscroll-contain bg-surface p-3 sm:static sm:z-auto sm:overflow-visible sm:rounded-xl sm:border sm:border-line sm:p-3">
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <h3 id="c3-h" ref={head} tabIndex={-1} className="font-semibold text-sm flex items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"><Icon name="business" size={16} className="text-primary" />{tt('c3.h')}</h3>
+          <p className="text-xs text-muted">{tt('c3.sub')}</p>
+        </div>
+        <button type="button" className="btn-ghost text-sm shrink-0" onClick={onClose}><Icon name="close" size={15} />{tt('c3.close')}</button>
+      </div>
+
+      <div className="relative h-[55vh] min-h-[280px] shrink-0 sm:h-[420px]">
+        {/* maplibre's own CSS makes this box position: relative, so it takes the full size by height and width, not by inset */}
+        <div ref={box} className="h-full w-full overflow-hidden rounded-xl border border-line bg-surface3" />
+        {mapState === 'loading' && <p role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted">{tt('c3.loading')}</p>}
+        {mapState === 'nogl' && <p role="status" className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-warn-fg">{tt('c3.nogl')}</p>}
+      </div>
+      {mapState === 'ready' && <p className="text-xs text-muted">{tt('c3.how')}</p>}
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" aria-label={tt('c3.legend')} role="group">
+        <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-full" style={{ background: HERE_COLOR }} aria-hidden="true" />{tt('c3.here')}</span>
+        {AGENCY_KINDS.map((k) => <span key={k} className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm" style={{ background: AGENCY_COLOR[k] }} aria-hidden="true" />{kindName(k)}</span>)}
+      </div>
+
+      <div className="space-y-1.5">
+        <h4 className="text-sm font-medium">{tt('c3.list')}{agencies && agState === 'done' && <span className="text-muted font-normal"> · {tt('c3.found', { n: agencies.length })}</span>}</h4>
+        {agState === 'busy' && <p role="status" className="text-xs text-muted">{tt('c3.busy')}</p>}
+        {agState === 'fail' && <div role="status" className="text-xs text-warn-fg space-y-1"><p>{tt('c3.fail')}</p><button type="button" className="btn-ghost text-xs" onClick={() => setTries((n) => n + 1)}><Icon name="renew" size={13} />{tt('c3.retry')}</button></div>}
+        {agState === 'done' && agencies?.length === 0 && <p className="text-xs text-muted">{tt('c3.none')}</p>}
+        {agState === 'done' && !!agencies?.length && (
+          <ul className="space-y-1.5 sm:max-h-72 sm:overflow-y-auto">{agencies.map((a) => (
+            <li key={a.id} className={`rounded-lg border p-2.5 text-sm ${sel === a.id ? 'border-primary bg-brand/30' : 'border-line'}`}>
+              <p className="font-medium flex items-start gap-2"><span className="mt-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: AGENCY_COLOR[a.kind] }} aria-hidden="true" /><span className="min-w-0">{a.name}</span></p>
+              <p className="text-xs text-muted">{kindName(a.kind)} · {dist(a.dist)}</p>
+              <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1">
+                {mapState === 'ready' && <button type="button" className="text-primary underline text-xs inline-flex items-center gap-1 min-h-[24px]" aria-pressed={sel === a.id} onClick={() => setSel(a.id)}><Icon name="target" size={13} />{tt('c3.show')}</button>}
+                {agencyLinks(country, a).map((l) => <a key={l.app} className="text-primary underline text-xs inline-flex items-center gap-1 min-h-[24px]" href={l.href} target="_blank" rel="noopener noreferrer"><Icon name="external" size={13} />{t('mp.open', { app: l.app })}</a>)}
+              </div>
+            </li>))}</ul>)}
+        <p className="text-xs text-muted">{tt('c3.source')}</p>
+      </div>
+    </section>
+  )
+}

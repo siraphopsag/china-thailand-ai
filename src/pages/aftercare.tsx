@@ -135,6 +135,7 @@ function ReviewBox({ review, employerId, atNow, onSave }: { review?: EmployerRev
     <div className="rounded-xl border border-line p-3 space-y-3 text-sm">
       <p className="font-semibold flex items-center gap-2"><Icon name="star" size={16} />{t('er.h')}</p>
       <p className="text-xs text-muted">{t('er.d')}</p>
+      <p className="text-xs text-muted">{t('sd.blind')}</p>
       <div className="flex gap-1" role="radiogroup" aria-label={t('er.stars')}>{[1, 2, 3, 4, 5].map((n) => (
         <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={t('er.starN', { n })} onClick={() => setStars(n)} className={`er-star ${n <= stars ? 'on' : ''}`}><Icon name="star" size={26} /></button>))}</div>
       {(['good', 'bad'] as const).map((g) => (
@@ -147,10 +148,14 @@ function ReviewBox({ review, employerId, atNow, onSave }: { review?: EmployerRev
   )
 }
 /** the anonymous total shown on the employer's posts */
+export const MIN_REVIEWS = 3
 export function EmployerRating({ employerId, compact = false }: { employerId: string; compact?: boolean }) {
   const { t } = useI18n()
+  const NONE = 'er.none'
   const s = reviewSummary(useReviews(employerId))
-  if (!s) return compact ? null : <p className="text-xs text-muted">{t('er.none')}</p>
+  if (!s) return compact ? null : <p className="text-xs text-muted">{t(NONE)}</p>
+  // under 3 reviews there is no average yet, only "new" and how many (owner, 29 Nov 2026: one review should not decide a name)
+  if (s.n < MIN_REVIEWS) return <span className={`chip bg-surface3 border-line text-xs ${compact ? '' : 'self-start'}`} title={t('sd.newHint')}><Icon name="star" size={12} className="er-gold" />{t('sd.newN', { n: s.n })}</span>
   return (
     <div className={`er-sum ${compact ? 'inline-flex' : 'flex'} flex-wrap items-center gap-1.5 text-sm`} aria-label={t('er.sum', { avg: s.avg, n: s.n })}>
       <span className="inline-flex items-center gap-1 font-bold"><Icon name="star" size={16} className="er-gold" />{s.avg.toFixed(1)}</span>
@@ -176,6 +181,7 @@ function WorkerReviewBox({ caseKey, seekerId, atNow }: { caseKey: string; seeker
     <div className="rounded-xl border border-line p-3 space-y-3 text-sm">
       <p className="font-semibold flex items-center gap-2"><Icon name="star" size={16} />{t('wr.h')}</p>
       <p className="text-xs text-muted">{t('wr.d')}</p>
+      <p className="text-xs text-muted">{t('sd.blind')}</p>
       {problem && <Warn>{t(problem === 'dbOld' ? 'sh.dbOld' : (problem as string) === 'notYet' ? 'wr.notYet' : 'sh.network')}</Warn>}
       <div className="flex gap-1" role="radiogroup" aria-label={t('er.stars')}>{[1, 2, 3, 4, 5].map((n) => (
         <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={t('er.starN', { n })} onClick={() => setStars(n)} className={`er-star ${n <= stars ? 'on' : ''}`}><Icon name="star" size={26} /></button>))}</div>
@@ -191,8 +197,11 @@ function WorkerReviewBox({ caseKey, seekerId, atNow }: { caseKey: string; seeker
 /** a worker's reviews from employers: an anonymous total (stars, the points most often given) */
 export function WorkerRating({ seekerId, compact = false }: { seekerId: string; compact?: boolean }) {
   const { t } = useI18n()
+  const NONE = 'wr.none'
   const s = reviewSummary(useWorkerReviews(seekerId))
-  if (!s) return compact ? null : <p className="text-xs text-muted">{t('wr.none')}</p>
+  if (!s) return compact ? null : <p className="text-xs text-muted">{t(NONE)}</p>
+  // under 3 reviews there is no average yet, only "new" and how many (owner, 29 Nov 2026: one review should not decide a name)
+  if (s.n < MIN_REVIEWS) return <span className={`chip bg-surface3 border-line text-xs ${compact ? '' : 'self-start'}`} title={t('sd.newHint')}><Icon name="star" size={12} className="er-gold" />{t('sd.newN', { n: s.n })}</span>
   return (
     <div className={`er-sum ${compact ? 'inline-flex' : 'flex'} flex-wrap items-center gap-1.5 text-sm`} aria-label={t('er.sum', { avg: s.avg, n: s.n })}>
       <span className="inline-flex items-center gap-1 font-bold"><Icon name="star" size={16} className="er-gold" />{s.avg.toFixed(1)}</span>

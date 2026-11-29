@@ -20,6 +20,8 @@ import type { AiTranslation } from '../ai/spec'
 import { Icon } from '../components/icons'
 import { Warn } from '../components/ui'
 import { Empty, Page, useApplicantName, useNames } from './match'
+import { chatRisk } from '../domain/match/standing'
+import { useChatReports } from '../standingStore'
 
 /** the demo match of the sample case (case-demo.tsx) */
 export const DEMO_ACC = 'acc-demo'
@@ -58,6 +60,8 @@ export function ChatPage() {
   // the chat's third violation ends the match (owner's blueprint, 27 Nov 2026); the database does it by itself (SQL 0017)
   const closed = closedBy(chat)
   useEffect(() => { if (closed && !remote && !demo && accId && a && !a.endedFor) endForContact(accId, closed) }, [closed, remote, demo, accId, a, endForContact])
+  // a message from the other side can be reported to the team (owner, 29 Nov 2026); the team cannot read chats otherwise
+  const reports = useChatReports(accId ?? '', remote)
   if (!demo && (!a || !p || !sides.length)) return <Page title={t('ch.title')}><Empty icon="bell" text={t('ch.none')} to="notifications" action={t('m.notif.title')} /></Page>
   if (!demo && !OPEN.includes(a!.status) && a!.endedFor !== 'contact') return <Page title={t('ch.title')}><Empty icon="bell" text={t('ch.notYet')} to={`post?id=${p!.id}`} action={t('m.bd.openFull')} /></Page>
   const position = demo ? t('c2.sample.position') : p!.position, company = demo ? t('c2.sample.company') : p!.company
@@ -81,7 +85,7 @@ export function ChatPage() {
           {switcher}
           <span className="text-xs text-muted">{t('ch.asNote')}</span></div>)}
       <div className="grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-4 items-start">
-        <Conversation key={side} full={full} onInterview={() => setFull(false)} onShare={() => { setFull(false); setTimeout(() => document.getElementById('ch-share')?.scrollIntoView({ block: 'start' }), 60) }} sub={`${position} · ${company}`} switcher={switcher} msgs={msgs} side={side} other={other} loading={remote && !loaded} introId={intro?.id} closed={closed} strikes={strikesOf(chat, side)}
+        <Conversation key={side} full={full} onInterview={() => setFull(false)} onShare={() => { setFull(false); setTimeout(() => document.getElementById('ch-share')?.scrollIntoView({ block: 'start' }), 60) }} sub={`${position} · ${company}`} switcher={switcher} msgs={msgs} side={side} other={other} loading={remote && !loaded} introId={intro?.id} closed={closed} strikes={strikesOf(chat, side)} reported={reports.done} onReport={reports.report}
           onSend={(input) => { const r = newMessage(chat, side, input, newId(), at); if (r.ok) save({ ...chat, ...r.value }); return r.ok ? r.masked : null }} />
         <div className="space-y-4 min-w-0">
           <InterviewBox chat={chat} side={side} at={at} nowLocal={localStamp(now)} onSave={(c) => save({ ...chat, ...c })} />
@@ -97,7 +101,7 @@ export function ChatPage() {
  * covers the screen like a messaging app — a bar with back, the other side and "interview"; the messages scroll on their own
  * (the page behind does not move); the phrases on one swipeable line; the box to type at the bottom. Larger screens: a card.
  */
-function Conversation({ full, onInterview, onShare, sub, switcher, msgs, side, other, onSend, loading, introId, closed, strikes }: { full: boolean; onInterview: () => void; onShare: () => void; sub: string; switcher: ReactNode; msgs: ChatMsg[]; side: Side; other: string; onSend: (i: { text?: string; phrase?: string }) => boolean | null; loading?: boolean; introId?: string; closed: Side | null; strikes: number }) {
+function Conversation({ full, onInterview, onShare, sub, switcher, msgs, side, other, onSend, loading, introId, closed, strikes, reported, onReport }: { full: boolean; onInterview: () => void; onShare: () => void; sub: string; switcher: ReactNode; msgs: ChatMsg[]; side: Side; other: string; onSend: (i: { text?: string; phrase?: string }) => boolean | null; loading?: boolean; introId?: string; closed: Side | null; strikes: number; reported: Set<string>; onReport: (id: string, body: string, kinds: string[]) => Promise<boolean> }) {
   const { t } = useI18n()
   const N = useNames()
   const [text, setText] = useState('')
@@ -127,7 +131,7 @@ function Conversation({ full, onInterview, onShare, sub, switcher, msgs, side, o
         <li className="md:hidden text-xs text-muted text-center px-2 pb-1 flex items-start justify-center gap-1.5"><Icon name="info" size={13} className="mt-0.5 shrink-0" />{t('ch.safe')}</li>
         <li className="md:hidden flex justify-center"><button type="button" className="chip bg-surface border-line min-h-[32px] px-3" onClick={onShare}><Icon name="phone" size={13} />{t('cx.open')}</button></li>
         {msgs.length === 0 && <li className="text-sm text-muted text-center py-8">{t(loading ? 'c.loading' : 'ch.empty')}</li>}
-        {msgs.map((m) => <Bubble key={m.id} m={m} mine={m.from === side} when={m.id === introId ? `${t('sh.intro')} · ${N.dayTime(Date.parse(m.at))}` : N.dayTime(Date.parse(m.at))} />)}
+        {msgs.map((m) => <Bubble key={m.id} m={m} mine={m.from === side} reported={reported.has(m.id)} onReport={m.id === introId ? undefined : onReport} when={m.id === introId ? `${t('sh.intro')} · ${N.dayTime(Date.parse(m.at))}` : N.dayTime(Date.parse(m.at))} />)}
       </ol>
       {closed ? <p className="border-t border-line p-3 text-sm text-danger-fg flex items-start gap-2" role="status"><Icon name="alert" size={16} className="mt-0.5 shrink-0" />{t(closed === side ? 'ch.closed.me' : 'ch.closed.other', { max: MAX_STRIKES })}</p> : (
       <div className="shrink-0 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2 ch-bar">
@@ -143,8 +147,12 @@ function Conversation({ full, onInterview, onShare, sub, switcher, msgs, side, o
     </section>
   )
 }
-function Bubble({ m, mine, when }: { m: ChatMsg; mine: boolean; when: string }) {
+function Bubble({ m, mine, when, reported, onReport }: { m: ChatMsg; mine: boolean; when: string; reported: boolean; onReport?: (id: string, body: string, kinds: string[]) => Promise<boolean> }) {
   const { t, lang } = useI18n()
+  // what may be illegal in the other side's message (owner, 29 Nov 2026): a caution, not a verdict — the team decides on a report
+  const risk = !mine && !m.phrase ? chatRisk(m.text) : []
+  const canReport = !mine && !m.phrase && !!onReport
+  const report = () => void onReport?.(m.id, m.text, risk)
   const { status, online } = useAuth()
   const [tx, setTx] = useState<AiTranslation | 'busy' | 'fail' | null>(null)
   const canAi = status === 'signedIn' && online !== false && !m.phrase
@@ -157,7 +165,16 @@ function Bubble({ m, mine, when }: { m: ChatMsg; mine: boolean; when: string }) 
           <p lang="zh-CN" className="opacity-90">{tr(`ch.p.${m.phrase}.full` as never, undefined, 'zh')}</p>
         </>) : <p className="whitespace-pre-wrap break-words">{m.text}</p>}
         {tx && tx !== 'busy' && tx !== 'fail' && <p className="mt-1 pt-1 border-t border-current/20 text-[0.8125rem] opacity-90">{tx[lang]}</p>}
+        {risk.length > 0 && (
+          <div className="mt-1.5 rounded-lg bg-danger-bg text-danger-fg border border-danger-line p-2 text-xs space-y-1" role="note">
+            <p className="font-semibold flex items-center gap-1"><Icon name="alert" size={13} />{t('sd.risk')}</p>
+            <p>{risk.map((k) => t(`sd.risk.${k}` as never)).join(' · ')}</p>
+            <p>{t('sd.risk.do')}</p>
+            {canReport && (reported ? <p className="font-semibold">{t('sd.reported')}</p>
+              : <button type="button" className="btn-danger !min-h-[32px] !px-3 text-xs" onClick={report} title={t('sd.report.d')}><Icon name="alert" size={13} />{t('sd.report')}</button>)}
+          </div>)}
         <p className="text-[0.625rem] opacity-70 mt-0.5 flex items-center gap-1.5">{when}{m.masked && <span>· {t('ch.hidden')}</span>}
+          {canReport && risk.length === 0 && (reported ? <span>· {t('sd.reported')}</span> : <button type="button" className="underline" onClick={report} title={t('sd.report.d')}>{t('sd.report')}</button>)}
           {canAi && !tx && <button type="button" className="underline" onClick={() => void translate()}>{t('ch.translate')}</button>}
           {tx === 'busy' && <span>{t('ch.translating')}</span>}{tx === 'fail' && <span>{t('ch.translateFail')}</span>}</p>
       </div>

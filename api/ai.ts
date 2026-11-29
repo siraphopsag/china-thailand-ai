@@ -9,7 +9,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
 import {
-  AI_LANGS, DEFAULT_MODEL, FLAG_CATEGORIES, GEMINI_MODELS, pickGeminiModels, MAX_QUESTION, SEVERITIES, askSystem, askUser, checkSystem, checkUser, cleanAnswer, cleanCheck, cleanHistory, contractForAi, contractSystem, contractUser, postForAi, MAX_TRANSLATE, translateSystem, translateUser, cleanTranslation, triageForAi, triageSystem, triageUser, cleanTriage,
+  AI_LANGS, DEFAULT_MODEL, FLAG_CATEGORIES, GEMINI_MODELS, pickGeminiModels, MAX_QUESTION, SEVERITIES, askSystem, askUser, checkSystem, checkUser, cleanAnswer, cleanCheck, cleanHistory, contractForAi, contractSystem, contractUser, postForAi, MAX_TRANSLATE, translateSystem, translateUser, cleanTranslation, triageForAi, triageSystem, triageUser, cleanTriage, chatReportSystem, chatReportUser, MAX_CHAT_REPORT,
   type AiKind, type AiLang, type AiReason,
 } from '../src/ai/spec.js'
 import type { PostInput } from '../src/domain/match/logic.js'
@@ -154,8 +154,10 @@ export async function POST(request: Request) {
     if (kind === 'contract' && !contract) return fail('bad', 400)
     const message = kind === 'translate' && typeof body.text === 'string' ? body.text.trim() : ''
     if (kind === 'translate' && (!message || message.length > MAX_TRANSLATE)) return fail('bad', 400)
-    const triage = kind === 'triage' ? triageForAi(body.complaint) : null
-    if (kind === 'triage' && !triage) return fail('bad', 400)
+    // a reported chat message goes through the team's reading too (owner, 29 Nov 2026), with its own instructions
+    const reported = kind === 'triage' && typeof body.message === 'string' ? body.message.trim().slice(0, MAX_CHAT_REPORT) : ''
+    const triage = kind === 'triage' && !reported ? triageForAi(body.complaint) : null
+    if (kind === 'triage' && !reported && !triage) return fail('bad', 400)
 
     const claudeKey = env('ANTHROPIC_API_KEY'), geminiKey = env('GEMINI_API_KEY')
     if (!claudeKey && !geminiKey) return fail('off', 503)
@@ -166,8 +168,8 @@ export async function POST(request: Request) {
     if (!t.ok) return fail(t.reason ?? 'limit', 429)
     if (kind === 'triage' && t.left !== null) return fail('signin', 403) // the C.A.L.L. team only (administrators have no daily limit)
 
-    const system = kind === 'check' ? checkSystem(lang) : kind === 'contract' ? contractSystem(lang) : kind === 'translate' ? translateSystem() : kind === 'triage' ? triageSystem(lang) : askSystem(lang)
-    const content = kind === 'check' ? checkUser(post!) : kind === 'contract' ? contractUser(contract!) : kind === 'translate' ? translateUser(message) : kind === 'triage' ? triageUser(triage!) : askUser(question, cleanHistory(body.history))
+    const system = kind === 'check' ? checkSystem(lang) : kind === 'contract' ? contractSystem(lang) : kind === 'translate' ? translateSystem() : kind === 'triage' ? (reported ? chatReportSystem(lang) : triageSystem(lang)) : askSystem(lang)
+    const content = kind === 'check' ? checkUser(post!) : kind === 'contract' ? contractUser(contract!) : kind === 'translate' ? translateUser(message) : kind === 'triage' ? (reported ? chatReportUser(reported) : triageUser(triage!)) : askUser(question, cleanHistory(body.history))
     const out = claudeKey ? await claude(claudeKey, kind, system, content) : await gemini(geminiKey, system, content)
     const admin = t.left === null // administrators see what went wrong (model + status; never a key or user text)
     if ('reason' in out) return json({ ok: false, reason: out.reason, ...(admin && out.detail ? { detail: out.detail } : {}) }, out.status)

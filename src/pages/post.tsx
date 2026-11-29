@@ -118,7 +118,7 @@ export function PostPage() {
           </div></>}
         notice={<>
           {notes.length > 0 && <p role="note" className="pp-note"><Icon name="warn" size={16} className="mt-0.5 shrink-0" /><span>{notes.join(' · ')}</span></p>}
-          {mine && p.hidden && <Warn tone="danger">{t(p.held ? 'm.hold.owner' : 'm.rpt.hiddenOwner')}</Warn>}</>} />
+          {mine && p.hidden && <Warn tone="danger">{t(p.cancelledAt ? 'sd.cancelled.d' : p.held ? 'm.hold.owner' : 'm.rpt.hiddenOwner')}</Warn>}</>} />
       <Toast msg={msg} />
       {askDialog}
       <Highlights p={p} />
@@ -180,7 +180,7 @@ export function PostPage() {
               {now >= s.warnAt && <Warn>{t('m.em.expiring', { t: until(s.expiresAt) })}</Warn>}
               <p className="text-sm text-muted">{t('m.em.life', { d: N.dayTime(s.expiresAt) })}</p>
               <div className="flex flex-wrap gap-2">
-                {!p.held && <button type="button" className="btn-primary text-sm" disabled={busy} onClick={renewIt}><Icon name="renew" size={15} />{busy ? t('m.ask.busy') : t('m.em.renew')}</button>}
+                {!p.held && !p.cancelledAt && <button type="button" className="btn-primary text-sm" disabled={busy} onClick={renewIt}><Icon name="renew" size={15} />{busy ? t('m.ask.busy') : t('m.em.renew')}</button>}
                 <NavLink to={`hire?edit=${p.id}`} className="btn-ghost text-sm"><Icon name="edit" size={15} />{t('m.post.edit')}</NavLink>
                 <button type="button" className="btn-ghost text-sm text-danger-fg" disabled={busy} onClick={async () => {
                   if (caseBlocksDelete(st, p.id)) { setMsg({ tone: 'danger', text: problemText('caseStarted') }); return }

@@ -26,6 +26,7 @@ import { NeedLogin } from './auth'
 import { VerifyCard } from './case'
 import { NeedVerifySeeker, SeekerVerifyCard, seekerLevel, useSeekerVerify } from './seeker-verify'
 import { VerifyOverview } from './dataMap'
+import { TeamStanding } from './standingView'
 import { BusinessCard, WorkCard } from './profileExtra'
 import { currentStep, stepsDone } from '../domain/match/cases'
 import { SimTools } from './simtools'
@@ -534,6 +535,8 @@ export function PostCard({ post, level, reached, children }: { post: Post; level
 /** held by the AI pre-check (owner, Oct 2026): hidden from job seekers until an administrator releases it */
 export function HeldChip({ post }: { post: Post }) {
   const { t } = useI18n()
+  // cancelled after 3 matches ended by chat violations (owner, 29 Nov 2026; SQL 0028)
+  if (post.cancelledAt) return <span className="chip bg-danger-bg text-danger-fg border-danger-line"><Icon name="alert" size={12} />{t('sd.cancelled')}</span>
   return post.held ? <span className="chip bg-danger-bg text-danger-fg border-danger-line"><Icon name="hourglass" size={12} />{t('m.hold.chip')}</span> : null
 }
 /** newest first ↔ oldest first; the visible words are part of the button's name */
@@ -903,8 +906,8 @@ export { HelpPage } from './help'
    needs attention, then one tab each for verification requests, reports, cases and posts — compact rows, smaller type. On a
    computer the page takes exactly the screen and long lists turn into pages; a post's details open in a side panel. Arrow keys
    move between the tabs. */
-type AdminTab = 'overview' | 'verify' | 'reports' | 'cases' | 'posts' | 'sim'
-const ADMIN_TABS: { k: AdminTab; icon: IconName }[] = [{ k: 'overview', icon: 'overview' }, { k: 'verify', icon: 'shield' }, { k: 'reports', icon: 'alert' }, { k: 'cases', icon: 'plane' }, { k: 'posts', icon: 'posts' }, { k: 'sim', icon: 'sim' }]
+type AdminTab = 'overview' | 'verify' | 'reports' | 'cases' | 'posts' | 'standing' | 'sim'
+const ADMIN_TABS: { k: AdminTab; icon: IconName }[] = [{ k: 'overview', icon: 'overview' }, { k: 'verify', icon: 'shield' }, { k: 'reports', icon: 'alert' }, { k: 'cases', icon: 'plane' }, { k: 'posts', icon: 'posts' }, { k: 'standing', icon: 'users' }, { k: 'sim', icon: 'sim' }]
 const ROW = 'rounded-xl border border-line bg-surface px-4 py-3 text-sm'
 export function BackofficePage() {
   const { t } = useI18n()
@@ -922,7 +925,7 @@ export function BackofficePage() {
   if (!isAdmin && !demo) return <Page title={t('m.adm.title')}><Warn>{t('m.adm.gate')}</Warn></Page>
   const people = [{ ...st.me, name: t('m.adm.you') }, ...st.seekers]
   const openCases = st.cases.filter((c) => currentStep(c) !== null)
-  const count: Record<AdminTab, number> = { overview: 0, verify: pendingVerifications.length, reports: reports.length, cases: openCases.length, posts: st.posts.length, sim: 0 }
+  const count: Record<AdminTab, number> = { overview: 0, verify: pendingVerifications.length, reports: reports.length, cases: openCases.length, posts: st.posts.length, standing: 0, sim: 0 }
   // owner, 19 Oct 2026: the demo build shows the same overview figures as the live site, counted from its sample data
   const employers = new Set(st.posts.map((p) => p.employerId)).size, seekers = st.seekers.length + 1
   const figures = mode === 'remote' ? stats : demo ? { users: employers + seekers, employers, seekers, posts: st.posts.length,
@@ -965,6 +968,8 @@ export function BackofficePage() {
       <section id="adm-panel" role="tabpanel" aria-labelledby={`adm-tab-${tab}`} className="space-y-3 fit:flex-1 fit:min-h-0 fit:flex fit:flex-col fit:overflow-hidden">
         {/* simulated data: the generator and clearing (owner, Oct 2026) */}
         {tab === 'sim' && <SimTools />}
+        {/* stars, warnings and appeals; reported chat messages (owner, 29 Nov 2026) */}
+        {tab === 'standing' && <TeamStanding />}
         {tab === 'overview' && (<>
           <h2 className="text-base font-semibold">{t('m.adm.attn')}</h2>
           <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3">{(['verify', 'reports', 'cases', 'posts'] as const).map((k) => (

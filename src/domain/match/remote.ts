@@ -34,6 +34,8 @@ export interface PostRow {
   is_demo?: boolean | null
   /** 0012: held for review (the AI rated it high risk); missing before 0012 → not held */
   held?: boolean | null
+  /** 0028: cancelled after 3 matches ended by chat violations; missing before 0028 */
+  cancelled_at?: string | null
   /** 0021: a simulated employer's post made for this demo account only */
   demo_for?: string | null
   /** 0024: more about the job (hours, housing, contract, travel) */
@@ -71,7 +73,7 @@ export const rowToPost = (r: PostRow, uid: string): Post => ({
   headcount: r.headcount, employment: one(EMPLOYMENT, r.employment),
   salary: r.salary_min !== null && r.salary_max !== null && (r.salary_currency === 'THB' || r.salary_currency === 'CNY') ? { min: r.salary_min, max: r.salary_max, currency: r.salary_currency } : null,
   startDate: r.start_date, languages: toLanguages(r.languages), education: one(EDU, r.education) ?? 'none', benefits: many(BENEFITS, r.benefits),
-  country: country(r.country) ?? 'TH', province: r.province, createdAt: iso(r.created_at), releasedAt: iso(r.released_at ?? r.created_at), verified: r.verified ?? r.is_sample, ...((r.verified ?? r.is_sample) ? { verifiedAs: r.verify_kind === 'person' ? 'person' as const : 'company' as const } : {}), ...(r.hidden ? { hidden: true } : {}), ...(r.held ? { held: true } : {}), ...(r.is_sample ? { sample: true } : {}),
+  country: country(r.country) ?? 'TH', province: r.province, createdAt: iso(r.created_at), releasedAt: iso(r.released_at ?? r.created_at), verified: r.verified ?? r.is_sample, ...((r.verified ?? r.is_sample) ? { verifiedAs: r.verify_kind === 'person' ? 'person' as const : 'company' as const } : {}), ...(r.hidden ? { hidden: true } : {}), ...(r.held ? { held: true } : {}), ...(r.cancelled_at ? { cancelledAt: iso(r.cancelled_at) } : {}), ...(r.is_sample ? { sample: true } : {}),
   ...(r.is_demo ? { demo: true } : {}), ...(r.demo_for && r.demo_for === uid ? { simFor: true, openAll: true } : {}), ...(r.domestic_only ? { domesticOnly: true } : {}), ...(r.work_right ? { workRight: true } : {}),
   ...(hasTranslations(cleanTranslations(r.translations)) ? { translations: cleanTranslations(r.translations) } : {}), ...(hasExtras(cleanExtras(r.extras)) ? { extras: cleanExtras(r.extras) } : {}), synthetic: true,
 })

@@ -2,7 +2,7 @@
 // links, no form, no sign-in); a quick-exit button leaves the page in one tap; the worker's location can be shared from their
 // own phone. Below, the report pack: what happened → the evidence to keep → the agency and its office in the province → a
 // summary to print or save (path 1), or a complaint C.A.L.L. checks and files with the agency (path 2, v2 end system).
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 import { useMatch } from '../matchData'
 import { HELPLINES, type HelpCountry } from '../data/helplines'
@@ -15,6 +15,9 @@ import { useSearchParam } from '../store'
 import { useAftercare } from '../aftercareStore'
 import { actComplaint, checkinFlags, fileComplaint, type ComplaintAction } from '../domain/match/aftercare'
 import { ComplaintCard, arrivalDay } from './aftercare'
+
+// the 3D city around the point (MapLibre, about 1 MB) is fetched only when the worker opens it
+const City3D = lazy(() => import('../components/city3d'))
 
 
 export function SosPage() {
@@ -31,6 +34,11 @@ export function SosPage() {
   const [note, setNote] = useState('')
   const [loc, setLoc] = useState<{ lat: number; lng: number } | 'busy' | 'denied' | null>(null)
   const [showMap, setShowMap] = useState(false) // the map is loaded from OpenStreetMap only when asked (it receives the point)
+  const [show3d, setShow3d] = useState(false) // the 3D city (OpenFreeMap + Overpass) likewise only when asked
+  const open3d = useRef<HTMLButtonElement>(null)
+  const was3d = useRef(false)
+  useEffect(() => { if (was3d.current && !show3d) open3d.current?.focus(); was3d.current = show3d }, [show3d]) // closing gives the focus back to the button
+  const close3d = () => setShow3d(false)
   const lines = HELPLINES[country]
   const switchCountry = (c: HelpCountry) => { setCountry(c); setProvince(c === 'CN' ? 'CN-GD' : 'TH-10') }
   const share = () => {
@@ -120,6 +128,7 @@ export function SosPage() {
                 <figure className="space-y-1"><iframe title={t('hp.near.map')} src={osmEmbed(loc)} className="w-full h-56 rounded-xl border border-line" loading="lazy" referrerPolicy="no-referrer" />
                   <figcaption className="text-xs text-muted">{t('hp.near.cap')}</figcaption></figure>
               ) : <div className="space-y-1"><button type="button" className="btn-soft text-sm" onClick={() => setShowMap(true)}><Icon name="globe" size={15} />{t('hp.near.show')}</button><p className="text-xs text-muted">{t('hp.near.privacy')}</p></div>) : <p className="text-xs text-muted flex items-center gap-1.5"><Icon name="target" size={13} />{t('hp.near.need', { b: t('hp.loc.get') })}</p>}
+              {loc && typeof loc === 'object' && !show3d && <div className="space-y-1"><button ref={open3d} type="button" className="btn-soft text-sm" onClick={() => setShow3d(true)}><Icon name="business" size={15} />{t('c3.open' as never)}</button><p className="text-xs text-muted">{t('c3.privacy' as never)}</p></div>}
               <label className="block space-y-1 text-sm"><span className="font-medium">{t('rp.province')}</span>
                 <select className="input w-full" value={province} onChange={(e) => setProvince(e.target.value)}>{N.provList(country).map((p) => <option key={p} value={p}>{N.prov(p)}</option>)}</select></label>
               <ul className="space-y-2">{AGENCIES[problem][country].map((a) => (
@@ -130,6 +139,7 @@ export function SosPage() {
                   <a className="text-primary underline inline-flex items-center gap-1 min-h-[24px]" href={officeSearch(country, provName, t(`rp.ag.${a}` as never))} target="_blank" rel="noopener noreferrer"><Icon name="pin" size={14} />{t('rp.office', { p: provName })}</a>
                 </li>))}</ul>
             </div>
+            {show3d && loc && typeof loc === 'object' && <div className="lg:col-span-2"><Suspense fallback={<p role="status" className="text-sm text-muted">{t('c3.loading' as never)}</p>}><City3D key={`${loc.lat},${loc.lng}`} at={loc} country={country} onClose={close3d} /></Suspense></div>}
           </div>
           <div className="grid md:grid-cols-2 gap-3 border-t border-line pt-3">
             <div className="rounded-xl border border-line p-3 space-y-2">
