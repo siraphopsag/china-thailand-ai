@@ -10,6 +10,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
 import {
   AI_LANGS, DEFAULT_MODEL, FLAG_CATEGORIES, GEMINI_MODELS, pickGeminiModels, MAX_QUESTION, SEVERITIES, askSystem, askUser, checkSystem, checkUser, cleanAnswer, cleanCheck, cleanHistory, contractForAi, contractSystem, contractUser, postForAi, MAX_TRANSLATE, translateSystem, translateUser, cleanTranslation, triageForAi, triageSystem, triageUser, cleanTriage, chatReportSystem, chatReportUser, chatCheckSystem, MAX_CHAT_REPORT,
+  contractReadForAi, contractReadSystem, contractReadUser, cleanContractRead, MAX_READ_BODY, type ReadPage,
   type AiKind, type AiLang, type AiReason,
 } from '../src/ai/spec.js'
 import type { PostInput } from '../src/domain/match/logic.js'
@@ -39,6 +40,10 @@ const AskSchema = z.object({ answer: z.string(), lawIds: z.array(z.string()), gr
 
 // v2 (Nov 2026): a chat message in the three languages
 const TranslateSchema = z.object({ th: z.string(), zh: z.string(), en: z.string() })
+// 29 Nov 2026: what a contract the worker received says (read from photos or pasted text)
+const ContractReadSchema = z.object({ isContract: z.boolean(), pay: z.number().nullable(), currency: z.enum(['THB', 'CNY']).nullable(), daysOff: z.number().nullable(),
+  deposit: z.number().nullable(), deductPct: z.number().nullable(), keepsPassport: z.boolean(),
+  concerns: z.array(z.object({ quote: z.string(), plain: z.string(), askTh: z.string(), askZh: z.string() })), summary: z.string() })
 const TriageSchema = z.object({ level: z.enum(['strong', 'mixed', 'weak']), reasons: z.array(z.string()), ask: z.array(z.string()) })
 
 /** count this use in the database as the signed-in person (their own token): false = not signed in; otherwise the verdict */
@@ -74,7 +79,7 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** Gemini (free tier): JSON mode, the shape is described in the system prompt; cleanCheck / cleanAnswer then keep only valid parts.
  * A model that is busy (5xx "high demand") is asked once more after a short pause before the next one is tried. */
-async function gemini(apiKey: string, system: string, content: string): Promise<Outcome> {
+async function gemini(apiKey: string, system: string, content: string, pages: ReadPage[] = []): Promise<Outcome> {
   const models = pickGeminiModels(await offeredModels(apiKey), [env('GEMINI_MODEL'), ...GEMINI_MODELS])
   const tried: string[] = [], started = Date.now()
   let busy = false
@@ -90,7 +95,7 @@ async function gemini(apiKey: string, system: string, content: string): Promise<
     try {
       r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST', signal: ctl.signal, headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: content }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } }),
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: content }, ...pages.map((p) => ({ inlineData: { mimeType: p.mime, data: p.data } }))] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } }),
       })
     } catch (e) { tried.push(`${model}:${e instanceof Error && e.name === 'AbortError' ? 'timeout' : 'network'}`); busy = true; continue } finally { clearTimeout(timer) }
     if (!r.ok) {
@@ -112,12 +117,15 @@ async function gemini(apiKey: string, system: string, content: string): Promise<
 }
 
 /** Claude (paid, when ANTHROPIC_API_KEY is set): structured output */
-async function claude(apiKey: string, kind: AiKind, system: string, content: string): Promise<Outcome> {
+async function claude(apiKey: string, kind: AiKind, system: string, content: string, pages: ReadPage[] = []): Promise<Outcome> {
   const client = new Anthropic({ apiKey, timeout: 25_000, maxRetries: 1 })
   const model = env('AI_MODEL') || DEFAULT_MODEL
   const sys = [{ type: 'text' as const, text: system, cache_control: { type: 'ephemeral' as const } }]
   try {
-    const res = kind === 'check'
+    const res = kind === 'contractread'
+      ? await client.messages.parse({ model, max_tokens: 3000, system: sys, output_config: { effort: 'low', format: zodOutputFormat(ContractReadSchema) }, messages: [{ role: 'user', content: [
+        ...pages.map((p) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: p.mime, data: p.data } })), { type: 'text' as const, text: content }] }] })
+      : kind === 'check'
       ? await client.messages.parse({ model, max_tokens: 8000, system: sys, output_config: { effort: 'medium', format: zodOutputFormat(CheckSchema) }, messages: [{ role: 'user', content }] })
       : kind === 'contract'
       ? await client.messages.parse({ model, max_tokens: 6000, system: sys, output_config: { effort: 'medium', format: zodOutputFormat(ContractSchema) }, messages: [{ role: 'user', content }] })
@@ -140,12 +148,13 @@ export async function POST(request: Request) {
     const origin = request.headers.get('origin'), host = request.headers.get('host')
     if (origin && host && new URL(origin).host !== host) return fail('bad', 403)
     const raw = await request.text()
-    if (raw.length > 20_000) return fail('bad', 413)
+    if (raw.length > MAX_READ_BODY) return fail('bad', 413) // photographed contract pages are the only big requests (checked below)
     let body: Record<string, unknown>
     try { body = JSON.parse(raw) } catch { return fail('bad', 400) }
-    const kind = body?.kind === 'check' || body?.kind === 'ask' || body?.kind === 'contract' || body?.kind === 'translate' || body?.kind === 'triage' || body?.kind === 'chatcheck' ? (body.kind as AiKind) : null
+    const kind = body?.kind === 'check' || body?.kind === 'ask' || body?.kind === 'contract' || body?.kind === 'translate' || body?.kind === 'triage' || body?.kind === 'chatcheck' || body?.kind === 'contractread' ? (body.kind as AiKind) : null
     const lang: AiLang = AI_LANGS.includes(body?.lang as AiLang) ? (body.lang as AiLang) : 'th'
     if (!kind) return fail('bad', 400)
+    if (kind !== 'contractread' && raw.length > 20_000) return fail('bad', 413)
     const question = typeof body.question === 'string' ? body.question.trim() : ''
     if (kind === 'ask' && (question.length < 4 || question.length > MAX_QUESTION)) return fail('bad', 400)
     const post = kind === 'check' && body.post && typeof body.post === 'object' ? postForAi(body.post as PostInput) : null
@@ -161,22 +170,26 @@ export async function POST(request: Request) {
     // a message the reader received that has risk signals (any signed-in person; counted with their questions)
     const received = kind === 'chatcheck' && typeof body.message === 'string' ? body.message.trim().slice(0, MAX_CHAT_REPORT) : ''
     if (kind === 'chatcheck' && received.length < 4) return fail('bad', 400)
+    // a contract the worker received, to read once (29 Nov 2026): never stored or logged
+    const read = kind === 'contractread' ? contractReadForAi(body.contract) : null
+    if (kind === 'contractread' && !read) return fail('bad', 400)
 
     const claudeKey = env('ANTHROPIC_API_KEY'), geminiKey = env('GEMINI_API_KEY')
     if (!claudeKey && !geminiKey) return fail('off', 503)
     const token = (request.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim()
     if (!token) return fail('signin', 401)
-    const t = await take(token, kind === 'contract' || kind === 'triage' ? 'check' : kind === 'translate' || kind === 'chatcheck' ? 'ask' : kind) // contract → post-check allowance, translation → question allowance (no new SQL)
+    const t = await take(token, kind === 'contract' || kind === 'triage' || kind === 'contractread' ? 'check' : kind === 'translate' || kind === 'chatcheck' ? 'ask' : kind) // contract → post-check allowance, translation → question allowance (no new SQL)
     if (!t) return fail('signin', 401)
     if (!t.ok) return fail(t.reason ?? 'limit', 429)
     if (kind === 'triage' && t.left !== null) return fail('signin', 403) // the C.A.L.L. team only (administrators have no daily limit)
 
-    const system = kind === 'check' ? checkSystem(lang) : kind === 'contract' ? contractSystem(lang) : kind === 'translate' ? translateSystem() : kind === 'triage' ? (reported ? chatReportSystem(lang) : triageSystem(lang)) : kind === 'chatcheck' ? chatCheckSystem(lang) : askSystem(lang)
-    const content = kind === 'check' ? checkUser(post!) : kind === 'contract' ? contractUser(contract!) : kind === 'translate' ? translateUser(message) : kind === 'triage' ? (reported ? chatReportUser(reported) : triageUser(triage!)) : kind === 'chatcheck' ? chatReportUser(received) : askUser(question, cleanHistory(body.history))
-    const out = claudeKey ? await claude(claudeKey, kind, system, content) : await gemini(geminiKey, system, content)
+    const system = kind === 'check' ? checkSystem(lang) : kind === 'contract' ? contractSystem(lang) : kind === 'translate' ? translateSystem() : kind === 'triage' ? (reported ? chatReportSystem(lang) : triageSystem(lang)) : kind === 'chatcheck' ? chatCheckSystem(lang) : kind === 'contractread' ? contractReadSystem(lang) : askSystem(lang)
+    const content = kind === 'check' ? checkUser(post!) : kind === 'contract' ? contractUser(contract!) : kind === 'translate' ? translateUser(message) : kind === 'triage' ? (reported ? chatReportUser(reported) : triageUser(triage!)) : kind === 'chatcheck' ? chatReportUser(received) : kind === 'contractread' ? contractReadUser(read!) : askUser(question, cleanHistory(body.history))
+    const pages = read?.pages ?? []
+    const out = claudeKey ? await claude(claudeKey, kind, system, content, pages) : await gemini(geminiKey, system, content, pages)
     const admin = t.left === null // administrators see what went wrong (model + status; never a key or user text)
     if ('reason' in out) return json({ ok: false, reason: out.reason, ...(admin && out.detail ? { detail: out.detail } : {}) }, out.status)
-    const result = kind === 'ask' ? cleanAnswer(out.raw) : kind === 'translate' ? cleanTranslation(out.raw) : kind === 'triage' || kind === 'chatcheck' ? cleanTriage(out.raw) : cleanCheck(out.raw)
+    const result = kind === 'contractread' ? cleanContractRead(out.raw) : kind === 'ask' ? cleanAnswer(out.raw) : kind === 'translate' ? cleanTranslation(out.raw) : kind === 'triage' || kind === 'chatcheck' ? cleanTriage(out.raw) : cleanCheck(out.raw)
     if ((kind === 'triage' || kind === 'chatcheck') && !result) return fail('bad', 502)
     if (kind === 'translate' && !(result as ReturnType<typeof cleanTranslation>).th) return fail('bad', 502)
     if (kind === 'ask' && !(result as ReturnType<typeof cleanAnswer>).answer) return fail('bad', 502)

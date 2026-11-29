@@ -6,11 +6,16 @@
 // The draft is in Thai and Chinese side by side. Work in progress is shared by both sides of a real case through the database when
 // signed in (shared.ts, SQL 0014: each signs on their own device and sees the other's signature at once); the sample and the local
 // demo keep it on this device (contractStore.ts). Not legal advice.
+// 29 Nov 2026 (owner: people who know nothing about law could not tell what this page does): step 1 opens with one question — the
+// AI reads photos or the pasted text of the contract the worker received (or the site drafts one from the post) — and answers with
+// a traffic light, plain words and a ready message to the employer (contract-check.tsx). The other steps appear after that.
 import { useEffect, useMemo, useState } from 'react'
 import { useI18n } from '../i18n'
 import { useMatch } from '../matchData'
 import { useSearchParam } from '../store'
 import { checkContract, checkExtra, draftFromPost, riskyDraft, termsProblem, type ContractFinding, type ContractTerms } from '../domain/match/contract'
+import { demoRead, termsFromRead, type ContractSource, type ReadNote } from '../domain/match/contractRead'
+import { tr } from '../i18n/core'
 import { identityCheck, parseMrz, type IdRecord } from '../domain/match/mrz'
 import { addSignature, reviewNotes, sha256, signBlock, signStatus, type Review, type Side, type SignState } from '../domain/match/sign'
 import { minMonthlyWage } from '../domain/match/minwage'
@@ -23,10 +28,11 @@ import { Icon, type IconName } from '../components/icons'
 import { Warn } from '../components/ui'
 import { Page, useApplicantName, useNames } from './match'
 import { useAuth } from '../auth'
-import { aiContract } from '../ai/client'
-import type { AiCheck, AiResponse } from '../ai/spec'
+import { aiContract, aiContractRead } from '../ai/client'
+import type { AiCheck, AiContractRead, AiResponse } from '../ai/spec'
 import { AiCheckResult } from './ask'
-import { ContractPaperView, IdentityStep, ReviewStep, SignStep, SAMPLE_MRZ, SAMPLE_RECORD, badSampleMrz, idHigh } from './contract-steps'
+import { IdentityStep, ReviewStep, SignStep, SAMPLE_MRZ, SAMPLE_RECORD, badSampleMrz, idHigh } from './contract-steps'
+import { ResultView, StartCard, type ReadState } from './contract-check'
 import { EXTRA_LEN, EXTRA_MAX, FILL_MAX, basicContract, paperLines, sharedFill, type ContractFill } from '../domain/match/basicContract'
 import type { PostExtras } from '../domain/match/postExtras'
 
@@ -40,6 +46,8 @@ export const SAMPLE_POST: ContractPost = { id: 'sample', company: '@c2.sample.co
   extras: { hours: { from: '09:00', to: '18:00' }, days: 6, ot: 'paid', contract: 24, probation: 3, pay: 'monthly', housing: 'free', room: 2, meals: 2 } }
 
 const fmt = (n: number) => n.toLocaleString('en-US')
+/** the sample case's chat (the same id as the chat page's demo) */
+const DEMO_ACC = 'acc-demo'
 const STEPS = ['check', 'id', 'review', 'sign'] as const
 type Step = (typeof STEPS)[number]
 const STEP_ICON: Record<Step, IconName> = { check: 'documents', id: 'personCheck', review: 'legal', sign: 'edit' }
@@ -77,7 +85,9 @@ export function ContractPage() {
   const fresh = () => {
     const s = remote ? cleanContract(doc.data) : loadContract(key)
     return { terms: s.terms ?? draftFromPost(post), checked: s.checked ?? false, record: s.record ?? (isSample ? SAMPLE_RECORD : emptyRecord(post.country)),
-      mrz: s.mrz ?? '', idChecked: !!s.mrz && !!s.record, review: s.review ?? null, sign: s.sign ?? null, fill: s.fill ?? {}, aiVerdict: s.ai ?? null }
+      mrz: s.mrz ?? '', idChecked: !!s.mrz && !!s.record, review: s.review ?? null, sign: s.sign ?? null, fill: s.fill ?? {}, aiVerdict: s.ai ?? null,
+      // a contract checked before 29 Nov 2026 has no source: it was typed in by hand
+      source: s.source ?? (s.checked ? 'manual' as const : undefined), read: s.read }
   }
   const [w, setW] = useState(fresh)
   const [loaded, setLoaded] = useState(key)
@@ -93,8 +103,29 @@ export function ContractPage() {
     if (aiVerdict !== undefined) (rest as Record<string, unknown>).ai = aiVerdict
     if (remote) doc.save(rest as never); else saveContract(key, rest as never)
   }
-  const setTerms = (terms: ContractTerms) => { save({ terms, checked: false }); setAi(null) }
-  const set = (patch: Partial<ContractTerms>) => setTerms({ ...w.terms, ...patch })
+  // the rules check again as soon as a value changes (29 Nov 2026); a day off set by hand is no longer "not written"
+  const set = (patch: Partial<ContractTerms>) => {
+    save({ terms: { ...w.terms, ...patch }, checked: true, ...(patch.daysOff !== undefined && w.read?.unknown.length ? { read: { ...w.read, unknown: [] } } : {}) }); setAi(null)
+  }
+  const [reading, setReading] = useState<ReadState>(null)
+  const begin = (source: ContractSource, terms: ContractTerms, read?: ReadNote) => {
+    // null (not undefined) so the shared contract in the database drops an older reading too
+    save({ terms, checked: true, source, read: read ?? null, aiVerdict: null } as never); setW((x) => ({ ...x, read })); setAi(null); setReading(null)
+  }
+  const fromRead = (source: ContractSource, r: AiContractRead, demo = false) => {
+    const { terms, unknown } = termsFromRead(r, post)
+    begin(source, terms, { summary: r.summary, concerns: r.concerns, unknown, ...(demo ? { demo: true } : {}) })
+  }
+  const readContract = async (source: 'photo' | 'text', pages: string[], text: string) => {
+    // the local demo and the offline kit send nothing anywhere: a sample reading
+    if (mode === 'local') { fromRead(source, demoRead(post, (k, l) => tr(k as never, undefined, l), t('c3.demo.plain')), true); return }
+    if (!canAi) { setReading({ err: 'signin' }); return }
+    setReading('busy')
+    const r = await aiContractRead({ country: post.country, pages, text }, lang)
+    if (!r.ok) { setReading({ err: 'fail', why: r.reason }); return }
+    if (!r.result.isContract) { setReading({ err: 'notContract' }); return }
+    fromRead(source, r.result)
+  }
 
   const findings: ContractFinding[] | null = w.checked && !termsProblem(w.terms) ? [...checkContract(w.terms, post), ...checkExtra(w.fill.extra ?? [], post.country, hasContact)] : null
   const parsed = w.mrz.trim() ? parseMrz(w.mrz, today) : null
@@ -119,7 +150,8 @@ export function ContractPage() {
   const aiHigh = !!w.aiVerdict && w.aiVerdict.hash === hash && w.aiVerdict.verdict === 'high_risk'
   const aiStale = !!w.aiVerdict && !!hash && w.aiVerdict.hash !== hash
   const block = signBlock({ checked: !!findings, contractHigh, idChecked: !!idFindings, idHigh: idHigh(idFindings), aiHigh })
-  const setFill = (patch: Partial<ContractFill>, recheck = false) => save({ fill: { ...w.fill, ...patch }, ...(recheck ? { checked: false } : {}) })
+  // the rules read the extra clauses again by themselves (29 Nov 2026), so nothing needs checking again by hand
+  const setFill = (patch: Partial<ContractFill>) => save({ fill: { ...w.fill, ...patch } })
   const setPrivate = (patch: PrivateFill) => { const p = { ...priv, ...patch }; setPriv(p); savePrivate(key, p) }
 
   const checkAll = async () => {
@@ -146,7 +178,10 @@ export function ContractPage() {
   const onSign = (side: Side, nm: string, img: string) => { const s = addSignature(w.sign, side, { at: new Date(now).toISOString(), name: nm, img }, hash); if (s) save({ sign: s }) }
   const onMode = (mode: 'online' | 'paper') => save({ sign: { ...(w.sign && w.sign.hash === hash ? w.sign : { hash }), mode } as SignState })
   const onPaper = (f: File) => save({ sign: { mode: 'paper', hash, paper: { name: f.name.slice(0, 80), size: f.size, at: new Date(now).toISOString() } } })
-  const restart = () => { if (remote) doc.clear(); else clearContract(key); setW({ terms: draftFromPost(post), checked: false, record: isSample ? SAMPLE_RECORD : emptyRecord(post.country), mrz: '', idChecked: false, review: null, sign: null, fill: {}, aiVerdict: null }); setPriv({}); setAi(null); setStep('check') }
+  const restart = () => { if (remote) doc.clear(); else clearContract(key); setW({ terms: draftFromPost(post), checked: false, record: isSample ? SAMPLE_RECORD : emptyRecord(post.country), mrz: '', idChecked: false, review: null, sign: null, fill: {}, aiVerdict: null, source: undefined, read: undefined }); setPriv({}); setAi(null); setReading(null); setStep('check') }
+  // a new version of the contract: read it again, keeping the passport check, the blanks and the partner review
+  const again = () => { save({ checked: false, source: null, read: null, aiVerdict: null } as never); setW((x) => ({ ...x, checked: false, source: undefined, read: undefined, aiVerdict: null })); setAi(null); setReading(null) }
+  const chatAcc = isSample ? DEMO_ACC : st.cases.find((c) => c.id === key)?.accId ?? null
 
   const sStatus = signStatus(w.sign, hash)
   const state: Record<Step, 'done' | 'warn' | 'todo'> = {
@@ -157,17 +192,14 @@ export function ContractPage() {
   }
   const min = minMonthlyWage(post.country, post.province)
   const cur = (c: Currency) => t(`m.cur.${c}` as never)
-  const num = (v: string) => (v.trim() === '' ? 0 : Number(v))
   const bad = termsProblem(w.terms)
   const at = STEPS.indexOf(step)
 
-  return (
-    <Page title={t('c2.title')} sub={t('c2.sub')}>
-      <Warn tone="info">{t('c2.note')}</Warn>
-      {remote && doc.problem && <Warn>{t(doc.problem === 'dbOld' ? 'sh.dbOld' : 'sh.network')}</Warn>}
-      {remote && !doc.problem && <p className="text-xs text-muted flex items-center gap-1.5" role="status"><Icon name={doc.data ? 'users' : 'clock'} size={13} />{t(doc.data ? 'sh.contract.shared' : 'c.loading')}</p>}
-      {/* the four steps of the middle system, each with where it stands */}
-      <nav aria-label={t('mid.steps')} className="mid-steps">
+  const started = !!w.source
+  // the four steps of the middle system appear once the contract has been checked; on the check itself they come after the answer,
+  // so a phone shows the answer first
+  const stepNav = (
+  <nav aria-label={t('mid.steps')} className="mid-steps">
         <ol className="grid grid-cols-2 md:grid-cols-4 gap-2">{STEPS.map((s, i) => (
           <li key={s}><button type="button" aria-current={step === s ? 'step' : undefined} onClick={() => setStep(s)} className={`mid-step mid-${state[s]} ${step === s ? 'mid-on' : ''}`}>
             <span className="mid-num">{state[s] === 'done' ? <Icon name="check" size={16} /> : state[s] === 'warn' ? <Icon name="warn" size={15} /> : i + 1}</span>
@@ -175,16 +207,22 @@ export function ContractPage() {
               <span className="block text-[0.6875rem] opacity-80">{t(`mid.st.${s === 'review' && state[s] === 'todo' ? 'optional' : state[s]}` as never)}</span></span>
             <Icon name={STEP_ICON[s]} size={18} className="ml-auto opacity-70 shrink-0" />
           </button></li>))}</ol>
-      </nav>
+  </nav>
+  )
 
-      <div className="grid xl:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] gap-4 items-start">
-        <section className="card space-y-3" aria-labelledby="c2-post">
-          <h2 id="c2-post" className="h2">{t('c2.post.h')}</h2>
-          <label className="block space-y-1 text-sm"><span className="font-medium">{t('c2.pick')}</span>
-            <select className="input w-full" value={chosen.caseId} onChange={(e) => setCaseId(e.target.value)}>
-              {choices.map((c) => <option key={c.caseId} value={c.caseId}>{c.caseId === 'sample' ? t('c2.pick.sample') : `${name(c.post.position)} · ${name(c.post.company)}`}</option>)}
-            </select></label>
-          <dl className="text-sm grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
+  return (
+    <Page title={t('c2.title')} sub={t('c3.sub')}>
+      {remote && doc.problem && <Warn>{t(doc.problem === 'dbOld' ? 'sh.dbOld' : 'sh.network')}</Warn>}
+      {remote && !doc.problem && <p className="text-xs text-muted flex items-center gap-1.5" role="status"><Icon name={doc.data ? 'users' : 'clock'} size={13} />{t(doc.data ? 'sh.contract.shared' : 'c.loading')}</p>}
+      {/* which job the contract is for, with the post's details folded away */}
+      <section className="card space-y-2" aria-labelledby="c2-post">
+        <label className="block space-y-1 text-sm"><span id="c2-post" className="font-medium">{t('c3.job')}</span>
+          <select className="input w-full" value={chosen.caseId} onChange={(e) => setCaseId(e.target.value)}>
+            {choices.map((c) => <option key={c.caseId} value={c.caseId}>{c.caseId === 'sample' ? t('c2.pick.sample') : `${name(c.post.position)} · ${name(c.post.company)}`}</option>)}
+          </select></label>
+        <details className="text-sm">
+          <summary className="cursor-pointer text-muted min-h-[2rem] flex items-center">{t('c3.jobInfo')}</summary>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 pt-1">
             <dt className="text-muted">{t('c2.post.position')}</dt><dd>{name(post.position)}</dd>
             <dt className="text-muted">{t('c2.post.company')}</dt><dd>{name(post.company)}{post.sample && <span className="chip ml-2 bg-surface3 text-muted border-line">{t('c.sample')}</span>}</dd>
             <dt className="text-muted">{t('c2.post.place')}</dt><dd>{N.place(post.country, post.province)}</dd>
@@ -192,83 +230,53 @@ export function ContractPage() {
             <dt className="text-muted">{t('c2.post.min')}</dt><dd>{min ? `${fmt(min.monthly)} ${cur(min.currency)}${t('m.perMonth')}` : t('c2.post.noMin')}</dd>
             <dt className="text-muted">{t('c2.post.law')}</dt><dd>{t(post.country === 'CN' ? 'c2.lawOf.CN' : 'c2.lawOf.TH')}</dd>
           </dl>
-          <button type="button" className="btn-ghost text-sm w-full justify-center" onClick={restart}><Icon name="renew" size={15} />{t('mid.restart')}</button>
-        </section>
+        </details>
+      </section>
 
-        <div className="space-y-4 min-w-0">
-          {step === 'check' && (<>
-            <section className="card space-y-3" aria-labelledby="c2-terms">
-              <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="c2-terms" className="h2">{t('c2.terms.h')}</h2>
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" className="btn-ghost text-sm" onClick={() => setTerms(draftFromPost(post))}>{t('c2.reset')}</button>
-                  <button type="button" className="btn-soft text-sm" onClick={() => setTerms(riskyDraft(post))}>{t('c2.risky')}</button>
-                </div></div>
-              <div className="grid sm:grid-cols-2 gap-3 text-sm">
-                <label className="space-y-1"><span className="font-medium">{t('c2.f.pay')} ({cur(w.terms.currency)})</span>
-                  <input className="input w-full" inputMode="numeric" value={w.terms.pay} onChange={(e) => set({ pay: num(e.target.value) })} aria-invalid={bad === 'pay'} /></label>
-                <label className="space-y-1"><span className="font-medium">{t('c2.f.daysOff')}</span>
-                  <select className="input w-full" value={w.terms.daysOff} onChange={(e) => set({ daysOff: Number(e.target.value) })}>{[0, 1, 2].map((d) => <option key={d} value={d}>{t('c2.days', { n: d })}</option>)}</select></label>
-                <label className="space-y-1"><span className="font-medium">{t('c2.f.deposit')} ({cur(w.terms.currency)})</span>
-                  <input className="input w-full" inputMode="numeric" value={w.terms.deposit} onChange={(e) => set({ deposit: num(e.target.value) })} aria-invalid={bad === 'deposit'} /></label>
-                <label className="space-y-1"><span className="font-medium">{t('c2.f.deduct')}</span>
-                  <input className="input w-full" inputMode="numeric" value={w.terms.deductPct} onChange={(e) => set({ deductPct: num(e.target.value) })} aria-invalid={bad === 'deduct'} /></label>
-                <label className="sm:col-span-2 flex items-start gap-2 min-h-control"><input type="checkbox" className="mt-1" checked={w.terms.keepsPassport} onChange={(e) => set({ keepsPassport: e.target.checked })} /><span>{t('c2.f.passport')}</span></label>
-              </div>
-              {bad && <p className="text-sm text-danger-fg" role="alert">{t('c2.bad')}</p>}
-            </section>
-            <FillCard fill={w.fill} priv={priv} onFill={setFill} onPrivate={setPrivate} employer={chosen.sides.includes('employer')}
-              fromPassport={parsed?.ok ? { passport: parsed.value.number, birth: w.record.birth } : null} />
-            <section className="card space-y-3" aria-labelledby="cf-go">
-              <h2 id="cf-go" className="h2 flex items-center gap-2"><Icon name="ai" size={18} className="text-primary" />{t('cf.go.h')}</h2>
-              <p className="text-sm text-muted">{t(canAi ? 'cf.go.d' : 'cf.go.dNoAi')}</p>
-              <button type="button" className="btn-primary w-full sm:w-auto justify-center" disabled={!!bad || ai === 'busy'} onClick={() => void checkAll()}><Icon name="ok" size={16} />{ai === 'busy' ? t('c2.ai.busy') : t('cf.go')}</button>
-              {findings && <Findings list={findings} />}
-              {ai && ai !== 'busy' && (ai.ok ? <div className="space-y-2 border-t border-line pt-3"><p className="text-sm font-semibold flex items-center gap-1.5"><Icon name="ai" size={15} />{t('cf.ai.h')}</p><AiCheckResult res={ai.result} left={ai.left} quoteKey="cf.ai.quote" /></div>
-                : <p className="text-sm text-muted">{t('c2.ai.fail', { why: t(`ai.why.${ai.reason}` as never) })}</p>)}
-              {!ai && w.aiVerdict && !aiStale && <p className={`text-sm flex items-center gap-1.5 ${aiHigh ? 'text-danger-fg font-semibold' : 'text-muted'}`}><Icon name={aiHigh ? 'alert' : 'ai'} size={15} />{t(`cf.ai.saved.${w.aiVerdict.verdict}` as never)}</p>}
-              {aiStale && <p className="text-sm text-warn-fg flex items-center gap-1.5"><Icon name="warn" size={15} />{t('cf.ai.stale')}</p>}
-              {aiHigh && <Warn tone="danger">{t('cf.ai.locked')}</Warn>}
-            </section>
-            <section className="card space-y-3" aria-labelledby="bc-h">
-              <h2 id="bc-h" className="h2 flex items-center gap-2"><Icon name="documents" size={18} className="text-primary" />{t('bc.paper.h')}</h2>
-              <p className="text-xs text-muted">{t('bc.paper.d')}</p>
-              <ContractPaperView papers={papers} />
-            </section>
-          </>)}
-          {step === 'id' && <IdentityStep record={w.record} mrz={w.mrz} country={post.country} today={today} checked={w.idChecked} sample={isSample}
-            onRecord={(record) => save({ record, idChecked: false })} onMrz={(mrz) => save({ mrz, idChecked: false })} onCheck={() => setW((x) => ({ ...x, idChecked: true }))}
-            onSample={(isBad) => save({ record: SAMPLE_RECORD, mrz: isBad ? badSampleMrz(today) : SAMPLE_MRZ, idChecked: false })} />}
-          {step === 'review' && <ReviewStep country={post.country} review={w.review} canSend={!!findings} onSend={sendReview} onAdvance={advanceReview} />}
-          {step === 'sign' && <SignStep sign={w.sign} hash={hash} block={block} sides={chosen.sides} docs={docs} papers={papers} companyName={name(post.company)} workerName={workerName}
-            onSign={onSign} onMode={onMode} onPaper={onPaper} />}
-          <div className="flex justify-between gap-2">
-            <button type="button" className="btn-ghost" disabled={at === 0} onClick={() => setStep(STEPS[at - 1])}><Icon name="back" size={16} />{t('mid.prev')}</button>
-            {at < STEPS.length - 1 && <button type="button" className="btn-soft" onClick={() => setStep(STEPS[at + 1])}>{t('mid.next', { s: t(`mid.${STEPS[at + 1]}` as never) })}<Icon name="next" size={16} /></button>}
-          </div>
-        </div>
+      {started && step !== 'check' && stepNav}
+
+      <div className="space-y-4 min-w-0">
+        {step === 'check' && (!started
+          ? <StartCard country={post.country} reading={reading} onRead={(src, pages, text) => void readContract(src, pages, text)}
+              onDraft={() => begin('draft', draftFromPost(post))} onSample={() => begin('sample', riskyDraft(post))} onManual={() => begin('manual', draftFromPost(post))} />
+          : findings && <ResultView findings={findings} note={w.read ?? undefined} source={w.source!} terms={w.terms} salary={post.salary} country={post.country}
+              worker={chosen.sides.includes('worker')} chatAcc={chatAcc} onTerms={set} onNext={() => setStep('id')} onAgain={again} />)}
+        {step === 'check' && started && bad && <p className="text-sm text-danger-fg" role="alert">{t('c2.bad')}</p>}
+        {step === 'check' && started && stepNav}
+        {step === 'id' && <IdentityStep record={w.record} mrz={w.mrz} country={post.country} today={today} checked={w.idChecked} sample={isSample}
+          onRecord={(record) => save({ record, idChecked: false })} onMrz={(mrz) => save({ mrz, idChecked: false })} onCheck={() => setW((x) => ({ ...x, idChecked: true }))}
+          onSample={(isBad) => save({ record: SAMPLE_RECORD, mrz: isBad ? badSampleMrz(today) : SAMPLE_MRZ, idChecked: false })} />}
+        {step === 'review' && <ReviewStep country={post.country} review={w.review} canSend={!!findings} onSend={sendReview} onAdvance={advanceReview} />}
+        {step === 'sign' && (<>
+          <p className="text-sm text-muted">{t('c3.signIntro')}</p>
+          <FillCard fill={w.fill} priv={priv} onFill={setFill} onPrivate={setPrivate} employer={chosen.sides.includes('employer')}
+            fromPassport={parsed?.ok ? { passport: parsed.value.number, birth: w.record.birth } : null} />
+          {/* the AI reads the whole contract that will be signed (without the worker's private details) */}
+          <section className="card space-y-3" aria-labelledby="cf-go">
+            <h2 id="cf-go" className="h2 flex items-center gap-2"><Icon name="ai" size={18} className="text-primary" />{t('cf.go.h')}</h2>
+            <p className="text-sm text-muted">{t(canAi ? 'cf.go.d' : 'cf.go.dNoAi')}</p>
+            <button type="button" className="btn-soft w-full sm:w-auto justify-center" disabled={!!bad || ai === 'busy'} onClick={() => void checkAll()}><Icon name="ok" size={16} />{ai === 'busy' ? t('c2.ai.busy') : t('cf.go')}</button>
+            {ai && ai !== 'busy' && (ai.ok ? <div className="space-y-2 border-t border-line pt-3"><p className="text-sm font-semibold flex items-center gap-1.5"><Icon name="ai" size={15} />{t('cf.ai.h')}</p><AiCheckResult res={ai.result} left={ai.left} quoteKey="cf.ai.quote" /></div>
+              : <p className="text-sm text-muted">{t('c2.ai.fail', { why: t(`ai.why.${ai.reason}` as never) })}</p>)}
+            {!ai && w.aiVerdict && !aiStale && <p className={`text-sm flex items-center gap-1.5 ${aiHigh ? 'text-danger-fg font-semibold' : 'text-muted'}`}><Icon name={aiHigh ? 'alert' : 'ai'} size={15} />{t(`cf.ai.saved.${w.aiVerdict.verdict}` as never)}</p>}
+            {aiStale && <p className="text-sm text-warn-fg flex items-center gap-1.5"><Icon name="warn" size={15} />{t('cf.ai.stale')}</p>}
+            {aiHigh && <Warn tone="danger">{t('cf.ai.locked')}</Warn>}
+          </section>
+          <SignStep sign={w.sign} hash={hash} block={block} sides={chosen.sides} docs={docs} papers={papers} companyName={name(post.company)} workerName={workerName}
+            onSign={onSign} onMode={onMode} onPaper={onPaper} />
+        </>)}
+        {started && <div className="flex flex-wrap justify-between gap-2">
+          <button type="button" className="btn-ghost" disabled={at === 0} onClick={() => setStep(STEPS[at - 1])}><Icon name="back" size={16} />{t('mid.prev')}</button>
+          {at < STEPS.length - 1 && <button type="button" className="btn-soft" onClick={() => setStep(STEPS[at + 1])}>{t('mid.next', { s: t(`mid.${STEPS[at + 1]}` as never) })}<Icon name="next" size={16} /></button>}
+        </div>}
+        {started && <button type="button" className="btn-ghost text-sm" onClick={restart}><Icon name="renew" size={15} />{t('mid.restart')}</button>}
       </div>
+      <p className="text-xs text-muted">{t('c2.note')}</p>
     </Page>
   )
 }
 
 const flagVars = (f: ContractFinding, t: (k: never) => string) => Object.fromEntries(Object.entries(f.vars ?? {}).map(([k, v]) => [k, k === 'cur' ? t(`m.cur.${v}` as never) : typeof v === 'number' ? fmt(v) : v])) as never
-
-function Findings({ list }: { list: ContractFinding[] }) {
-  const { t } = useI18n()
-  if (!list.length) return <p className="text-sm text-ok-fg flex items-center gap-1.5" role="status"><Icon name="ok" size={16} />{t('c2.ok')}</p>
-  return (
-    <div className="space-y-2" role="status">
-      <p className="text-sm font-semibold text-danger-fg flex items-center gap-1.5"><Icon name="alert" size={16} />{t('c2.found', { n: list.length })}</p>
-      <ul className="space-y-2">{list.map((f) => (
-        <li key={f.flag} className={`rounded-lg border p-3 text-sm space-y-1 ${f.severity === 'high' ? 'border-danger-line bg-danger-bg text-danger-fg' : 'border-warn-line bg-warn-bg text-warn-fg'}`}>
-          <p className="font-medium">{t('c2.clause', { n: f.clause })} · {t(`c2.flag.${f.flag}` as never, flagVars(f, t as never))}</p>
-          <p className="text-xs">{t(`c2.why.${f.flag}` as never)}</p>
-          <p className="flex flex-wrap gap-1.5">{f.laws.map((l) => <span key={l} className="chip bg-surface3 text-ink border-line text-xs">{t(l as never)}</span>)}</p>
-        </li>))}</ul>
-      <p className="text-xs text-muted">{t('c2.notLegal')}</p>
-    </div>
-  )
-}
 
 /** one blank of the contract: typed freely, saved when it is left */
 function Field({ k, label, type = 'text', value, onSave }: { k: string; label: string; type?: string; value: string | undefined; onSave: (v: string) => void }) {

@@ -2,7 +2,7 @@
 // No server (local dev, demo mode) or anything unexpected → { ok: false }, and the page falls back or explains.
 import { getClient } from '../auth'
 import type { PostInput } from '../domain/match/logic'
-import type { AiAnswer, AiCheck, AiLang, AiReason, AiResponse, AiTranslation, AiTriage, AskTurn, ContractForAi, TriageInput } from './spec'
+import type { AiAnswer, AiCheck, AiLang, AiReason, AiResponse, AiTranslation, AiTriage, AskTurn, ContractForAi, TriageInput, AiContractRead } from './spec'
 
 const REASONS: AiReason[] = ['off', 'signin', 'limit', 'site', 'busy', 'refused', 'bad', 'error']
 
@@ -33,3 +33,5 @@ export const aiTranslate = (text: string, lang: AiLang) => call<AiTranslation>({
 /** the reader of a chat message with risk signals the rules did not catch: a plain caution (counted with their questions) */
 export const aiChatCheck = (message: string, lang: AiLang) => call<AiTriage>({ kind: 'chatcheck', lang, message })
 export const aiChatReport = (message: string, lang: AiLang) => call<AiTriage>({ kind: 'triage', lang, message })
+/** read a contract the worker received: photographed pages (data URLs, shrunk first) or its pasted text; counted with post checks */
+export const aiContractRead = (contract: { country: 'TH' | 'CN'; pages: string[]; text: string }, lang: AiLang) => call<AiContractRead>({ kind: 'contractread', lang, contract })

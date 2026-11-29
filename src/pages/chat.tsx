@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { tr } from '../i18n/core'
 import { useI18n } from '../i18n'
 import { NavLink, useSearchParam } from '../store'
+import { clearChatDraft, peekChatDraft } from '../chatDraft'
 import { useMatch } from '../matchData'
 import { useAuth } from '../auth'
 import { MAX_SLOTS, MAX_STRIKES, MAX_TEXT, PHRASES, closedBy, strikesOf, newMessage, offerSlots, pickSlot, type Chat, type ChatMsg, type Side } from '../domain/match/chat'
@@ -36,6 +37,9 @@ export function ChatPage() {
   const { user } = useAuth()
   const nameOf = useApplicantName()
   const accId = useSearchParam('acc')
+  // a message prepared on the contract check waits in the typing box (the person sends it)
+  const [draft] = useState(() => peekChatDraft(accId))
+  useEffect(() => { if (draft) clearChatDraft() }, [draft])
   const a = st.acceptances.find((x) => x.id === accId)
   const p = a && st.posts.find((x) => x.id === a.postId)
   const demo = accId === DEMO_ACC
@@ -85,7 +89,7 @@ export function ChatPage() {
           {switcher}
           <span className="text-xs text-muted">{t('ch.asNote')}</span></div>)}
       <div className="grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-4 items-start">
-        <Conversation key={side} full={full} onInterview={() => setFull(false)} onShare={() => { setFull(false); setTimeout(() => document.getElementById('ch-share')?.scrollIntoView({ block: 'start' }), 60) }} sub={`${position} · ${company}`} switcher={switcher} msgs={msgs} side={side} other={other} loading={remote && !loaded} introId={intro?.id} closed={closed} strikes={strikesOf(chat, side)} reported={reports.done} onReport={reports.report}
+        <Conversation key={side} draft={draft} full={full} onInterview={() => setFull(false)} onShare={() => { setFull(false); setTimeout(() => document.getElementById('ch-share')?.scrollIntoView({ block: 'start' }), 60) }} sub={`${position} · ${company}`} switcher={switcher} msgs={msgs} side={side} other={other} loading={remote && !loaded} introId={intro?.id} closed={closed} strikes={strikesOf(chat, side)} reported={reports.done} onReport={reports.report}
           onSend={(input) => { const r = newMessage(chat, side, input, newId(), at); if (r.ok) save({ ...chat, ...r.value }); return r.ok ? r.masked : null }} />
         <div className="space-y-4 min-w-0">
           <InterviewBox chat={chat} side={side} at={at} nowLocal={localStamp(now)} onSave={(c) => save({ ...chat, ...c })} />
@@ -101,10 +105,10 @@ export function ChatPage() {
  * covers the screen like a messaging app — a bar with back, the other side and "interview"; the messages scroll on their own
  * (the page behind does not move); the phrases on one swipeable line; the box to type at the bottom. Larger screens: a card.
  */
-function Conversation({ full, onInterview, onShare, sub, switcher, msgs, side, other, onSend, loading, introId, closed, strikes, reported, onReport }: { full: boolean; onInterview: () => void; onShare: () => void; sub: string; switcher: ReactNode; msgs: ChatMsg[]; side: Side; other: string; onSend: (i: { text?: string; phrase?: string }) => boolean | null; loading?: boolean; introId?: string; closed: Side | null; strikes: number; reported: Set<string>; onReport: (id: string, body: string, kinds: string[]) => Promise<boolean> }) {
+function Conversation({ draft, full, onInterview, onShare, sub, switcher, msgs, side, other, onSend, loading, introId, closed, strikes, reported, onReport }: { draft?: string; full: boolean; onInterview: () => void; onShare: () => void; sub: string; switcher: ReactNode; msgs: ChatMsg[]; side: Side; other: string; onSend: (i: { text?: string; phrase?: string }) => boolean | null; loading?: boolean; introId?: string; closed: Side | null; strikes: number; reported: Set<string>; onReport: (id: string, body: string, kinds: string[]) => Promise<boolean> }) {
   const { t } = useI18n()
   const N = useNames()
-  const [text, setText] = useState('')
+  const [text, setText] = useState(draft ?? '')
   const [masked, setMasked] = useState(false)
   const list = useRef<HTMLOListElement>(null)
   useEffect(() => { const el = list.current; if (el) el.scrollTop = el.scrollHeight }, [msgs.length, full]) // newest at the bottom, in view

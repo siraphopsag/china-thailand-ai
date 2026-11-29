@@ -101,9 +101,13 @@ describe('C. review and signing', () => {
 })
 
 describe('D. pages', () => {
-  it('the contract page shows the four steps of the middle system', () => {
+  it('the contract page opens with one question; the four steps of the middle system appear once the contract is checked (29 Nov 2026)', () => {
     const page = html(<ContractPage />)
-    for (const k of ['mid.check', 'mid.id', 'mid.review', 'mid.sign', 'mid.restart'] as const) expect(page, k).toContain(T(k))
+    expect(page).toContain(esc(tr('c3.q', undefined, 'th'))); expect(page).not.toContain(T('mid.id'))
+    const code = src('./pages/contract.tsx')
+    expect(code).toContain("<nav aria-label={t('mid.steps')} className=\"mid-steps\">"); expect(code).toContain("{started && step !== 'check' && stepNav}"); expect(code).toContain("{step === 'check' && started && stepNav}")
+    expect(code).toContain("const STEPS = ['check', 'id', 'review', 'sign'] as const"); expect(code).toContain('{t(`mid.${s}` as never)}'); expect(code).toContain("{t('mid.restart')}")
+    for (const k of ['mid.check', 'mid.id', 'mid.review', 'mid.sign', 'mid.restart'] as const) expect(T(k), k).not.toBe('')
   })
   it('the lobby tells one journey in three systems, every line is a link, every system names its laws', () => {
     const page = html(<Journey />)

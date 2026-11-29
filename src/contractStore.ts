@@ -6,6 +6,7 @@ import type { ContractTerms } from './domain/match/contract'
 import type { IdRecord } from './domain/match/mrz'
 import { cleanSignature, type Review, type SignState } from './domain/match/sign'
 import { EXTRA_LEN, EXTRA_MAX, FILL_MAX, type ContractFill } from './domain/match/basicContract'
+import { SOURCES, type ContractSource, type ReadNote } from './domain/match/contractRead'
 
 export interface ContractSave {
   terms?: ContractTerms
@@ -18,6 +19,9 @@ export interface ContractSave {
   fill?: ContractFill
   /** the AI's verdict on one text of the contract (its fingerprint); a high risk locks signing until the text changes */
   ai?: { hash: string; verdict: 'ok' | 'review' | 'high_risk'; at: string }
+  /** where the contract came from (29 Nov 2026) and what the AI read from it (never the photo) */
+  source?: ContractSource
+  read?: ReadNote
 }
 const KEY = 'call.contract.v1'
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -49,6 +53,12 @@ export function cleanContract(v: unknown): ContractSave {
     out.fill = fill
   }
   if (isObj(v.ai) && typeof v.ai.hash === 'string' && ['ok', 'review', 'high_risk'].includes(v.ai.verdict as string) && typeof v.ai.at === 'string') out.ai = { hash: v.ai.hash, verdict: v.ai.verdict as 'ok', at: v.ai.at }
+  if (SOURCES.includes(v.source as ContractSource)) out.source = v.source as ContractSource
+  if (isObj(v.read)) {
+    const r = v.read, s = (x: unknown, n: number) => (typeof x === 'string' ? x.slice(0, n) : '')
+    const concerns = (Array.isArray(r.concerns) ? r.concerns : []).filter(isObj).slice(0, 5).map((c) => ({ quote: s(c.quote, 200), plain: s(c.plain, 240), askTh: s(c.askTh, 200), askZh: s(c.askZh, 200) })).filter((c) => c.plain)
+    out.read = { summary: s(r.summary, 400), concerns, unknown: Array.isArray(r.unknown) && r.unknown.includes('daysOff') ? ['daysOff'] : [], ...(r.demo === true ? { demo: true } : {}) }
+  }
   return out
 }
 

@@ -44,7 +44,7 @@ describe('the basic employment contract', () => {
     const h = contractHtml({ th: [], zh: [] }, 'abc', 'x', 'y', null, papers)
     expect(h).toContain('สัญญาจ้างแรงงาน'); expect(h).toContain('劳动合同'); expect(h.match(/class="ln"/g)?.length).toBe(4)
     expect(h).toContain('พยาน คนที่ 1'); expect(h).toContain('见证人2'); expect(h).toContain('SHA-256: abc')
-    expect(src('./pages/contract.tsx')).toContain('<ContractPaperView papers={papers} />')
+    expect(src('./pages/contract.tsx')).toContain('<SignStep sign={w.sign} hash={hash} block={block} sides={chosen.sides} docs={docs} papers={papers}') // shown with the signatures
   })
 })
 
