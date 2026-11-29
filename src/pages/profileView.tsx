@@ -24,6 +24,7 @@ import { EmployerRating, WorkerRating } from './aftercare'
 import { StandingCard } from './standingView'
 import { SeekerBadge } from './seeker-verify'
 import { Page, VerifyTick, useApplicantName, useNames, useShowName } from './match'
+import { MIN_REVIEWS } from '../domain/match/standing'
 
 /** a soft colour per name, for the cover and the letter when there is no photo */
 const tone = (s: string) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6 }
@@ -109,7 +110,7 @@ export function CompanyProfile({ owner, employerId, name, b, posts }: { owner: s
   return (
     <div className="space-y-4">
       <ProfileHero owner={owner} name={name}
-        sub={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">{s ? <span className="inline-flex items-center gap-1 text-ink font-semibold"><Icon name="star" size={15} className="er-gold" />{s.avg.toFixed(1)}<span className="text-muted font-normal">({t('er.count', { n: s.n })})</span></span> : <span>{t('er.none')}</span>}
+        sub={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">{s ? <span className="inline-flex items-center gap-1 text-ink font-semibold"><Icon name="star" size={15} className="er-gold" />{s.n < MIN_REVIEWS ? t('sd.new') : s.avg.toFixed(1)}<span className="text-muted font-normal">({t('er.count', { n: s.n })})</span></span> : <span>{t('er.none')}</span>}
           {b.industry && <span>· {N.industry(b.industry)}</span>}</span>}
         badges={<>{verified && <span className="chip bg-ok-bg text-ok-fg border-ok-line"><VerifyTick post={verified} size={13} />{t('pv.verified')}</span>}
           {b.size && <span className="chip bg-surface3 border-line">{t('pe.b.people', { n: b.size })}</span>}{b.since && <span className="chip bg-surface3 border-line">{t('pe.b.sinceN', { y: b.since })}</span>}</>}
@@ -157,7 +158,7 @@ export function PersonProfile({ owner, seekerId, name, w, sub, skills }: { owner
   return (
     <div className="space-y-4">
       <ProfileHero owner={owner} name={name} sub={sub}
-        badges={<><SeekerBadge seekerId={seekerId} />{s && <span className="chip bg-surface3 border-line"><Icon name="star" size={13} className="er-gold" />{s.avg.toFixed(1)} · {t('er.count', { n: s.n })}</span>}
+        badges={<><SeekerBadge seekerId={seekerId} />{s && <span className="chip bg-surface3 border-line"><Icon name="star" size={13} className="er-gold" />{s.n < MIN_REVIEWS ? t('sd.new') : s.avg.toFixed(1)} · {t('er.count', { n: s.n })}</span>}
           {years > 0 && <span className="chip bg-surface3 border-line"><Icon name="employment" size={13} />{t('pv.years', { n: years })}</span>}</>} />
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-4 items-start">
         <div className="space-y-4 min-w-0">

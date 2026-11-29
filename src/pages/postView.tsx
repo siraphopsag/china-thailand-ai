@@ -18,6 +18,7 @@ import { WorkplaceMap } from '../components/workplaceMap'
 import { Icon, type IconName } from '../components/icons'
 import { ReachRings, VerifyTick, useNames } from './match'
 import { ReportButton } from './safety'
+import { MIN_REVIEWS } from '../domain/match/standing'
 
 const BEN_ICON: Record<Benefit, IconName> = { housing: 'home', meals: 'meals', insurance: 'shield', workDocs: 'documents' }
 /** the topic colour of a line by its icon (owner, 29 Nov 2026) */
@@ -54,7 +55,7 @@ export function PostHero({ p, mine, badges, notice, below, applyTo }: { p: Post;
           <div className="min-w-0 pb-0.5">
             <p className="text-sm text-muted flex flex-wrap items-center gap-x-1.5">
               <NavLink to={mine ? 'profile?id=me' : `profile?id=${encodeURIComponent(p.employerId)}&k=e`} className="font-semibold text-ink hover:text-primary underline-offset-4 hover:underline">{p.company}</NavLink><VerifyTick post={p} />
-              {s && <span className="inline-flex items-center gap-1"><Icon name="star" size={13} className="er-gold" />{s.avg.toFixed(1)} <span className="text-xs">({t('er.count', { n: s.n })})</span></span>}
+              {s && <span className="inline-flex items-center gap-1"><Icon name="star" size={13} className="er-gold" />{s.n < MIN_REVIEWS ? t('sd.new') : s.avg.toFixed(1)} <span className="text-xs">({t('er.count', { n: s.n })})</span></span>}
             </p>
           </div>
         </div>
@@ -180,7 +181,7 @@ export function CompanyBox({ p, mine }: { p: Post; mine: boolean }) {
       <div className="flex items-center gap-3">
         <div className={`pp-logo pp-logo-sm pv-tone-${k}`}>{media.avatar ? <img src={media.avatar} alt="" className="w-full h-full object-cover" /> : <span aria-hidden>{(p.company.trim()[0] ?? '?').toUpperCase()}</span>}</div>
         <div className="min-w-0"><p className="font-bold flex items-center gap-1.5">{p.company}<VerifyTick post={p} /></p>
-          <p className="text-sm text-muted">{s ? <span className="inline-flex items-center gap-1"><Icon name="star" size={13} className="er-gold" />{s.avg.toFixed(1)} · {t('er.count', { n: s.n })}</span> : t('er.none')}</p></div>
+          <p className="text-sm text-muted">{s ? <span className="inline-flex items-center gap-1"><Icon name="star" size={13} className="er-gold" />{s.n < MIN_REVIEWS ? t('sd.new') : s.avg.toFixed(1)} · {t('er.count', { n: s.n })}</span> : t('er.none')}</p></div>
       </div>
       {(b.industry || b.size || b.since) && <p className="flex flex-wrap gap-1.5">{b.industry && <span className="chip bg-surface3 border-line text-xs">{N.industry(b.industry)}</span>}{b.size && <span className="chip bg-surface3 border-line text-xs">{t('pe.b.people', { n: b.size })}</span>}{b.since && <span className="chip bg-surface3 border-line text-xs">{t('pe.b.sinceN', { y: b.since })}</span>}</p>}
       {b.about ? <p className="text-sm whitespace-pre-wrap">{b.about}</p> : <p className="text-sm text-muted">{t('pv.about.none')}</p>}

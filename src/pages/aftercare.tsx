@@ -45,6 +45,8 @@ export function AftercarePanel({ c, caseKey, seekerId, employerId, country, prov
   if (!arrival) return null
   const states = checkinStates(arrival, a.checkins, today)
   const open = states.find((s) => s.state === 'open')
+  // no check-in left to come (the rest done or missed): say nothing rather than "next: today" (found testing, 29 Nov 2026)
+  const nextCheck = states.find((s) => s.state === 'upcoming')
   const { mode } = useMatch()
   const [falseFail, setFalseFail] = useState(false)
   const act = async (id: string, x: ComplaintAction) => {
@@ -71,7 +73,7 @@ export function AftercarePanel({ c, caseKey, seekerId, employerId, country, prov
         {sent && !open && <p className="text-sm text-ok-fg flex items-center gap-1.5" role="status"><Icon name="ok" size={16} />{t('ac.thanks')}</p>}
         {open ? <CheckinForm key={open.day} day={open.day} onDone={(ci) => { save({ ...a, checkins: [...a.checkins, { ...ci, silent: hasSecret(ci.note, a.secret) }] }); setSent(true) }} atNow={atNow} />
           : states.every((s) => s.state === 'done') ? <p className="text-sm text-ok-fg flex items-center gap-1.5"><Icon name="ok" size={16} />{t('ac.allDone')}</p>
-          : <p className="text-sm text-muted">{t('ac.next', { d: N.day(states.find((s) => s.state === 'upcoming')?.due ?? today) })}</p>}
+          : nextCheck ? <p className="text-sm text-muted">{t('ac.next', { d: N.day(nextCheck.due) })}</p> : null}
         <SecretWord secret={a.secret} onSet={(secret) => save({ ...a, secret })} />
         {jobClosed(a.checkins, a.complaints) && <p className="rounded-xl border border-ok-line bg-ok-bg text-ok-fg p-3 text-sm flex items-start gap-2" role="status"><Icon name="verified" size={16} className="mt-0.5 shrink-0" /><span><b>{t('wr.closed')}</b> {t('wr.closed.d')}</span></p>}
         {canReview(a.checkins) && <ReviewBox review={a.review} employerId={employerId} atNow={atNow} onSave={(review) => save({ ...a, review })} />}

@@ -73,3 +73,13 @@ describe('the team reads before deciding (found while testing with two demo acco
     expect(v).toContain('recentWarnings(r.warningList, limitNow)')
   })
 })
+
+describe('stars: no average under 3 reviews anywhere a person sees them (found testing with two demo accounts, 29 Nov 2026)', () => {
+  it('the post page and profile pages say "new" below 3 reviews, as the rating chips do', () => {
+    for (const f of ['src/pages/postView.tsx', 'src/pages/profileView.tsx']) {
+      const v = readFileSync(f, 'utf8')
+      expect(v.match(/s\.n < MIN_REVIEWS \? t\('sd\.new'\) : s\.avg\.toFixed\(1\)/g)?.length, f).toBe(2)
+      expect(v).not.toMatch(/\{s\.avg\.toFixed\(1\)\}/)
+    }
+  })
+})
