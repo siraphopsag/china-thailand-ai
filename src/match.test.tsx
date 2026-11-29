@@ -352,8 +352,11 @@ describe('admin gate', () => {
     const page = html(<BackofficePage />) // AuthProvider enabled={false}: no accounts at all
     expect(page).not.toContain(T('m.adm.gate'))
     expect(page).toContain(T('m.adm.demo'))
-    // owner, 19 Oct 2026: the same overview figures as the live site, counted from the sample data
-    expect(page).toContain(T('m.adm.stats')); expect(page).toContain(T('m.adm.st.users')); expect(page).toContain(T('m.adm.st.acc'))
+    // owner, 19 Oct 2026: the same overview figures as the live site, counted from the sample data — in the demo tools tab since
+    // 29 Nov 2026 (the first tab is the team's to-do list)
+    expect(page).toContain(T('ad.tab.todo' as MsgKey)); expect(page).toContain(T('ad.tab.tools' as MsgKey))
+    const m = readFileSync(new URL('./pages/match.tsx', import.meta.url), 'utf8')
+    for (const k of ['m.adm.stats', 'm.adm.st.users', 'm.adm.st.acc']) expect(m).toContain(`'${k}'`)
   })
 })
 

@@ -27,7 +27,8 @@ import { VerifyCard } from './case'
 import { NeedVerifySeeker, SeekerVerifyCard, seekerLevel, useSeekerVerify } from './seeker-verify'
 import { VerifyOverview } from './dataMap'
 import { TeamStanding } from './standingView'
-import { FalseButton } from './aftercare'
+import { AdminInbox, useInbox } from './adminInbox'
+import { caseFlags } from '../domain/match/inbox'
 import { BusinessCard, WorkCard } from './profileExtra'
 import { currentStep, stepsDone } from '../domain/match/cases'
 import { SimTools } from './simtools'
@@ -907,26 +908,29 @@ export { HelpPage } from './help'
    needs attention, then one tab each for verification requests, reports, cases and posts — compact rows, smaller type. On a
    computer the page takes exactly the screen and long lists turn into pages; a post's details open in a side panel. Arrow keys
    move between the tabs. */
-type AdminTab = 'overview' | 'verify' | 'reports' | 'cases' | 'posts' | 'standing' | 'sim'
-const ADMIN_TABS: { k: AdminTab; icon: IconName }[] = [{ k: 'overview', icon: 'overview' }, { k: 'verify', icon: 'shield' }, { k: 'reports', icon: 'alert' }, { k: 'cases', icon: 'plane' }, { k: 'posts', icon: 'posts' }, { k: 'standing', icon: 'users' }, { k: 'sim', icon: 'sim' }]
+// owner, 29 Nov 2026 ("make the admin pages easier"): one to-do list first, then cases, posts and accounts; the demo tools last
+type AdminTab = 'todo' | 'cases' | 'posts' | 'accounts' | 'tools'
+const ADMIN_TABS: { k: AdminTab; icon: IconName; label: string }[] = [{ k: 'todo', icon: 'bell', label: 'ad.tab.todo' }, { k: 'cases', icon: 'plane', label: 'm.adm.tab.cases' }, { k: 'posts', icon: 'posts', label: 'm.adm.tab.posts' }, { k: 'accounts', icon: 'users', label: 'ad.tab.accounts' }, { k: 'tools', icon: 'sim', label: 'ad.tab.tools' }]
 const ROW = 'rounded-xl border border-line bg-surface px-4 py-3 text-sm'
 export function BackofficePage() {
   const { t } = useI18n()
   const N = useNames()
-  const { st, now, pool, deletePost, stats, mode, pendingVerifications, decideVerification, reports, moderate, markReportFalse } = useMatch()
+  const { st, now, pool, deletePost, stats, mode, decideVerification, moderate, markReportFalse } = useMatch()
   const { isAdmin, status } = useAuth()
   // owner, 18 Oct 2026: the demo build without accounts (local preview, sample data only) shows the back office so it can be
   // demonstrated; wherever accounts exist (the live site, also when it is offline) it stays administrators-only
   const demo = !isAdmin && status === 'off'
   const nameOf = useApplicantName()
-  const [tab, setTab] = useState<AdminTab>('overview')
+  const [tab, setTab] = useState<AdminTab>('todo')
   const [postOpen, setPostOpen] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ tone: 'info' | 'danger'; text: string } | null>(null)
   const [ask, askDialog] = useConfirm()
+  const inbox = useInbox(isAdmin || demo)
   if (!isAdmin && !demo) return <Page title={t('m.adm.title')}><Warn>{t('m.adm.gate')}</Warn></Page>
   const people = [{ ...st.me, name: t('m.adm.you') }, ...st.seekers]
   const openCases = st.cases.filter((c) => currentStep(c) !== null)
-  const count: Record<AdminTab, number> = { overview: 0, verify: pendingVerifications.length, reports: reports.length, cases: openCases.length, posts: st.posts.length, standing: 0, sim: 0 }
+  const count: Record<AdminTab, number> = { todo: inbox.items.length, cases: openCases.length, posts: st.posts.length, accounts: 0, tools: 0 }
+  const flags = caseFlags(inbox.items)
   // owner, 19 Oct 2026: the demo build shows the same overview figures as the live site, counted from its sample data
   const employers = new Set(st.posts.map((p) => p.employerId)).size, seekers = st.seekers.length + 1
   const figures = mode === 'remote' ? stats : demo ? { users: employers + seekers, employers, seekers, posts: st.posts.length,
@@ -952,92 +956,45 @@ export function BackofficePage() {
   const detail = postOpen ? st.posts.find((p) => p.id === postOpen) : undefined
 
   return (
-    <Page title={t('m.adm.title')} sub={t('m.adm.sub2')} fit body="flex flex-col gap-3"
+    <Page title={t('m.adm.title')} sub={t('ad.sub')} fit body="flex flex-col gap-3"
       actions={<NavLink to="analytics" className="btn-ghost text-sm !rounded-full"><Icon name="chart" size={15} />{t('m.an.title')}</NavLink>}>
       <Toast msg={msg} />
       {askDialog}
       {demo && <div className="shrink-0"><Warn tone="info">{t('m.adm.demo')}</Warn></div>}
       <div role="tablist" aria-label={t('m.adm.tabs')} onKeyDown={keys} className="shrink-0 flex flex-wrap gap-1 rounded-2xl border border-line bg-surface p-1">
-        {ADMIN_TABS.map(({ k, icon }) => (
+        {ADMIN_TABS.map(({ k, icon, label }) => (
           <button key={k} id={`adm-tab-${k}`} type="button" role="tab" aria-selected={tab === k} aria-controls="adm-panel" tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)}
             className={`min-h-[40px] px-3.5 rounded-xl text-sm inline-flex items-center gap-2 ${tab === k ? 'seg-on' : 'hover:bg-surface3'}`}>
-            <Icon name={icon} size={15} />{t(`m.adm.tab.${k}` as never)}
-            {count[k] > 0 && k !== 'overview' && <span className={`min-w-[20px] h-5 px-1.5 rounded-full text-[0.6875rem] font-bold grid place-items-center ${tab === k ? 'bg-onprimary text-primary' : (k === 'verify' || k === 'reports') ? 'bg-danger-fg text-page' : 'bg-surface3 text-muted'}`}>{count[k]}</span>}
+            <Icon name={icon} size={15} />{t(label as never)}
+            {count[k] > 0 && <span className={`min-w-[20px] h-5 px-1.5 rounded-full text-[0.6875rem] font-bold grid place-items-center ${tab === k ? 'bg-onprimary text-primary' : k === 'todo' ? 'bg-danger-fg text-page' : 'bg-surface3 text-muted'}`}>{count[k]}</span>}
           </button>))}
       </div>
 
       <section id="adm-panel" role="tabpanel" aria-labelledby={`adm-tab-${tab}`} className="space-y-3 fit:flex-1 fit:min-h-0 fit:flex fit:flex-col fit:overflow-hidden">
-        {/* simulated data: the generator and clearing (owner, Oct 2026) */}
-        {tab === 'sim' && <SimTools />}
-        {/* stars, warnings and appeals; reported chat messages (owner, 29 Nov 2026) */}
-        {tab === 'standing' && <TeamStanding />}
-        {tab === 'overview' && (<>
-          <h2 className="text-base font-semibold">{t('m.adm.attn')}</h2>
-          <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3">{(['verify', 'reports', 'cases', 'posts'] as const).map((k) => (
-            <li key={k}><button type="button" onClick={() => go(k)} className="w-full text-left glass-card p-4 space-y-1">
-              <span className="text-xs text-muted flex items-center justify-between gap-2">{t(`m.adm.tab.${k}` as never)}<Icon name={ADMIN_TABS.find((x) => x.k === k)!.icon} size={15} /></span>
-              <span className="block text-3xl font-bold">{count[k]}</span>
-              <span className="block text-xs text-muted">{t(`m.adm.attn.${k}` as never)}</span>
-            </button></li>))}</ul>
+        {tab === 'todo' && <AdminInbox inbox={inbox} onAccounts={() => go('accounts')} onModerate={(id, action) => void decideR(id, action)} onVerify={(id, ok) => void decideV(id, ok)} onMsg={setMsg}
+          onReportFalse={async (id) => { const ok = await markReportFalse(id); setMsg(ok ? { tone: 'info', text: t('m.adm.moderated') } : { tone: 'danger', text: t('fr.fail') }) }} />}
+        {/* stars, warnings and appeals; ID card photos; reported chat messages (owner, 29 Nov 2026) */}
+        {tab === 'accounts' && <div className="fit:overflow-y-auto fit:pr-1"><TeamStanding /></div>}
+        {/* figures, the demo clock and simulated data: for demos and tests, not the team's daily work */}
+        {tab === 'tools' && (<div className="space-y-3 fit:overflow-y-auto fit:pr-1">
+          <p className="text-sm text-muted">{t('ad.tools.d')}</p>
           {figures && (
             <div className="space-y-2"><h2 className="text-base font-semibold">{t('m.adm.stats')}</h2>
               <dl className="grid grid-cols-3 lg:grid-cols-6 gap-2">{([['m.adm.st.users', figures.users], ['m.adm.st.employers', figures.employers], ['m.adm.st.seekers', figures.seekers], ['m.adm.st.posts', figures.posts], ['m.adm.st.posts7', figures.posts_7d], ['m.adm.st.acc', figures.acceptances]] as const).map(([k, v]) => (
                 <div key={k} className={ROW}><dt className="text-xs text-muted">{t(k)}</dt><dd className="text-xl font-bold">{v}</dd></div>))}</dl></div>)}
           <div className={`${ROW} space-y-2`}><p className="font-medium">{t('m.adm.demoClock')}</p><ClockControls /></div>
+          <SimTools />
           <p className="text-xs text-muted">{t('m.adm.ai')}</p>
-        </>)}
-
-        {tab === 'verify' && (<>
-          <p className="text-xs text-muted shrink-0">{t('m.adm.verifyCheck')}</p>
-          <p className="text-xs text-muted shrink-0">{t('m.adm.verifyPerson')}</p>
-          <div className="fit:flex-1 fit:min-h-0"><PagedList items={pendingVerifications} rowH={66} keyOf={(v) => v.id ?? 'me'} empty={empty(t('m.adm.verifyNone'))} render={(v) => (
-            <div className={`${ROW} flex flex-wrap items-center justify-between gap-3`}>
-              <div className="min-w-0"><p className="font-semibold">{v.company || '—'} <span className="font-normal text-muted">· {v.name}</span></p>
-                <p className="text-xs text-muted">{t(`geo.c.${v.country}` as never)} · {v.kind === 'person'
-                  ? <span className="inline-flex items-center gap-1"><Icon name="personCheck" size={12} />{t('m.vf.asPerson', { d: v.phone4 ?? '' })}</span>
-                  : <span className="font-mono">{v.regNo}</span>}{v.at ? ` · ${N.dayTime(Date.parse(v.at))}` : ''}</p></div>
-              <div className="flex gap-2"><button type="button" className="btn-primary text-sm" onClick={() => void decideV(v.id, true)}><Icon name="ok" size={15} />{t('m.adm.approve')}</button>
-                <button type="button" className="btn-ghost text-sm text-danger-fg" onClick={() => void decideV(v.id, false)}>{t('m.adm.reject')}</button></div>
-            </div>)} /></div>
-        </>)}
-
-        {tab === 'reports' && (
-          <div className="fit:flex-1 fit:min-h-0"><PagedList items={reports} rowH={150} keyOf={(g) => g.postId} empty={empty(t('m.adm.reportsNone'))} render={(g) => {
-            const p = st.posts.find((x) => x.id === g.postId)
-            return (
-              <div className={`${ROW} space-y-2`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold min-w-0">{p ? <NavLink to={`post?id=${p.id}`} className="hover:underline underline-offset-4">{p.position} · {p.company}</NavLink> : t('m.adm.reportsGone')}</p>
-                  <p className="flex flex-wrap gap-1.5">{g.held && <span className="chip bg-danger-bg text-danger-fg border-danger-line"><Icon name="ai" size={12} />{t('m.adm.held')}</span>}
-                    {g.count > 0 && <span className="chip bg-danger-bg text-danger-fg border-danger-line"><Icon name="alert" size={12} />{t('m.adm.reportsBy', { n: g.count })}</span>}
-                    {p?.hidden && <span className="chip bg-warn-bg text-warn-fg border-warn-line"><Icon name="eyeOff" size={12} />{t('m.adm.hidden')}</span>}</p>
-                </div>
-                {/* owner, Oct 2026: the AI's findings are not saved with the post (label only) */}
-                {g.held && <p className="text-xs text-muted">{t('m.adm.heldNote')}</p>}
-                <p className="flex flex-wrap gap-1.5">{Object.entries(g.reasons).map(([k, n]) => <span key={k} className="chip bg-surface3 border-line">{t(`m.rpt.r.${k}` as never)} × {n}</span>)}</p>
-                {g.notes.length > 0 && <p className="text-xs text-muted line-clamp-1">{g.notes.map((n) => `“${n}”`).join(' · ')}</p>}
-                {!!g.items?.length && <details className="text-xs"><summary className="cursor-pointer text-muted">{t('fr.each')} ({g.items.length})</summary>
-                  <ul className="mt-1.5 space-y-1.5">{g.items.map((r) => (
-                    <li key={r.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-2 py-1.5">
-                      <span className="chip bg-surface3 border-line">{t(`m.rpt.r.${r.reason}` as never)}</span>
-                      <span className="min-w-0 flex-1 break-words">{r.note ? `“${r.note}”` : '—'}</span>
-                      <FalseButton small onConfirm={async () => { const ok = await markReportFalse(r.id); setMsg(ok ? { tone: 'info', text: t('m.adm.moderated') } : { tone: 'danger', text: t('fr.fail') }) }} />
-                    </li>))}</ul></details>}
-                {p && <div className="flex flex-wrap gap-2">
-                  <button type="button" className="btn-ghost text-sm" onClick={() => void decideR(g.postId, 'dismiss')}><Icon name="ok" size={15} />{t(g.held ? 'm.adm.release' : 'm.adm.dismiss')}</button>
-                  <button type="button" className="btn-ghost text-sm text-danger-fg" onClick={() => void decideR(g.postId, 'remove')}><Icon name="trash" size={15} />{t('m.adm.remove')}</button>
-                  {!p.employerId.startsWith('sample:') && mode !== 'local' && <button type="button" className="btn-ghost text-sm text-danger-fg" onClick={() => void decideR(g.postId, 'suspend')}><Icon name="lock" size={15} />{t('m.adm.suspend')}</button>}
-                </div>}
-              </div>)
-          }} /></div>)}
+        </div>)}
 
         {tab === 'cases' && (
-          <div className="fit:flex-1 fit:min-h-0"><PagedList items={[...st.cases].sort((a, b) => Number(currentStep(a) === null) - Number(currentStep(b) === null))} rowH={62} keyOf={(c) => c.id} empty={empty(t('m.adm.casesNone'))} render={(c) => {
+          <div className="fit:flex-1 fit:min-h-0"><PagedList items={[...st.cases].sort((a, b) => Number(!!flags.get(b.id)) - Number(!!flags.get(a.id)) || Number(currentStep(a) === null) - Number(currentStep(b) === null))} rowH={62} keyOf={(c) => c.id} empty={empty(t('m.adm.casesNone'))} render={(c) => {
             const p = st.posts.find((x) => x.id === c.postId), a = st.acceptances.find((x) => x.id === c.accId), cur = currentStep(c)
             return (
               <div className={`${ROW} flex flex-wrap items-center justify-between gap-3`}>
                 <div className="min-w-0"><p className="font-semibold truncate">{p ? `${p.position} · ${p.company}` : '—'}</p>
-                  <p className="text-xs text-muted truncate">{a ? nameOf(a) : '—'} · {cur ? t(`m.cs.s.${cur}` as never) : t('m.cs.n.closed')} · {t('m.cs.progress', { n: stepsDone(c) })}</p></div>
+                  <p className="text-xs text-muted truncate">{a ? nameOf(a) : '—'} · {cur ? t(`m.cs.s.${cur}` as never) : t('m.cs.n.closed')} · {t('m.cs.progress', { n: stepsDone(c) })}</p>
+                  {flags.get(c.id) && <p className="text-xs font-semibold text-danger-fg flex items-center gap-1"><Icon name="alert" size={12} />{t('ad.caseFlags', { c: flags.get(c.id)!.complaints, a: flags.get(c.id)!.alerts })}</p>}</div>
                 <NavLink to={`case?id=${c.id}`} className="btn-ghost text-sm"><Icon name="plane" size={15} />{t('m.cs.open')}</NavLink>
               </div>)
           }} /></div>)}

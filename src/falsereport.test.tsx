@@ -57,7 +57,7 @@ describe('the team’s button', () => {
     expect(v).toContain("{t('fr.d')}"); expect(v).toContain("{t('fr.confirm')}")
     expect(v).toContain("{(cm.status === 'checking' || cm.status === 'needMore') && !cm.urgent && <FalseButton")
     expect(readFileSync('src/pages/standingView.tsx', 'utf8')).toContain('<FalseButton onConfirm={async () => setFalseFail(!(await markFalse(r.id)))} />')
-    expect(readFileSync('src/pages/match.tsx', 'utf8')).toContain('const ok = await markReportFalse(r.id)')
+    expect(readFileSync('src/pages/match.tsx', 'utf8')).toContain('const ok = await markReportFalse(id)'); expect(readFileSync('src/pages/adminInbox.tsx', 'utf8')).toContain('<FalseButton small onConfirm={() => onReportFalse(r.id)} />')
   })
   it('every message has Thai, Chinese and English', () => {
     for (const [k, v] of Object.entries(false30)) { expect(v.length, k).toBe(3); for (const x of v) expect(x.trim().length, k).toBeGreaterThan(0) }

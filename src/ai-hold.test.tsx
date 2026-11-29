@@ -164,13 +164,13 @@ describe('on screen', () => {
     expect(html(<Probe />, heldState())).toBe('post-held:held')
     expect(html(<Probe />, seedState(NOW))).toBe('')
     const page = html(<BackofficePage />, heldState()) // the demo build without accounts shows the back office
-    expect(page).toMatch(/id="adm-tab-reports"[^]*?>1<\/span><\/button>/)
-    expect(page).toContain(T('m.adm.attn.reports'))
-    const m = src('./pages/match.tsx')
-    expect(m).toContain("{g.held && <span className=\"chip bg-danger-bg text-danger-fg border-danger-line\"><Icon name=\"ai\" size={12} />{t('m.adm.held')}</span>}")
-    expect(m).toContain("{g.held && <p className=\"text-xs text-muted\">{t('m.adm.heldNote')}</p>}")
-    expect(m).toContain("{t(g.held ? 'm.adm.release' : 'm.adm.dismiss')}")
-    for (const a of ["decideR(g.postId, 'dismiss')", "decideR(g.postId, 'remove')", "decideR(g.postId, 'suspend')"]) expect(m).toContain(a)
+    // 29 Nov 2026: it waits in the to-do list, labelled, with release · remove · suspend on the card
+    expect(page).toMatch(/id="adm-tab-todo"[^]*?>[1-9]\d*<\/span><\/button>/)
+    expect(page).toContain(T('ad.k.held' as MsgKey)); expect(page).toContain(T('m.adm.release'))
+    const m = src('./pages/adminInbox.tsx')
+    expect(m).toContain("{t(x.held ? 'm.adm.release' : 'm.adm.dismiss')}")
+    for (const a of ["onModerate(x.postId, 'dismiss')", "onModerate(x.postId, 'remove')", "onModerate(x.postId, 'suspend')"]) expect(m).toContain(a)
+    expect(src('./pages/match.tsx')).toContain('onModerate={(id, action) => void decideR(id, action)}')
     expect(src('./matchData.tsx')).toContain("if (!p?.held || action === 'suspend') return fail('state')") // the demo has no accounts to suspend
   })
 })

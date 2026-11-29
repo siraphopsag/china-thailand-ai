@@ -211,7 +211,7 @@ describe('round 2 (owner, Oct 2026)', () => {
   it('the back office is in tabs (arrow keys move between them) with compact rows; job titles stay headings', () => {
     const m = src('./pages/match.tsx')
     expect(m).toContain(`role="tablist" aria-label={t('m.adm.tabs')} onKeyDown={keys}`)
-    expect(m).toContain(`[{ k: 'overview', icon: 'overview' }, { k: 'verify', icon: 'shield' }, { k: 'reports', icon: 'alert' }, { k: 'cases', icon: 'plane' }, { k: 'posts', icon: 'posts' }, { k: 'standing', icon: 'users' }, { k: 'sim', icon: 'sim' }]`) // + simulated data (owner, Oct 2026), + accounts and chats (29 Nov 2026)
+    expect(m).toContain(`[{ k: 'todo', icon: 'bell', label: 'ad.tab.todo' }, { k: 'cases', icon: 'plane', label: 'm.adm.tab.cases' }, { k: 'posts', icon: 'posts', label: 'm.adm.tab.posts' }, { k: 'accounts', icon: 'users', label: 'ad.tab.accounts' }, { k: 'tools', icon: 'sim', label: 'ad.tab.tools' }]`) // + simulated data (owner, Oct 2026), + accounts and chats (29 Nov 2026)
     expect(m).toContain('role="tabpanel"'); expect(m).toContain("tabIndex={tab === k ? 0 : -1}")
   })
   it('the activity grid keeps a small fixed size instead of stretching across the page', () => {

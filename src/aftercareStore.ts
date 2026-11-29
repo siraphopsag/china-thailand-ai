@@ -4,7 +4,7 @@
 // browser (localStorage 'call.aftercare.v1'); "Start again" on the demo clears its entry.
 import { useCallback, useEffect, useState } from 'react'
 import type { CheckIn, Complaint, EmployerReview } from './domain/match/aftercare'
-import { useAuth } from './auth'
+import { getClient, useAuth } from './auth'
 import { useMatch } from './matchData'
 import { ME, MY_EMPLOYER } from './domain/match/types'
 import { isUuid, useRemoteAftercare, useRemoteReviews, type SyncProblem } from './shared'
@@ -74,4 +74,40 @@ function useLocalReviews(employerId: string): EmployerReview[] {
   const [rs, setRs] = useState(() => reviewsFor(employerId))
   useEffect(() => { setRs(reviewsFor(employerId)); const on = () => setRs(reviewsFor(employerId)); window.addEventListener(EVT, on); return () => window.removeEventListener(EVT, on) }, [employerId])
   return rs
+}
+
+/**
+ * The team's view of every case's aftercare (owner, 29 Nov 2026: the to-do list in the back office). Administrators may read every
+ * row (SQL 0014) and save through aftercare_save like the case page does; the local demo reads this browser's records.
+ */
+export function useTeamAftercare(enabled: boolean) {
+  const { mode } = useMatch()
+  const remote = mode === 'remote'
+  const localMap = () => new Map(Object.entries(readAll()).map(([k, v]) => [k, cleanAftercare(v)]))
+  const [map, setMap] = useState<Map<string, Aftercare>>(() => (remote ? new Map() : localMap()))
+  const [problem, setProblem] = useState<SyncProblem>(null)
+  const [loaded, setLoaded] = useState(!remote) // this browser's records are there at once
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    if (!enabled) return
+    if (!remote) {
+      const load = () => { setMap(localMap()); setLoaded(true) }
+      load(); window.addEventListener(EVT, load); return () => window.removeEventListener(EVT, load)
+    }
+    let alive = true
+    void getClient().then(async (sb) => {
+      const { data, error } = await sb.from('aftercare').select('seeker_id, case_key, data').limit(1000)
+      if (!alive) return
+      if (error) { setProblem(/PGRST|42P01|does not exist/i.test(error.message ?? '') ? 'dbOld' : 'network'); setLoaded(true); return }
+      setMap(new Map(((data ?? []) as { seeker_id: string; case_key: string; data: unknown }[]).map((r) => [`${r.seeker_id}:${r.case_key}`, cleanAftercare(r.data)])))
+      setProblem(null); setLoaded(true)
+    }).catch(() => { if (alive) { setProblem('network'); setLoaded(true) } })
+    return () => { alive = false }
+  }, [enabled, remote, tick])
+  const get = useCallback((caseId: string, seekerId: string) => map.get(remote ? `${seekerId}:${caseId}` : caseId), [map, remote])
+  const save = useCallback(async (caseId: string, seekerId: string, next: Aftercare) => {
+    if (!remote) { saveAftercare(caseId, next); return true }
+    try { const sb = await getClient(); const { error } = await sb.rpc('aftercare_save', { p_seeker: seekerId, p_key: caseId, p_data: next }); setTick((n) => n + 1); return !error } catch { return false }
+  }, [remote])
+  return { get, save, problem, loaded, remote }
 }
