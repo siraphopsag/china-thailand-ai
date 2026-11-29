@@ -12,7 +12,7 @@ import { data } from '../locales/data.js'
 import type { PostInput } from '../domain/match/logic.js'
 import { EVIDENCE, PROBLEMS, type ProblemKind } from '../domain/match/reportPack.js'
 
-export type AiKind = 'check' | 'ask' | 'contract' | 'translate' | 'triage'
+export type AiKind = 'check' | 'ask' | 'contract' | 'translate' | 'triage' | 'chatcheck'
 export type AiLang = 'th' | 'zh' | 'en'
 export const AI_LANGS: AiLang[] = ['th', 'zh', 'en']
 /** Claude's default model (paid, used only when ANTHROPIC_API_KEY is set); the owner can change it in Vercel (AI_MODEL) */
@@ -288,6 +288,16 @@ work, threats or force. A question ("will you keep my passport?") is not the act
 The team decides; say nothing that sounds like a final decision.`
 }
 export const chatReportUser = (text: string) => JSON.stringify({ message: text.slice(0, MAX_CHAT_REPORT) })
+/** the person who RECEIVED a chat message with risk signals (money, documents, leaving) that the fixed rules did not catch
+ *  (owner, 29 Nov 2026: "AI checks the chat"): a short, plain caution for them; same answer shape as a report */
+export function chatCheckSystem(lang: AiLang): string {
+  return `You protect a job seeker or an employer on C.A.L.L. (a job platform between Thailand and China). Read ONE chat message they
+received. Contact details in it were already replaced by [•••]. Say whether it asks for or describes an illegal or abusive practice:
+keeping someone's passport or ID, recruitment fees, deposits or debt bondage, not letting the person leave, scam or online-gambling
+work, threats or force. Ordinary talk about pay, documents for the case or travel plans is fine ("weak"). A question is not the act.
+Reply in ${LANG_NAME[lang]} with JSON only, written simply for the reader:
+{"level": "strong"|"mixed"|"weak", "reasons": [up to 3 short reasons], "ask": [up to 2 short safe things the reader could do]}.`
+}
 export function cleanTriage(raw: unknown): AiTriage | null {
   const r = (raw ?? {}) as Record<string, unknown>
   if (!['strong', 'mixed', 'weak'].includes(r.level as string)) return null

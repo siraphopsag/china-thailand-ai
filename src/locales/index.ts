@@ -34,7 +34,8 @@ import { thaiid29 } from './thaiid29.js'
 import { city3d29 } from './city3d29.js'
 import { letter30 } from './letter30.js'
 import { false30 } from './false30.js'
+import { finish30 } from './finish30.js'
 
 /** Every message is [th, zh, en]. Later spreads override earlier keys (ux.ts = simplified copy). */
-export const messages = { ...common, ...data, ...pages, ...ux, ...legal, ...journey, ...geo, ...provinces, ...brand, ...plan, ...jobboard, ...entry, ...home, ...match, ...cases, ...safety, ...design, ...market, ...ai, ...v2, ...v2b, ...v2c, ...v2d, ...v2e, ...v2f, ...v2g, ...v2h, ...guide, ...form28, ...contract28, ...help29, ...standing29, ...thaiid29, ...city3d29, ...letter30, ...false30 }
+export const messages = { ...common, ...data, ...pages, ...ux, ...legal, ...journey, ...geo, ...provinces, ...brand, ...plan, ...jobboard, ...entry, ...home, ...match, ...cases, ...safety, ...design, ...market, ...ai, ...v2, ...v2b, ...v2c, ...v2d, ...v2e, ...v2f, ...v2g, ...v2h, ...guide, ...form28, ...contract28, ...help29, ...standing29, ...thaiid29, ...city3d29, ...letter30, ...false30, ...finish30 }
 export type MsgKey = keyof typeof messages

@@ -35,6 +35,8 @@ interface Ctx {
   signInEmail: (email: string, password: string) => Promise<AuthResult>
   signUp: (name: string, email: string, password: string) => Promise<AuthResult>
   sendReset: (email: string) => Promise<AuthResult>
+  /** the sign-up confirmation e-mail again (when "Confirm email" is on in Supabase) */
+  resendConfirm: (email: string) => Promise<AuthResult>
   updatePassword: (password: string) => Promise<AuthResult>
   signOut: () => Promise<void>
   /** deletes the signed-in account and everything tied to it (PDPA: right to erasure) */
@@ -218,13 +220,15 @@ export function AuthProvider({ children, enabled = isConfigured(ENV_URL, ENV_KEY
     }),
     signInEmail: (email, password) => guard(async (sb) => authResult((await sb.auth.signInWithPassword({ email: email.trim(), password })).error)),
     signUp: (name, email, password) => guard(async (sb) => {
-      const { data, error } = await sb.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim() } } })
+      // the confirmation link brings the person back to the site they signed up on (live, Preview or local)
+      const { data, error } = await sb.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim() }, emailRedirectTo: `${window.location.origin}/login` } })
       if (error) return authResult(error)
       // with "Confirm email" off a session comes back at once; an empty identity list means the address is already registered
       if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return 'exists'
       // "Confirm email" still on in Supabase: the account exists but needs the link in the e-mail before it can sign in
       return data.session ? 'ok' : 'checkMail'
     }),
+    resendConfirm: (email) => guard(async (sb) => authResult((await sb.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/login` } })).error)),
     sendReset: (email) => guard(async (sb) => authResult((await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` })).error)),
     updatePassword: (password) => guard(async (sb) => { const r = authResult((await sb.auth.updateUser({ password })).error); if (r === 'ok') setRecovery(false); return r }),
     signOut: async () => {

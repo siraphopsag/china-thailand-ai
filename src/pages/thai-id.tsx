@@ -8,6 +8,7 @@ import { useI18n } from '../i18n'
 import { useMatch } from '../matchData'
 import { cleanThaiId, isThaiId, thaiIdLast4 } from '../domain/match/verify'
 import { checkPhotoFile, type PhotoIssue } from '../domain/photoCheck'
+import { useIdReview } from '../idReviewStore'
 import { useThaiIdStore } from '../thaiIdStore'
 import { Icon } from '../components/icons'
 
@@ -56,6 +57,7 @@ export function ThaiIdCard({ when = true }: { when?: boolean }) {
             <Icon name={v.photoOk ? 'personCheck' : 'user'} size={12} />{t('tid.chip' as never, { d: v.last4 })} · {t((v.photoOk ? 'tid.photoOk' : 'tid.photoNo') as never)}</span>
           <span className="text-xs text-muted">{t('tid.kept' as never)}</span>
           <button type="button" className="btn-ghost text-sm" disabled={busy} onClick={remove}><Icon name="trash" size={14} />{t('tid.remove' as never)}</button>
+          <IdReviewBox />
         </div>
       ) : (
         <form className="space-y-2" onSubmit={submit} noValidate>
@@ -78,5 +80,29 @@ export function ThaiIdCard({ when = true }: { when?: boolean }) {
       )}
       {problem && <p className="text-sm text-danger-fg" role="alert">{t(problem === 'dbOld' ? 'sh.dbOld' : 'sh.network')}</p>}
     </section>
+  )
+}
+
+/** optional: send the front of the card for a person on the team to check (SQL 0031); deleted once they decide */
+function IdReviewBox() {
+  const { t } = useI18n()
+  const { status, send, remote } = useIdReview()
+  const [res, setRes] = useState<string | null>(null), [busy, setBusy] = useState(false)
+  if (!remote) return <p className="basis-full text-xs text-muted">{t('tidr.demo')}</p>
+  const pick = async (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; e.target.value = ''
+    if (!f) return
+    setBusy(true); const r = await send(f); setBusy(false); setRes(r)
+  }
+  return (
+    <div className="basis-full rounded-lg border border-line bg-surface px-3 py-2 space-y-1.5">
+      {status === 'pending' ? <p className="text-xs font-semibold text-info-fg">{t('tidr.pending')}</p>
+        : status === 'approved' ? <p className="text-xs font-semibold text-ok-fg">{t('tidr.approved')}</p>
+        : <>{status === 'rejected' && <p className="text-xs font-semibold text-warn-fg">{t('tidr.rejected')}</p>}
+          <p className="text-xs text-muted">{t('tidr.send.d')}</p>
+          <label className={`btn-ghost text-sm cursor-pointer ${busy ? 'opacity-60 pointer-events-none' : ''}`}><Icon name="camera" size={15} />{t('tidr.send')}
+            <input type="file" className="sr-only" accept="image/*" capture="environment" onChange={(e) => void pick(e)} /></label></>}
+      {res && res !== 'ok' && <p role="status" className="text-xs text-danger-fg">{t('tidr.fail')}</p>}
+    </div>
   )
 }

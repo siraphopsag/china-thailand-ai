@@ -14,6 +14,7 @@ import { useStanding, useTeamStanding, type AppealResult } from '../standingStor
 import { EmployerRating, FalseButton, WorkerRating } from './aftercare'
 import { useNames } from './match'
 import { useConfirm } from '../components/confirm'
+import { useTeamIdReviews } from '../idReviewStore'
 
 /** stars (from the people I worked with), warnings (x of 3 in 180 days) and a way to explain to the team */
 export function StandingCard() {
@@ -107,6 +108,7 @@ export function TeamStanding() {
               </div>}
             </li>))}</ul>)}
       </section>
+      <TeamIdReviews />
       <section className="space-y-2" aria-labelledby="sd-rep-h">
         <h2 id="sd-rep-h" className="h2">{t('sd.adm.reports')}</h2>
         {falseFail && <Warn>{t('fr.fail')}</Warn>}
@@ -126,5 +128,32 @@ export function TeamStanding() {
             </li>) })}</ul>)}
       </section>
     </div>
+  )
+}
+
+/** the team: Thai ID card photos waiting for a person to check; the photo is deleted as soon as one decides (SQL 0031) */
+function TeamIdReviews() {
+  const { t } = useI18n()
+  const N = useNames()
+  const { isAdmin } = useAuth()
+  const { rows, problem, decide, remote } = useTeamIdReviews(true)
+  if (!remote) return null
+  return (
+    <section className="space-y-2" aria-labelledby="tidr-h">
+      <h2 id="tidr-h" className="h2">{t('tidr.adm.h')}</h2>
+      <p className="text-sm text-muted">{t('tidr.adm.d')}</p>
+      {problem && <Warn>{t(problem === 'dbOld' ? 'sh.dbOld' : 'sh.network')}</Warn>}
+      {rows.length === 0 ? <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-muted">{t('tidr.adm.none')}</p> : (
+        <ul className="space-y-2">{rows.map((r) => (
+          <li key={r.userId} className="rounded-xl border border-line bg-surface px-4 py-3 text-sm space-y-2">
+            <p className="font-semibold">{r.name || '—'} <span className="text-xs text-muted font-normal">· {N.dayTime(Date.parse(r.at))}</span></p>
+            <p className="text-xs">{t('tidr.adm.last4', { n: r.last4 })}</p>
+            {r.url && <img src={r.url} alt="" className="max-h-64 rounded-lg border border-line" referrerPolicy="no-referrer" />}
+            {isAdmin && <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-primary text-sm" onClick={() => void decide(r.userId, true)}><Icon name="ok" size={14} />{t('tidr.adm.ok')}</button>
+              <button type="button" className="btn btn-danger text-sm" onClick={() => void decide(r.userId, false)}>{t('tidr.adm.no')}</button>
+            </div>}
+          </li>))}</ul>)}
+    </section>
   )
 }

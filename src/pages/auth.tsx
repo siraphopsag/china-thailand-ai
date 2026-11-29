@@ -172,6 +172,7 @@ export function LoginPage() {
           <Field id="lg-pw" label={t('m.lg.password')} icon="lock" type="password" autoComplete="current-password" value={pw} onChange={setPw} fe={fe} reveal />
           <div className="flex justify-end -mt-2"><NavLink to="forgot" className="text-sm font-medium text-primary underline-offset-4 hover:underline min-h-[24px] inline-flex items-center">{t('m.lg.forgot')}</NavLink></div>
           <div role="status">{(err || googleErr) && <p className="text-sm text-danger-fg flex items-center gap-1.5"><Icon name="alert" size={15} />{t(err ? errText(err) : 'm.lg.err.google')}</p>}</div>
+          {err === 'unconfirmed' && <div className="flex flex-wrap gap-2"><ResendConfirm email={email} /></div>}
           <button type="submit" className="cta-core w-full justify-center" disabled={busy}>{busy ? t('m.lg.busy') : t('m.lg.go')}</button>
         </form>
         <GoogleButton next={next} />
@@ -212,6 +213,7 @@ export function RegisterPage() {
         <div className="flex flex-wrap gap-2">
           <NavLink to={next ? `login?next=${next}` : 'login'} className="cta-core">{t('m.lg.go')}</NavLink>
           <button type="button" className="btn-ghost" onClick={() => { setSentTo(''); setErr(null) }}>{t('m.rg.otherMail')}</button>
+          <ResendConfirm email={sentTo} />
         </div>
       </>) : (<>
         <form className="space-y-4" onSubmit={submit} noValidate>
@@ -314,4 +316,16 @@ export function NeedLogin({ here }: { here: string }) {
       </div>
     </div>
   )
+}
+
+/** "send the confirmation e-mail again": after signing up, and when a login says the address is not confirmed yet */
+export function ResendConfirm({ email }: { email: string }) {
+  const { t } = useI18n()
+  const { resendConfirm } = useAuth()
+  const [r, setR] = useState<AuthResult | 'busy' | null>(null)
+  if (!email.trim()) return null
+  return (<>
+    <button type="button" className="btn-ghost" disabled={r === 'busy' || r === 'ok'} onClick={async () => { setR('busy'); setR(await resendConfirm(email)) }}>{t(r === 'ok' ? 'em.resent' : 'em.resend')}</button>
+    {r && r !== 'busy' && r !== 'ok' && <p role="status" className="basis-full text-sm text-danger-fg">{t(r === 'rate' || r === 'mailRate' ? 'm.lg.err.mailRate' : 'm.auth.fail')}</p>}
+  </>)
 }

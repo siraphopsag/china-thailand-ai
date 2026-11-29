@@ -21,7 +21,7 @@ import { ME } from '../domain/match/types'
 import { Icon } from '../components/icons'
 import { Warn } from '../components/ui'
 import { tr } from '../i18n/core'
-import { agencyLetter, letterAgencies, letterLang, letterRef } from '../domain/match/agencyLetter'
+import { AGENCY_CHANNEL, AGENCY_LINE, agencyLetter, letterAgencies, letterLang, letterRef } from '../domain/match/agencyLetter'
 import { useNames } from './match'
 import { useMatch } from '../matchData'
 import { reportFalse } from '../standingStore'
@@ -316,12 +316,38 @@ function LetterBox({ cm }: { cm: Complaint }) {
           <select className="input !py-1 text-xs" value={ag} onChange={(e) => { setAg(e.target.value); setCopied(false) }}>{list.map((a) => <option key={a} value={a}>{t(`rp.ag.${a}` as never)}</option>)}</select></label>}
         <p className="text-xs text-muted">{t('lt.inLang', { l: t(L === 'zh' ? 'bc.lang.zh' : 'bc.lang.th') })}</p>
         <textarea readOnly className="input w-full min-h-[220px] text-xs font-mono" value={text} aria-label={t('lt.btn')} />
+        {/* the agency's own official channel: the team sends the letter there itself */}
+        <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs space-y-1.5">
+          <p className="font-semibold">{t('ag.channel')}</p>
+          <div className="flex flex-wrap gap-2">
+            {AGENCY_LINE[ag] && <a className="btn-ghost !min-h-[32px] !px-3 text-xs" href={`tel:${AGENCY_LINE[ag]}`}><Icon name="phone" size={13} />{t('ag.call', { n: AGENCY_LINE[ag] })}</a>}
+            {AGENCY_CHANNEL[ag]?.web && <a className="btn-ghost !min-h-[32px] !px-3 text-xs" href={AGENCY_CHANNEL[ag].web} target="_blank" rel="noopener noreferrer"><Icon name="external" size={13} />{t('ag.web')}</a>}
+            {AGENCY_CHANNEL[ag]?.web && <button type="button" className="btn-primary !min-h-[32px] !px-3 text-xs" onClick={() => { void copy(); window.open(AGENCY_CHANNEL[ag].web, '_blank', 'noopener,noreferrer') }}><Icon name="send" size={13} />{t('ag.copyOpen')}</button>}
+          </div>
+          {AGENCY_CHANNEL[ag]?.webNote === 'onlineOnly' && <p className="text-muted">{t('ag.onlineOnly')}</p>}
+        </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-soft text-sm" onClick={() => void copy()}><Icon name="posts" size={14} />{copied ? t('lt.copied') : t('lt.copy')}</button>
           <button type="button" className="btn-ghost text-sm" onClick={save}><Icon name="download" size={14} />{t('lt.save')}</button>
         </div>
       </div>
     </details>
+  )
+}
+
+/** the worker could not send evidence: pass it on anyway, asking the agency to inspect (asks first, says when to use it) */
+function NoEvidenceButton({ onConfirm }: { onConfirm: () => void }) {
+  const { t } = useI18n()
+  const [ask, setAsk] = useState(false)
+  if (!ask) return <button type="button" className="btn-ghost text-sm" onClick={() => setAsk(true)}><Icon name="send" size={14} />{t('cr.team.noEvidence')}</button>
+  return (
+    <div role="group" aria-label={t('cr.team.noEvidence')} className="basis-full rounded-lg border border-warn-line bg-warn-bg/40 p-2.5 space-y-2 text-xs">
+      <p>{t('cr.team.noEvidence.d')}</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary !min-h-[32px] !px-3 text-xs" onClick={() => { setAsk(false); onConfirm() }}><Icon name="send" size={13} />{t('cr.team.noEvidence')}</button>
+        <button type="button" className="btn-ghost text-xs" onClick={() => setAsk(false)}>{t('fr.no')}</button>
+      </div>
+    </div>
   )
 }
 
@@ -354,7 +380,8 @@ export function ComplaintCard({ cm, viewer, onAct }: { cm: Complaint; viewer: 'w
     <div className={`rounded-xl border p-3 space-y-2.5 text-sm ${cm.urgent ? 'border-danger-line' : 'border-line'}`}>
       <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{t(`rp.p.${cm.problem}` as never)}</span>
         <span className="text-xs text-muted">{N.dayTime(Date.parse(cm.at))}</span>
-        {cm.urgent && <span className="chip bg-danger-bg text-danger-fg border-danger-line text-xs">{t('cr.urgent')}</span>}</div>
+        {cm.urgent && <span className="chip bg-danger-bg text-danger-fg border-danger-line text-xs">{t('cr.urgent')}</span>}
+        {cm.noEvidence && <span className="chip bg-warn-bg text-warn-fg border-warn-line text-xs">{t('cr.st.noEvidence')}</span>}</div>
       <ol className="grid grid-cols-4 gap-1">{FLOW.map((s, i) => (
         <li key={s} className={`rounded-lg px-1.5 py-1.5 text-center text-[0.6875rem] leading-tight border ${i < at || (i === at && cm.status !== 'needMore') || i === 0 ? 'border-primary bg-brand text-brandfg font-semibold' : 'border-line text-muted'} ${i === 1 && cm.status === 'needMore' ? '!border-warn-line !bg-warn-bg !text-warn-fg' : ''}`}>
           {t(i === 1 && cm.status === 'needMore' ? 'cr.st.needMore' : i === 1 && cm.status === 'false' ? 'cr.st.false' : `cr.st.${s}` as never)}</li>))}</ol>
@@ -372,6 +399,7 @@ export function ComplaintCard({ cm, viewer, onAct }: { cm: Complaint; viewer: 'w
           <div className="flex flex-wrap gap-2">
             {cm.status === 'checking' && <><button type="button" className="btn-primary text-sm" onClick={() => onAct({ kind: 'forward' })}><Icon name="send" size={14} />{t('cr.team.forward')}</button>
               <button type="button" className="btn-ghost text-sm" onClick={() => onAct({ kind: 'askMore' })}>{t('cr.team.askMore')}</button></>}
+            {(cm.status === 'needMore' || cm.status === 'checking') && <NoEvidenceButton onConfirm={() => onAct({ kind: 'forwardNoEvidence' })} />}
             {(cm.status === 'checking' || cm.status === 'needMore') && !cm.urgent && <FalseButton onConfirm={() => onAct({ kind: 'markFalse' })} />}
             {cm.status === 'forwarded' && <button type="button" className="btn-soft text-sm" onClick={() => onAct({ kind: 'acknowledge' })}><Icon name="sim" size={14} />{t('cr.agency.ack')}</button>}
           </div>

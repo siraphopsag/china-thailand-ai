@@ -30,4 +30,6 @@ export const aiContract = (contract: ContractForAi, lang: AiLang) => call<AiChec
 export const aiTriage = (complaint: Omit<TriageInput, 'missing'>, lang: AiLang) => call<AiTriage>({ kind: 'triage', lang, complaint })
 export const aiTranslate = (text: string, lang: AiLang) => call<AiTranslation>({ kind: 'translate', lang, text })
 /** the C.A.L.L. team: the AI's reading of a reported chat message (same answer as a complaint; the team only) */
+/** the reader of a chat message with risk signals the rules did not catch: a plain caution (counted with their questions) */
+export const aiChatCheck = (message: string, lang: AiLang) => call<AiTriage>({ kind: 'chatcheck', lang, message })
 export const aiChatReport = (message: string, lang: AiLang) => call<AiTriage>({ kind: 'triage', lang, message })

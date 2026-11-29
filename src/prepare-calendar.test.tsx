@@ -149,7 +149,7 @@ describe('AI chat on phones (owner, 13 Oct 2026: the orb covered the messages)',
 describe('AI chat when signed out (owner, 13 Oct 2026: it looked frozen, nothing said to sign in)', () => {
   const ok = async () => 'ok' as const
   const state = (o: Partial<AuthCtx>): AuthCtx => ({ status: 'signedOut', user: null, isAdmin: false, online: true, recovery: false,
-    signInGoogle: ok, signInGoogleToken: ok, signInDemo: ok, signInEmail: ok, signUp: ok, sendReset: ok, updatePassword: ok, signOut: async () => {}, deleteAccount: async () => true, ...o })
+    signInGoogle: ok, signInGoogleToken: ok, signInDemo: ok, signInEmail: ok, signUp: ok, sendReset: ok, resendConfirm: ok, updatePassword: ok, signOut: async () => {}, deleteAccount: async () => true, ...o })
   const page = (auth: AuthCtx, node: ReactNode = <AskPage />) => {
     const g = globalThis as { document?: unknown }
     const had = 'document' in g, prev = g.document

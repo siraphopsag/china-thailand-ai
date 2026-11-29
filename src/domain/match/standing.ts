@@ -77,6 +77,15 @@ const RISK: Record<RiskKind, RegExp[]> = {
     /(threaten|we will hurt|you will be arrested|no salary if you)/i,
   ],
 }
+/** softer signals (money, documents, staying, debt) the fixed rules may miss in other wordings: such a message the RECEIVER gets is
+ *  also read by the AI (owner, 29 Nov 2026: "AI checks the chat"). Ordinary chat without them is never sent to the AI. */
+const SIGNALS: RegExp[] = [
+  /(เงิน|บาท|โอน|จ่าย|ค่า[ก-๙]+|หนี้|มัดจำ|ประกัน|พาสปอร์ต|หนังสือเดินทาง|บัตร|เอกสาร|ยึด|เก็บไว้|ห้าม|ออกไป|กลับบ้าน|ลาออก|ขู่|บังคับ|ลงทุน|พนัน|คาสิโน)/,
+  /(钱|元|转账|付款|费|押|债|护照|证件|身份证|不准|不能离开|回国|辞职|威胁|强迫|投资|赌|博彩)/,
+  /(money|pay|fee|deposit|debt|transfer|passport|\bid\b|documents?|not allowed|leave|quit|threat|force|invest|casino|gambl)/i,
+]
+export const chatSignals = (text: string) => { const t = text.normalize('NFC'); return t.trim().length >= 8 && SIGNALS.some((re) => re.test(t)) }
+
 /** the kinds of risk a message seems to contain (empty = nothing found) */
 export function chatRisk(text: string): RiskKind[] {
   const t = text.normalize('NFC')

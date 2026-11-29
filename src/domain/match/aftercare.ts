@@ -109,6 +109,8 @@ export interface Complaint {
   history: { at: string; status: ComplaintStatus }[]
   /** where it happened, when the worker shared the phone's location (owner's blueprint, 27 Nov 2026) */
   loc?: GeoPoint
+  /** passed on although the worker could not send evidence: the letter asks the agency to inspect (owner's blueprint, 29 Nov 2026) */
+  noEvidence?: boolean
 }
 export interface GeoPoint { lat: number; lng: number }
 export const isGeoPoint = (v: unknown): v is GeoPoint => !!v && typeof v === 'object' && Number.isFinite((v as GeoPoint).lat) && Number.isFinite((v as GeoPoint).lng) && Math.abs((v as GeoPoint).lat) <= 90 && Math.abs((v as GeoPoint).lng) <= 180
@@ -143,7 +145,7 @@ export function fileComplaint(p: { loc?: GeoPoint | null; id: string; caseId: st
     urgent, score, reasons, status, agency: AGENCIES[p.problem][p.country][0], history: [{ at: p.at, status }], ...(isGeoPoint(p.loc) ? { loc: { lat: p.loc.lat, lng: p.loc.lng } } : {}) }
 }
 /** the team and the agency move a complaint on; the worker answers "need more" with more evidence */
-export type ComplaintAction = { kind: 'forward' } | { kind: 'askMore' } | { kind: 'acknowledge' } | { kind: 'markFalse' } | { kind: 'addEvidence'; evidence: string[]; note: string; flags: CheckFlag[]; hasCase: boolean; arrived: boolean }
+export type ComplaintAction = { kind: 'forward' } | { kind: 'askMore' } | { kind: 'acknowledge' } | { kind: 'markFalse' } | { kind: 'forwardNoEvidence' } | { kind: 'addEvidence'; evidence: string[]; note: string; flags: CheckFlag[]; hasCase: boolean; arrived: boolean }
 export function actComplaint(c: Complaint, a: ComplaintAction, at: string): Complaint | null {
   const go = (status: ComplaintStatus, patch: Partial<Complaint> = {}): Complaint => ({ ...c, ...patch, status, history: [...c.history, { at, status }] })
   switch (a.kind) {
@@ -151,6 +153,8 @@ export function actComplaint(c: Complaint, a: ComplaintAction, at: string): Comp
     case 'askMore': return c.status === 'checking' ? go('needMore') : null
     case 'acknowledge': return c.status === 'forwarded' ? go('acknowledged') : null
     // never an urgent one (life or freedom): those went to the agency at once and are the agency's to judge
+    // the worker cannot send evidence safely: the team passes it on anyway and asks the agency to inspect
+    case 'forwardNoEvidence': return c.status === 'needMore' || c.status === 'checking' ? go('forwarded', { noEvidence: true }) : null
     case 'markFalse': return (c.status === 'checking' || c.status === 'needMore') && !c.urgent ? go('false') : null
     case 'addEvidence': {
       if (c.status !== 'needMore') return null

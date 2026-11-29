@@ -15,6 +15,17 @@ export const AGENCY_LINE: Record<string, string> = {
   thLabourProtection: '1546', thEmployment: '1694', thPolice: '191', thAntiTrafficking: '1300',
   cnLabourInspection: '12333', cnPolice: '110',
 }
+/** each agency's own official channel (checked 29 Nov 2026): labour.go.th and 1546 (thailand.go.th), doe.go.th and 1694, the police's
+ *  only online channel thaipoliceonline.go.th (online and fraud cases only; others at the station), 1300 by phone only, China's
+ *  labour inspection 12333 and mohrss.gov.cn, the Chinese police 110 by phone. Nothing is sent by the system: the team opens them. */
+export const AGENCY_CHANNEL: Record<string, { web?: string; webNote?: 'onlineOnly' }> = {
+  thLabourProtection: { web: 'https://www.labour.go.th' },
+  thEmployment: { web: 'https://www.doe.go.th' },
+  thPolice: { web: 'https://www.thaipoliceonline.go.th', webNote: 'onlineOnly' },
+  thAntiTrafficking: {},
+  cnLabourInspection: { web: 'https://www.mohrss.gov.cn' },
+  cnPolice: {},
+}
 /** the language the agency reads */
 export const letterLang = (c: Pick<Complaint, 'country'>): Lang => (c.country === 'CN' ? 'zh' : 'th')
 /** a short reference the agency can quote back to the team (no personal data in it) */
@@ -32,7 +43,9 @@ export function agencyLetter(c: Complaint, t: T, day: (iso: string) => string, a
     tt('lt.ref', { ref: letterRef(c) }),
   ]
   if (c.urgent) lines.push('', tt('lt.urgent'))
-  lines.push('', tt('lt.body'), '',
+  lines.push('', tt('lt.body'))
+  if (c.noEvidence) lines.push(tt('lt.noEvidence'))
+  lines.push('',
     `${tt('lt.problem')}: ${tt(`rp.p.${c.problem}`)}`,
     `${tt('lt.when')}: ${day(c.at)}`,
     `${tt('lt.where')}: ${tt(`prov.${c.province}`)}`)

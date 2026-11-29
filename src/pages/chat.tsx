@@ -15,12 +15,12 @@ import { ME, MY_EMPLOYER } from '../domain/match/types'
 import { useChat } from '../chatStore'
 import { CONTACT_MAX, contactOk, useContactShare } from '../contactShare'
 import { isUuid, markRead, newId, useRemoteChat } from '../shared'
-import { aiTranslate } from '../ai/client'
-import type { AiTranslation } from '../ai/spec'
+import { aiChatCheck, aiTranslate } from '../ai/client'
+import type { AiTranslation, AiTriage } from '../ai/spec'
 import { Icon } from '../components/icons'
 import { Warn } from '../components/ui'
 import { Empty, Page, useApplicantName, useNames } from './match'
-import { chatRisk } from '../domain/match/standing'
+import { chatRisk, chatSignals } from '../domain/match/standing'
 import { useChatReports } from '../standingStore'
 
 /** the demo match of the sample case (case-demo.tsx) */
@@ -147,6 +147,20 @@ function Conversation({ full, onInterview, onShare, sub, switcher, msgs, side, o
     </section>
   )
 }
+/** the AI's reading of one received message, asked once per visit (a few per page at most, to spare the daily allowance) */
+const aiSeen = new Map<string, AiTriage | 'busy' | 'fail'>()
+let aiAsked = 0
+const AI_PER_VISIT = 6
+function useAiCheck(m: ChatMsg, on: boolean, lang: 'th' | 'zh' | 'en'): AiTriage | null {
+  const [, force] = useState(0)
+  useEffect(() => {
+    if (!on || aiSeen.has(m.id) || aiAsked >= AI_PER_VISIT) return
+    aiAsked++; aiSeen.set(m.id, 'busy')
+    void aiChatCheck(m.text, lang).then((r) => { aiSeen.set(m.id, r.ok ? r.result : 'fail'); force((n) => n + 1) })
+  }, [on, m.id, m.text, lang])
+  const v = aiSeen.get(m.id)
+  return v && v !== 'busy' && v !== 'fail' ? v : null
+}
 function Bubble({ m, mine, when, reported, onReport }: { m: ChatMsg; mine: boolean; when: string; reported: boolean; onReport?: (id: string, body: string, kinds: string[]) => Promise<boolean> }) {
   const { t, lang } = useI18n()
   // what may be illegal in the other side's message (owner, 29 Nov 2026): a caution, not a verdict — the team decides on a report
@@ -157,6 +171,8 @@ function Bubble({ m, mine, when, reported, onReport }: { m: ChatMsg; mine: boole
   const [tx, setTx] = useState<AiTranslation | 'busy' | 'fail' | null>(null)
   const canAi = status === 'signedIn' && online !== false && !m.phrase
   const translate = async () => { setTx('busy'); const r = await aiTranslate(m.text, lang); setTx(r.ok ? r.result : 'fail') }
+  // a message with risk signals that the rules did not catch: the AI reads it once for the receiver (kept for this visit only)
+  const aiRisk = useAiCheck(m, canAi && !mine && risk.length === 0 && chatSignals(m.text), lang)
   return (
     <li className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
       <div className={`ch-bubble ${mine ? 'ch-mine' : 'ch-theirs'}`}>
@@ -170,6 +186,15 @@ function Bubble({ m, mine, when, reported, onReport }: { m: ChatMsg; mine: boole
             <p className="font-semibold flex items-center gap-1"><Icon name="alert" size={13} />{t('sd.risk')}</p>
             <p>{risk.map((k) => t(`sd.risk.${k}` as never)).join(' · ')}</p>
             <p>{t('sd.risk.do')}</p>
+            {canReport && (reported ? <p className="font-semibold">{t('sd.reported')}</p>
+              : <button type="button" className="btn btn-danger !min-h-[32px] !px-3 text-xs" onClick={report} title={t('sd.report.d')}><Icon name="alert" size={13} />{t('sd.report')}</button>)}
+          </div>)}
+        {aiRisk && (aiRisk.level === 'strong' || aiRisk.level === 'mixed') && (
+          <div className={`mt-1.5 rounded-lg border p-2 text-xs space-y-1 ${aiRisk.level === 'strong' ? 'bg-danger-bg text-danger-fg border-danger-line' : 'bg-warn-bg text-warn-fg border-warn-line'}`} role="note">
+            <p className="font-semibold flex items-center gap-1"><Icon name="ai" size={13} />{t(aiRisk.level === 'strong' ? 'cc.strong' : 'cc.mixed')}</p>
+            {aiRisk.reasons.length > 0 && <ul className="list-disc pl-4">{aiRisk.reasons.map((x) => <li key={x}>{x}</li>)}</ul>}
+            <p>{t('sd.risk.do')}</p>
+            <p className="opacity-80">{t('cc.note')}</p>
             {canReport && (reported ? <p className="font-semibold">{t('sd.reported')}</p>
               : <button type="button" className="btn btn-danger !min-h-[32px] !px-3 text-xs" onClick={report} title={t('sd.report.d')}><Icon name="alert" size={13} />{t('sd.report')}</button>)}
           </div>)}
