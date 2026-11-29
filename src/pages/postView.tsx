@@ -55,7 +55,7 @@ export function PostHero({ p, mine, badges, notice, below, applyTo }: { p: Post;
           <div className="min-w-0 pb-0.5">
             <p className="text-sm text-muted flex flex-wrap items-center gap-x-1.5">
               <NavLink to={mine ? 'profile?id=me' : `profile?id=${encodeURIComponent(p.employerId)}&k=e`} className="font-semibold text-ink hover:text-primary underline-offset-4 hover:underline">{p.company}</NavLink><VerifyTick post={p} />
-              {s && <span className="inline-flex items-center gap-1"><Icon name="star" size={13} className="er-gold" />{s.n < MIN_REVIEWS ? t('sd.new') : s.avg.toFixed(1)} <span className="text-xs">({t('er.count', { n: s.n })})</span></span>}
+              {s && <span className="inline-flex items-center gap-1"><Icon name="star" size={13} className="er-gold" />{s.n < MIN_REVIEWS ? t('sd.new') : s.avg.toFixed(1)} <span className="text-xs">{t('er.count', { n: s.n })}</span></span>}
             </p>
           </div>
         </div>

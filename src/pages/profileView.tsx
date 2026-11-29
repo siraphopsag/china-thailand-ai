@@ -110,7 +110,7 @@ export function CompanyProfile({ owner, employerId, name, b, posts }: { owner: s
   return (
     <div className="space-y-4">
       <ProfileHero owner={owner} name={name}
-        sub={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">{s ? <span className="inline-flex items-center gap-1 text-ink font-semibold"><Icon name="star" size={15} className="er-gold" />{s.n < MIN_REVIEWS ? t('sd.new') : s.avg.toFixed(1)}<span className="text-muted font-normal">({t('er.count', { n: s.n })})</span></span> : <span>{t('er.none')}</span>}
+        sub={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">{s ? <span className="inline-flex items-center gap-1 text-ink font-semibold"><Icon name="star" size={15} className="er-gold" />{s.n < MIN_REVIEWS ? t('sd.new') : s.avg.toFixed(1)}<span className="text-muted font-normal">{t('er.count', { n: s.n })}</span></span> : <span>{t('er.none')}</span>}
           {b.industry && <span>· {N.industry(b.industry)}</span>}</span>}
         badges={<>{verified && <span className="chip bg-ok-bg text-ok-fg border-ok-line"><VerifyTick post={verified} size={13} />{t('pv.verified')}</span>}
           {b.size && <span className="chip bg-surface3 border-line">{t('pe.b.people', { n: b.size })}</span>}{b.since && <span className="chip bg-surface3 border-line">{t('pe.b.sinceN', { y: b.since })}</span>}</>}
