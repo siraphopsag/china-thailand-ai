@@ -39,7 +39,7 @@ describe('what the employer may open', () => {
     expect(sql).toContain("revoke insert, update, delete on public.case_evidence from authenticated")
     expect(sql).toContain("if not public.is_admin() then raise exception 'not_admin'")
     // the employer is never sent a link to a private file
-    expect(src('./evidenceStore.ts')).toContain('const mayOpen = (r: { shared: boolean }) => user?.id === c.seekerId || isAdmin || r.shared')
+    expect(src('./evidenceStore.ts')).toContain('const mayOpen = (r: { shared: boolean }) => user?.id === seeker || isAdmin || r.shared')
   })
   it('every kind belongs to a step of the case, and passing one ticks the matching item if it is not ticked yet', () => {
     for (const k of EV_KINDS) expect(STEP_OF[k], k).toBeTruthy()
