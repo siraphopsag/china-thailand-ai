@@ -82,5 +82,5 @@ export const safety = {
   'm.err.reported': ['คุณรายงานประกาศนี้ไปแล้ว', '您已举报过此招聘信息', 'You already reported this post'],
   'm.err.reportLimit': ['รายงานได้วันละ 10 ครั้ง — ลองใหม่พรุ่งนี้', '每天最多举报 10 次——请明天再试', 'Up to 10 reports a day — try again tomorrow'],
   'm.err.reportNote': ['รายละเอียดยาวเกินไป (ไม่เกิน 200 ตัวอักษร)', '说明过长（不超过 200 个字符）', 'The note is too long (200 characters at most)'],
-  'm.err.suspended': ['บัญชีนายจ้างของคุณถูกระงับ — โพสต์หรือต่ออายุไม่ได้', '您的雇主账号已被停用——不能发布或续期', 'Your employer account is suspended — you cannot post or renew'],
+  'm.err.suspended': ['บัญชีของคุณถูกระงับ — ลงประกาศ ปักหมุด หรือสมัครงานไม่ได้ ดูเหตุผลและชี้แจงต่อทีมได้ที่หน้าโปรไฟล์', '您的账号已被暂停——不能发布、标记或申请。可在个人资料页查看原因并向团队说明', 'Your account is suspended — you cannot post, pin or apply. See why, and explain to the team, on your profile page'],
 } as const satisfies Record<string, Msg>

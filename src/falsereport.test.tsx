@@ -83,3 +83,19 @@ describe('stars: no average under 3 reviews anywhere a person sees them (found t
     }
   })
 })
+
+describe('suspend and restore (found testing with two demo accounts, 29 Nov 2026)', () => {
+  const sql30 = readFileSync('supabase/migrations/0030_suspend_restore.sql', 'utf8')
+  it('a suspended account stays on the team list, and restoring shows its posts again (not held, cancelled or reported ones)', () => {
+    expect(sql30).toContain('where s.susp or s.warn >= 3')
+    expect(sql30).toContain('and not coalesce(po.held, false) and po.cancelled_at is null')
+    expect(sql30).toContain("(select count(distinct r.reporter_id) from public.reports r where r.post_id = po.id and r.status = 'open') < 3")
+  })
+  it('the team confirms before suspending or restoring; the message fits job seekers too', () => {
+    const v = readFileSync('src/pages/standingView.tsx', 'utf8')
+    expect(v).toContain("ask(t(suspend ? 'sd.adm.suspend.confirm' : 'sd.adm.restore.confirm')")
+    expect(v).toContain('onClick={() => void suspendOrRestore(r.userId, !r.suspended)}')
+    expect(T('m.err.suspended')).toContain('ปักหมุด')
+    expect(T('m.err.suspended')).not.toContain('นายจ้าง')
+  })
+})

@@ -13,6 +13,7 @@ import { WARN_LIMIT, recentWarnings, reviewReasons } from '../domain/match/stand
 import { useStanding, useTeamStanding, type AppealResult } from '../standingStore'
 import { EmployerRating, FalseButton, WorkerRating } from './aftercare'
 import { useNames } from './match'
+import { useConfirm } from '../components/confirm'
 
 /** stars (from the people I worked with), warnings (x of 3 in 180 days) and a way to explain to the team */
 export function StandingCard() {
@@ -71,10 +72,17 @@ export function TeamStanding() {
   const { rows, reports, problem, decideReport, decideAccount, markFalse, remote } = useTeamStanding(true)
   const { limitNow } = useMatch()
   const [falseFail, setFalseFail] = useState(false)
+  // suspending is a heavy step: the team confirms it first, and is told how to undo it (found testing, 29 Nov 2026)
+  const [ask, askDialog] = useConfirm()
+  const suspendOrRestore = async (userId: string, suspend: boolean) => {
+    if (!(await ask(t(suspend ? 'sd.adm.suspend.confirm' : 'sd.adm.restore.confirm'), { yes: t(suspend ? 'sd.adm.suspend' : 'sd.adm.restore'), danger: suspend }))) return
+    await decideAccount(userId, suspend)
+  }
   const [ai, setAi] = useState<Record<string, AiResponse<AiTriage> | 'busy'>>({})
   const read = async (id: string, body: string) => { setAi((m) => ({ ...m, [id]: 'busy' })); const r = await aiChatReport(body, lang); setAi((m) => ({ ...m, [id]: r })) }
   return (
     <div className="space-y-4">
+      {askDialog}
       {!remote && <Warn tone="info">{t('sd.adm.demo')}</Warn>}
       {problem && <Warn>{t(problem === 'dbOld' ? 'sh.dbOld' : 'sh.network')}</Warn>}
       <section className="space-y-2" aria-labelledby="sd-adm-h">
@@ -89,13 +97,13 @@ export function TeamStanding() {
                 {r.eN > 0 && <span className="chip bg-surface3 border-line"><Icon name="star" size={11} className="er-gold" />{r.eAvg?.toFixed(1)} · {r.eN}</span>}
                 {r.wN > 0 && <span className="chip bg-surface3 border-line"><Icon name="star" size={11} className="er-gold" />{r.wAvg?.toFixed(1)} · {r.wN}</span>}
                 {r.appeals > 0 && <span className="chip bg-info-bg text-info-fg border-info-line">{t('sd.appeal.open', { n: r.appeals })}</span>}
-                {r.suspended && <span className="chip bg-danger-bg text-danger-fg border-danger-line">{t('sd.adm.suspend')}</span>}
+                {r.suspended && <span className="chip bg-danger-bg text-danger-fg border-danger-line">{t('sd.adm.suspended')}</span>}
               </p>
               {!!r.warningList?.length && <ul className="space-y-0.5 text-xs">{recentWarnings(r.warningList, limitNow).slice(0, 5).map((w, i) => <li key={i} className="flex items-start gap-1.5"><Icon name="warn" size={12} className="text-warn-fg mt-0.5 shrink-0" />{t(`sd.k.${w.kind}` as never)} <span className="text-muted">· {N.day(w.at)}</span></li>)}</ul>}
               {!!r.appealTexts?.length && <div className="space-y-1">{r.appealTexts.map((a, i) => <blockquote key={i} className="rounded-lg border-l-4 border-info-line bg-info-bg/40 px-3 py-1.5 text-sm whitespace-pre-wrap break-words">{a.body}<span className="block text-xs text-muted">{N.dayTime(Date.parse(a.at))}</span></blockquote>)}</div>}
               {isAdmin && <div className="flex flex-wrap gap-2">
                 {r.appeals > 0 && <button type="button" className="btn-ghost text-sm" onClick={() => void decideAccount(r.userId, null)}>{t('sd.adm.seen')}</button>}
-                <button type="button" className={`${r.suspended ? 'btn-ghost' : 'btn-danger'} text-sm`} onClick={() => void decideAccount(r.userId, !r.suspended)}>{t(r.suspended ? 'sd.adm.restore' : 'sd.adm.suspend')}</button>
+                <button type="button" className={`${r.suspended ? 'btn-ghost' : 'btn-danger'} text-sm`} onClick={() => void suspendOrRestore(r.userId, !r.suspended)}>{t(r.suspended ? 'sd.adm.restore' : 'sd.adm.suspend')}</button>
               </div>}
             </li>))}</ul>)}
       </section>
