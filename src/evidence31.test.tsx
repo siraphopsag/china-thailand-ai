@@ -53,6 +53,12 @@ describe('what the employer may open', () => {
     expect(src('./evidenceStore.ts')).toContain("try { blob = await shrink(file, 'gallery') } catch { return 'type' }")
     expect(src('./auth.tsx')).toContain('if (user && !(await removeMyEvidence(sb, user.id))) return false')
   })
+  it('on my own case the worker is "me" in the page: the folder uses my account id (found on Preview); demo accounts play the team (0034)', () => {
+    expect(src('./evidenceStore.ts')).toContain("const seeker = c.seekerId === ME ? user?.id ?? '' : c.seekerId")
+    const sql = src('../supabase/migrations/0034_case_evidence_demo.sql')
+    expect(sql).toContain('select public.is_demo_user() and exists (select 1 from public.cases c where c.id = p_case and (c.seeker_id = auth.uid() or c.employer_id = auth.uid()))')
+    expect(sql).not.toContain('case evidence: read') // what the employer may open is unchanged
+  })
 })
 
 describe('on the case page and the team’s list', () => {

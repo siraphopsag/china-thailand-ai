@@ -8,6 +8,7 @@ import { useMatch } from './matchData'
 import { isUuid, type SyncProblem } from './shared'
 import { shrink } from './mediaStore'
 import type { Case, CaseAction } from './domain/match/cases'
+import { ME } from './domain/match/types'
 
 export const EV_BUCKET = 'case-evidence'
 export const EV_KINDS = ['passport', 'health', 'contract', 'language', 'skill', 'training', 'workPermit', 'visa', 'ticket', 'photo'] as const
@@ -63,7 +64,9 @@ const localPending = () => Object.values(readLocal()).flat().filter((e) => e.sta
 export function useEvidence(c: Pick<Case, 'id' | 'seekerId'>, enabled: boolean) {
   const { mode, now } = useMatch()
   const { user, isAdmin } = useAuth()
-  const remote = mode === 'remote' && isUuid(c.id) && isUuid(c.seekerId)
+  // on my own case the worker is "me" in the page's data: the folder and the checks need my account id (found testing, 29 Nov 2026)
+  const seeker = c.seekerId === ME ? user?.id ?? '' : c.seekerId
+  const remote = mode === 'remote' && isUuid(c.id) && isUuid(seeker)
   const [list, setList] = useState<Evidence[]>(() => (remote ? [] : readLocal()[c.id] ?? []))
   const [problem, setProblem] = useState<SyncProblem>(null)
   const [loaded, setLoaded] = useState(!remote)
@@ -78,16 +81,16 @@ export function useEvidence(c: Pick<Case, 'id' | 'seekerId'>, enabled: boolean) 
       if (error) { setProblem(problemOf(error)); setLoaded(true); return }
       const rows = ((data ?? []) as { id: string; case_id: string; kind: string; path: string; mime: string; note: string; shared: boolean; by: string | null; at: string; status: EvStatus; reason: string }[]).filter((r) => isKind(r.kind))
       // links only for the files this person may open (the worker and the team: all; the employer: shared ones)
-      const mayOpen = (r: { shared: boolean }) => user?.id === c.seekerId || isAdmin || r.shared
+      const mayOpen = (r: { shared: boolean }) => user?.id === seeker || isAdmin || r.shared
       const open = rows.filter(mayOpen)
       const signed = open.length ? await sb.storage.from(EV_BUCKET).createSignedUrls(open.map((r) => r.path), 600) : { data: [] }
       if (!alive) return
       const urlOf = new Map(open.map((r, i) => [r.id, signed.data?.[i]?.signedUrl ?? null]))
-      setList(rows.map((r) => ({ id: r.id, caseId: r.case_id, kind: r.kind as EvKind, mime: r.mime, note: r.note, shared: r.shared, byWorker: r.by === c.seekerId, at: new Date(r.at).toISOString(), status: r.status, reason: r.reason, url: urlOf.get(r.id) ?? null })))
+      setList(rows.map((r) => ({ id: r.id, caseId: r.case_id, kind: r.kind as EvKind, mime: r.mime, note: r.note, shared: r.shared, byWorker: r.by === seeker, at: new Date(r.at).toISOString(), status: r.status, reason: r.reason, url: urlOf.get(r.id) ?? null })))
       setProblem(null); setLoaded(true)
     }).catch(() => { if (alive) { setProblem('network'); setLoaded(true) } })
     return () => { alive = false }
-  }, [enabled, remote, c.id, c.seekerId, user?.id, isAdmin, tick])
+  }, [enabled, remote, c.id, seeker, user?.id, isAdmin, tick])
 
   const add = useCallback(async (kind: EvKind, file: File, note: string, byWorker: boolean): Promise<AddProblem | null> => {
     const pdf = file.type === 'application/pdf'
@@ -109,14 +112,14 @@ export function useEvidence(c: Pick<Case, 'id' | 'seekerId'>, enabled: boolean) 
     try {
       const sb = await getClient()
       const ext = pdf ? 'pdf' : blob.type === 'image/webp' ? 'webp' : 'jpg'
-      const path = `${c.seekerId}/${c.id}/${crypto.randomUUID()}.${ext}`
+      const path = `${seeker}/${c.id}/${crypto.randomUUID()}.${ext}`
       const up = await sb.storage.from(EV_BUCKET).upload(path, blob, { contentType: blob.type, upsert: false })
       if (up.error) return problemOf(up.error) === 'dbOld' ? 'dbOld' : 'network'
       const { error } = await sb.rpc('case_evidence_add', { p_case: c.id, p_kind: kind, p_path: path, p_mime: blob.type, p_note: clean })
       if (error) { await sb.storage.from(EV_BUCKET).remove([path]); return /too_many/.test(error.message) ? 'many' : problemOf(error) === 'dbOld' ? 'dbOld' : 'network' }
       setTick((n) => n + 1); return null
     } catch { return 'network' }
-  }, [remote, c.id, c.seekerId, now])
+  }, [remote, c.id, seeker, now])
 
   const decide = useCallback(async (id: string, ok: boolean, reason: string) => {
     if (!remote) {
