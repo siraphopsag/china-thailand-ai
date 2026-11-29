@@ -426,11 +426,11 @@ export function HirePage() {
               <label className="chip-check"><input type="checkbox" className="sr-only" checked={!!ex.transit} onChange={(e) => ux({ transit: e.target.checked || undefined })} /><span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{t('pf.transit')}</label>
             </div>
             <h4 className="font-semibold text-sm border-t border-line pt-3 flex items-center gap-1.5"><Icon name="info" size={15} />{t('pf.g.more')}</h4>
-            <div><label className="block"><span className="label">{t('m.emp.details')}</span><textarea id="emp-details" className="input min-h-[96px] [@media(max-height:900px)]:min-h-[60px]" rows={2} maxLength={600} aria-invalid={fe.invalid('emp-details')} aria-describedby={fe.describe('emp-details', 'det-hint')} value={details} onChange={(e) => { setDetails(e.target.value); clear('emp-details') }} /></label>
+            <div><label className="block"><span className="label [@media(min-width:1024px)_and_(max-height:900px)]:sr-only">{t('m.emp.details')}</span><textarea id="emp-details" className="input min-h-[96px] [@media(max-height:900px)]:min-h-[60px]" rows={2} maxLength={600} aria-invalid={fe.invalid('emp-details')} aria-describedby={fe.describe('emp-details', 'det-hint')} value={details} onChange={(e) => { setDetails(e.target.value); clear('emp-details') }} /></label>
               <span id="det-hint" className="block text-xs text-muted mt-1">{t('m.emp.detailsHint')}</span>{fe.msg('emp-details')}
               {biz.about.trim() && !details.includes(biz.about.trim()) && <button type="button" className="btn-ghost text-sm mt-1.5" onClick={() => { setDetails((d) => [d.trim(), biz.about.trim()].filter(Boolean).join('\n\n').slice(0, 600)); clear('emp-details') }}><Icon name="business" size={15} />{t('cp.about')}</button>}</div>
             </div><div className="min-w-0">
-            <PinPicker value={pin} onChange={setPin} province={p} mapClass="h-56 lg:h-60 [@media(max-height:900px)]:!h-40" />
+            <PinPicker value={pin} onChange={setPin} province={p} mapClass="h-56 lg:h-60 [@media(max-height:900px)]:!h-36" />
             </div></div>
           </StepPart>}
           {stepK === 'review' && <StepPart k="review">
