@@ -14,7 +14,7 @@ const EVT = 'call-standing'
 const read = <T,>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) ?? 'null'); return v ?? d } catch { return d } }
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); window.dispatchEvent(new Event(EVT)) } catch { /* storage blocked */ } }
 const problemOf = (e: unknown): SyncProblem => (/PGRST202|PGRST205|42883|42P01|does not exist|schema cache/i.test(`${(e as { code?: string })?.code ?? ''} ${(e as Error)?.message ?? ''}`) ? 'dbOld' : 'network')
-const KINDS: WarningKind[] = ['chat_contact', 'post_cancelled', 'post_removed', 'chat_illegal']
+const KINDS: WarningKind[] = ['chat_contact', 'post_cancelled', 'post_removed', 'chat_illegal', 'false_report']
 
 export type AppealResult = 'ok' | 'short' | 'contact' | 'many' | 'network'
 /** what a person may send: 10–500 characters, no phone, e-mail or link */
@@ -69,7 +69,7 @@ export function useStanding() {
 }
 
 /* ---------- chat messages reported to the team ---------- */
-export interface LocalReport { id: string; accId: string; messageId: string; body: string; kinds: RiskKind[] | ['other']; at: string; status: 'open' | 'dismissed' | 'upheld' }
+export interface LocalReport { id: string; accId: string; messageId: string; body: string; kinds: RiskKind[] | ['other']; at: string; status: 'open' | 'dismissed' | 'upheld' | 'false' }
 /** the messages I reported in one chat, and a way to report one */
 export function useChatReports(accId: string, remote: boolean) {
   const [done, setDone] = useState<Set<string>>(() => new Set(read<LocalReport[]>(REPORTS, []).filter((r) => r.accId === accId).map((r) => r.messageId)))
@@ -86,6 +86,12 @@ export function useChatReports(accId: string, remote: boolean) {
 }
 
 /* ---------- the team ---------- */
+/** the team marks one report as made on purpose to harm: one warning for the reporter (SQL 0029). Never for a report that is only
+ *  unproven: real victims must not be afraid to report. */
+export type FalseKind = 'post' | 'chat' | 'complaint'
+export async function reportFalse(kind: FalseKind, id: string, user?: string): Promise<boolean> {
+  try { const sb = await getClient(); const { error } = await sb.rpc('report_false', { p_kind: kind, p_id: id, p_user: user ?? null }); return !error } catch { return false }
+}
 export interface CheckRow { userId: string; name: string; role: string | null; warnings: number; eAvg: number | null; eN: number; wAvg: number | null; wN: number; appeals: number; suspended: boolean }
 export interface ReportRow { id: string; body: string; kinds: string[]; at: string }
 /** the team's list (signed in as an administrator) — the local demo: my own account and the reports made in this browser */
@@ -122,5 +128,9 @@ export function useTeamStanding(enabled: boolean) {
     if (!remote) return false
     try { const sb = await getClient(); const { error } = await sb.rpc('standing_decide', { p_user: userId, p_suspend: suspend }); setTick((n) => n + 1); return !error } catch { return false }
   }, [remote])
-  return { rows, reports, problem, decideReport, decideAccount, remote }
+  const markFalse = useCallback(async (id: string) => {
+    if (!remote) { write(REPORTS, read<LocalReport[]>(REPORTS, []).map((r) => (r.id === id ? { ...r, status: 'false' as const } : r))); return true }
+    const ok = await reportFalse('chat', id); setTick((n) => n + 1); return ok
+  }, [remote])
+  return { rows, reports, problem, decideReport, decideAccount, markFalse, remote }
 }

@@ -11,7 +11,7 @@ import { REPORT_REASONS, groupReports, type ReportGroup, type ReportReason } fro
 export const isReason = (v: string): v is ReportReason => (REPORT_REASONS as readonly string[]).includes(v)
 /** the administrator's queue: open reports of everyone, grouped by post */
 export const reportQueue = (rows: ReportRow[]): ReportGroup[] =>
-  groupReports(rows.filter((r) => r.status === 'open').flatMap((r) => (isReason(r.reason) ? [{ postId: r.post_id, reason: r.reason, note: r.note ?? '', at: iso(r.created_at) }] : [])))
+  groupReports(rows.filter((r) => r.status === 'open').flatMap((r) => (isReason(r.reason) ? [{ id: r.id, postId: r.post_id, reason: r.reason, note: r.note ?? '', at: iso(r.created_at) }] : [])))
 import { BENEFITS, EDU, EMPLOYMENT, INDUSTRIES, LANGS, LANG_LEVELS, ME, MY_EMPLOYER, SKILLS, type Acceptance, type AppStatus, type Benefit, type Country, type Credit, type Edu, type EmployerVerify, type Employment, type Industry, type LanguageSkill, type MatchState, type Pin, type Post, type Role, type Seeker, type Skill } from './types'
 
 export interface PostRow {

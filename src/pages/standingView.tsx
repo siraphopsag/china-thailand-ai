@@ -11,7 +11,7 @@ import type { AiResponse, AiTriage } from '../ai/spec'
 import { ME, MY_EMPLOYER } from '../domain/match/types'
 import { WARN_LIMIT, recentWarnings, reviewReasons } from '../domain/match/standing'
 import { useStanding, useTeamStanding, type AppealResult } from '../standingStore'
-import { EmployerRating, WorkerRating } from './aftercare'
+import { EmployerRating, FalseButton, WorkerRating } from './aftercare'
 import { useNames } from './match'
 
 /** stars (from the people I worked with), warnings (x of 3 in 180 days) and a way to explain to the team */
@@ -68,7 +68,8 @@ export function TeamStanding() {
   const { t, lang } = useI18n()
   const N = useNames()
   const { isAdmin } = useAuth()
-  const { rows, reports, problem, decideReport, decideAccount, remote } = useTeamStanding(true)
+  const { rows, reports, problem, decideReport, decideAccount, markFalse, remote } = useTeamStanding(true)
+  const [falseFail, setFalseFail] = useState(false)
   const [ai, setAi] = useState<Record<string, AiResponse<AiTriage> | 'busy'>>({})
   const read = async (id: string, body: string) => { setAi((m) => ({ ...m, [id]: 'busy' })); const r = await aiChatReport(body, lang); setAi((m) => ({ ...m, [id]: r })) }
   return (
@@ -97,6 +98,7 @@ export function TeamStanding() {
       </section>
       <section className="space-y-2" aria-labelledby="sd-rep-h">
         <h2 id="sd-rep-h" className="h2">{t('sd.adm.reports')}</h2>
+        {falseFail && <Warn>{t('fr.fail')}</Warn>}
         {reports.length === 0 ? <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-muted">{t('sd.adm.reports.none')}</p> : (
           <ul className="space-y-2">{reports.map((r) => { const a = ai[r.id]; return (
             <li key={r.id} className="rounded-xl border border-line bg-surface px-4 py-3 text-sm space-y-2">
@@ -108,6 +110,7 @@ export function TeamStanding() {
                 <button type="button" className="btn-ghost text-sm" disabled={a === 'busy'} onClick={() => void read(r.id, r.body)}><Icon name="ai" size={14} />{t('sd.adm.ai')}</button>
                 <button type="button" className="btn-danger text-sm" onClick={() => void decideReport(r.id, true)}>{t('sd.adm.uphold')}</button>
                 <button type="button" className="btn-ghost text-sm" onClick={() => void decideReport(r.id, false)}>{t('sd.adm.dismiss')}</button>
+                <FalseButton onConfirm={async () => setFalseFail(!(await markFalse(r.id)))} />
               </div>
             </li>) })}</ul>)}
       </section>

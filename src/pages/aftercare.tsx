@@ -23,6 +23,8 @@ import { Warn } from '../components/ui'
 import { tr } from '../i18n/core'
 import { agencyLetter, letterAgencies, letterLang, letterRef } from '../domain/match/agencyLetter'
 import { useNames } from './match'
+import { useMatch } from '../matchData'
+import { reportFalse } from '../standingStore'
 
 /** the arrival day: the earlier of the two confirmations */
 export function arrivalDay(c: Case): string | null {
@@ -43,7 +45,15 @@ export function AftercarePanel({ c, caseKey, seekerId, employerId, country, prov
   if (!arrival) return null
   const states = checkinStates(arrival, a.checkins, today)
   const open = states.find((s) => s.state === 'open')
-  const act = (id: string, x: ComplaintAction) => { const cm = a.complaints.find((y) => y.id === id); const n = cm && actComplaint(cm, x, atNow); if (n) save({ ...a, complaints: a.complaints.map((y) => (y.id === id ? n : y)) }) }
+  const { mode } = useMatch()
+  const [falseFail, setFalseFail] = useState(false)
+  const act = async (id: string, x: ComplaintAction) => {
+    const cm = a.complaints.find((y) => y.id === id); const n = cm && actComplaint(cm, x, atNow)
+    if (!n) return
+    // on the live site the warning is given first (SQL 0029); if that fails the complaint stays as it was
+    if (x.kind === 'markFalse' && mode === 'remote') { const ok = !!seekerId && await reportFalse('complaint', id, seekerId); setFalseFail(!ok); if (!ok) return }
+    save({ ...a, complaints: a.complaints.map((y) => (y.id === id ? n : y)) })
+  }
   return (
     <section className="card !p-4 space-y-4 ac-panel" aria-labelledby="ac-h">
       <div><h2 id="ac-h" className="h2 flex items-center gap-2"><Icon name="shield" size={18} className="text-primary" />{t('ac.h')}</h2>
@@ -75,7 +85,8 @@ export function AftercarePanel({ c, caseKey, seekerId, employerId, country, prov
           : <p className="text-sm text-muted">{t('wr.when', { d: N.day(dueDay(arrival, 30)) })}</p>}
       </>)}
 
-      {team && <TeamBox arrival={arrival} a={a} today={today} onAct={act} />}
+      {team && falseFail && <Warn>{t('fr.fail')}</Warn>}
+      {team && <TeamBox arrival={arrival} a={a} today={today} onAct={(id, x) => void act(id, x)} />}
     </section>
   )
 }
@@ -312,6 +323,23 @@ function LetterBox({ cm }: { cm: Complaint }) {
   )
 }
 
+/** "made on purpose to harm": one warning for the reporter (SQL 0029). Asks first, and says when not to use it. */
+export function FalseButton({ onConfirm, small }: { onConfirm: () => void | Promise<unknown>; small?: boolean }) {
+  const { t } = useI18n()
+  const [ask, setAsk] = useState(false)
+  if (!ask) return <button type="button" className={`btn-ghost ${small ? 'text-xs' : 'text-sm'} text-danger-fg`} onClick={() => setAsk(true)}><Icon name="warn" size={small ? 13 : 14} />{t('fr.btn')}</button>
+  return (
+    <div role="group" aria-label={t('fr.btn')} className="basis-full rounded-lg border border-danger-line bg-danger-bg/40 p-2.5 space-y-2 text-xs">
+      <p>{t('fr.d')}</p>
+      <p className="font-semibold">{t('fr.confirm')}</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-danger text-xs" onClick={() => { setAsk(false); void onConfirm() }}>{t('fr.yes')}</button>
+        <button type="button" className="btn-ghost text-xs" onClick={() => setAsk(false)}>{t('fr.no')}</button>
+      </div>
+    </div>
+  )
+}
+
 const FLOW = ['sent', 'checking', 'forwarded', 'acknowledged'] as const
 /** a complaint's progress; the team sees the credibility score and acts, the worker adds evidence when asked */
 export function ComplaintCard({ cm, viewer, onAct }: { cm: Complaint; viewer: 'worker' | 'team'; onAct: (x: Omit<ComplaintAction, 'flags' | 'hasCase' | 'arrived'> | ComplaintAction) => void }) {
@@ -327,7 +355,7 @@ export function ComplaintCard({ cm, viewer, onAct }: { cm: Complaint; viewer: 'w
         {cm.urgent && <span className="chip bg-danger-bg text-danger-fg border-danger-line text-xs">{t('cr.urgent')}</span>}</div>
       <ol className="grid grid-cols-4 gap-1">{FLOW.map((s, i) => (
         <li key={s} className={`rounded-lg px-1.5 py-1.5 text-center text-[0.6875rem] leading-tight border ${i < at || (i === at && cm.status !== 'needMore') || i === 0 ? 'border-primary bg-brand text-brandfg font-semibold' : 'border-line text-muted'} ${i === 1 && cm.status === 'needMore' ? '!border-warn-line !bg-warn-bg !text-warn-fg' : ''}`}>
-          {t(i === 1 && cm.status === 'needMore' ? 'cr.st.needMore' : `cr.st.${s}` as never)}</li>))}</ol>
+          {t(i === 1 && cm.status === 'needMore' ? 'cr.st.needMore' : i === 1 && cm.status === 'false' ? 'cr.st.false' : `cr.st.${s}` as never)}</li>))}</ol>
       {cm.loc && <p className="text-xs flex flex-wrap items-center gap-1.5"><Icon name="target" size={13} /><span className="text-muted">{t('cr.loc')}</span><span className="tabular-nums">{cm.loc.lat}, {cm.loc.lng}</span><a className="text-primary underline" href={mapLinkOf(cm.loc, cm.country)} target="_blank" rel="noopener noreferrer">{t('hp.loc.map')}</a></p>}
       <p className="text-xs flex flex-wrap items-center gap-1.5"><span className="text-muted">{t('cr.agency')}</span><span className="font-medium">{t(`rp.ag.${cm.agency}` as never)}</span>
         <a className="text-primary underline inline-flex items-center gap-1" href={officeSearch(cm.country, N.prov(cm.province), t(`rp.ag.${cm.agency}` as never))} target="_blank" rel="noopener noreferrer"><Icon name="pin" size={12} />{t('cr.office')}</a></p>
@@ -338,10 +366,11 @@ export function ComplaintCard({ cm, viewer, onAct }: { cm: Complaint; viewer: 'w
           <p className="flex flex-wrap gap-1">{cm.reasons.map((r) => <span key={r} className="chip bg-surface3 border-line text-[0.6875rem]">{t(`cr.why.${r}` as never)}</span>)}</p>
           {cm.urgent && <p className="text-xs text-danger-fg">{t('cr.urgent.d')}</p>}
           <TriageBox cm={cm} />
-          {cm.status !== 'acknowledged' && <LetterBox cm={cm} />}
+          {cm.status !== 'acknowledged' && cm.status !== 'false' && <LetterBox cm={cm} />}
           <div className="flex flex-wrap gap-2">
             {cm.status === 'checking' && <><button type="button" className="btn-primary text-sm" onClick={() => onAct({ kind: 'forward' })}><Icon name="send" size={14} />{t('cr.team.forward')}</button>
               <button type="button" className="btn-ghost text-sm" onClick={() => onAct({ kind: 'askMore' })}>{t('cr.team.askMore')}</button></>}
+            {(cm.status === 'checking' || cm.status === 'needMore') && !cm.urgent && <FalseButton onConfirm={() => onAct({ kind: 'markFalse' })} />}
             {cm.status === 'forwarded' && <button type="button" className="btn-soft text-sm" onClick={() => onAct({ kind: 'acknowledge' })}><Icon name="sim" size={14} />{t('cr.agency.ack')}</button>}
           </div>
         </div>)}

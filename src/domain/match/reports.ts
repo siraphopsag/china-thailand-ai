@@ -38,15 +38,18 @@ export function parseReports(raw: unknown, postIds: Set<string>): Report[] {
 
 /** the administrator's queue: open reports grouped by post, most reported first */
 export interface ReportGroup { postId: string; count: number; reasons: Partial<Record<ReportReason, number>>; notes: string[]; first: string
+  /** each report, when its id is known (the team's queue on the live site), to mark one as made on purpose (SQL 0029) */
+  items?: { id: string; reason: ReportReason; note: string; at: string }[]
   /** owner, Oct 2026 (0012): held by the AI pre-check (high risk) — it waits here even without reports */
   held?: boolean }
-export function groupReports(rows: { postId: string; reason: ReportReason; note: string; at: string }[]): ReportGroup[] {
+export function groupReports(rows: { id?: string; postId: string; reason: ReportReason; note: string; at: string }[]): ReportGroup[] {
   const by = new Map<string, ReportGroup>()
   for (const r of rows) {
     const g = by.get(r.postId) ?? { postId: r.postId, count: 0, reasons: {}, notes: [], first: r.at }
     g.count++; g.reasons[r.reason] = (g.reasons[r.reason] ?? 0) + 1
     if (r.note) g.notes.push(r.note)
     if (r.at < g.first) g.first = r.at
+    if (r.id) (g.items ??= []).push({ id: r.id, reason: r.reason, note: r.note, at: r.at })
     by.set(r.postId, g)
   }
   return [...by.values()].sort((a, b) => b.count - a.count || a.first.localeCompare(b.first))

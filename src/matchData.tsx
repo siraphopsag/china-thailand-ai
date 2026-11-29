@@ -133,6 +133,8 @@ interface Ctx {
   clearSamples: (posts: boolean, pins: boolean) => Promise<Outcome<{ posts: number; pins: number }>>
   /** administrator: not a problem (shown again; a held post is released) · remove the post · suspend its employer */
   moderate: (postId: string, action: 'dismiss' | 'remove' | 'suspend') => Promise<Outcome<unknown>>
+  /** administrator: one post report was made on purpose to harm → one warning for its reporter (SQL 0029; live site only) */
+  markReportFalse: (reportId: string) => Promise<boolean>
   advanceClock: (hours: number) => void
   resetClock: () => void
   reset: () => void
@@ -474,6 +476,13 @@ export function MatchProvider({ children, initial }: { children: ReactNode; init
           return { ok: true, value: null }
         }
         return write((sb) => sb.rpc('moderate_post', { p_post: postId, p_action: action }), () => null)
+      },
+      markReportFalse: async (reportId) => {
+        if (local) return false
+        const { reportFalse } = await import('./standingStore')
+        const ok = await reportFalse('post', reportId)
+        if (ok) await refresh()
+        return ok
       },
       advanceClock: (hours) => {
         const step = (c: number) => Math.min(MAX_CLOCK_HOURS, c + hours)

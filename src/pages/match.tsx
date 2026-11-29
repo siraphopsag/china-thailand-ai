@@ -27,6 +27,7 @@ import { VerifyCard } from './case'
 import { NeedVerifySeeker, SeekerVerifyCard, seekerLevel, useSeekerVerify } from './seeker-verify'
 import { VerifyOverview } from './dataMap'
 import { TeamStanding } from './standingView'
+import { FalseButton } from './aftercare'
 import { BusinessCard, WorkCard } from './profileExtra'
 import { currentStep, stepsDone } from '../domain/match/cases'
 import { SimTools } from './simtools'
@@ -912,7 +913,7 @@ const ROW = 'rounded-xl border border-line bg-surface px-4 py-3 text-sm'
 export function BackofficePage() {
   const { t } = useI18n()
   const N = useNames()
-  const { st, now, pool, deletePost, stats, mode, pendingVerifications, decideVerification, reports, moderate } = useMatch()
+  const { st, now, pool, deletePost, stats, mode, pendingVerifications, decideVerification, reports, moderate, markReportFalse } = useMatch()
   const { isAdmin, status } = useAuth()
   // owner, 18 Oct 2026: the demo build without accounts (local preview, sample data only) shows the back office so it can be
   // demonstrated; wherever accounts exist (the live site, also when it is offline) it stays administrators-only
@@ -1015,6 +1016,13 @@ export function BackofficePage() {
                 {g.held && <p className="text-xs text-muted">{t('m.adm.heldNote')}</p>}
                 <p className="flex flex-wrap gap-1.5">{Object.entries(g.reasons).map(([k, n]) => <span key={k} className="chip bg-surface3 border-line">{t(`m.rpt.r.${k}` as never)} × {n}</span>)}</p>
                 {g.notes.length > 0 && <p className="text-xs text-muted line-clamp-1">{g.notes.map((n) => `“${n}”`).join(' · ')}</p>}
+                {!!g.items?.length && <details className="text-xs"><summary className="cursor-pointer text-muted">{t('fr.each')} ({g.items.length})</summary>
+                  <ul className="mt-1.5 space-y-1.5">{g.items.map((r) => (
+                    <li key={r.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-2 py-1.5">
+                      <span className="chip bg-surface3 border-line">{t(`m.rpt.r.${r.reason}` as never)}</span>
+                      <span className="min-w-0 flex-1 break-words">{r.note ? `“${r.note}”` : '—'}</span>
+                      <FalseButton small onConfirm={async () => { const ok = await markReportFalse(r.id); setMsg(ok ? { tone: 'info', text: t('m.adm.moderated') } : { tone: 'danger', text: t('fr.fail') }) }} />
+                    </li>))}</ul></details>}
                 {p && <div className="flex flex-wrap gap-2">
                   <button type="button" className="btn-ghost text-sm" onClick={() => void decideR(g.postId, 'dismiss')}><Icon name="ok" size={15} />{t(g.held ? 'm.adm.release' : 'm.adm.dismiss')}</button>
                   <button type="button" className="btn-ghost text-sm text-danger-fg" onClick={() => void decideR(g.postId, 'remove')}><Icon name="trash" size={15} />{t('m.adm.remove')}</button>

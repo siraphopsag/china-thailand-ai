@@ -14,7 +14,7 @@ export const MIN_REVIEWS = 3
 export const WARN_LIMIT = 3
 export const WARN_DAYS = 180
 export const LOW_STARS = 2.5
-export type WarningKind = 'chat_contact' | 'post_cancelled' | 'post_removed' | 'chat_illegal'
+export type WarningKind = 'chat_contact' | 'post_cancelled' | 'post_removed' | 'chat_illegal' | 'false_report'
 export interface Warning { kind: WarningKind; at: string }
 export interface Appeal { at: string; body: string; status: 'open' | 'seen' }
 

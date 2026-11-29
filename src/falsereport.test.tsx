@@ -1,0 +1,65 @@
+// Reports made on purpose to harm (29 Nov 2026: the blueprint's "false report / harassment" had no consequence; SQL 0029)
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { LanguageProvider } from './i18n'
+import { tr } from './i18n/core'
+import { actComplaint, fileComplaint, jobClosed } from './domain/match/aftercare'
+import { reportQueue } from './domain/match/remote'
+import { FalseButton } from './pages/aftercare'
+import { false30 } from './locales/false30'
+
+const T = (k: string) => tr(k as never, undefined, 'th')
+const sql = readFileSync('supabase/migrations/0029_false_reports.sql', 'utf8')
+const base = { id: 'cm-1', caseId: 'case-1', note: '', evidence: [], at: '2026-11-28T09:00:00.000Z', hasCase: true, arrived: true, flags: [], country: 'TH' as const, province: 'TH-10' }
+
+describe('a complaint made on purpose to harm', () => {
+  it('the team can mark it only while it is being checked, never an urgent one; it then closes', () => {
+    const c = fileComplaint({ ...base, problem: 'unpaid' })
+    const f = actComplaint(c, { kind: 'markFalse' }, '2026-11-29T00:00:00.000Z')
+    expect(f?.status).toBe('false')
+    expect(f?.history[f.history.length - 1]?.status).toBe('false')
+    expect(actComplaint(f!, { kind: 'markFalse' }, '2026-11-29T00:00:00.000Z')).toBeNull()
+    const more = actComplaint(c, { kind: 'askMore' }, '2026-11-29T00:00:00.000Z')!
+    expect(actComplaint(more, { kind: 'markFalse' }, '2026-11-29T00:00:00.000Z')?.status).toBe('false')
+    const urgent = fileComplaint({ ...base, problem: 'forced' })
+    expect(actComplaint(urgent, { kind: 'markFalse' }, '2026-11-29T00:00:00.000Z')).toBeNull()
+    const fwd = actComplaint(c, { kind: 'forward' }, '2026-11-29T00:00:00.000Z')!
+    expect(actComplaint(fwd, { kind: 'markFalse' }, '2026-11-29T00:00:00.000Z')).toBeNull()
+    expect(jobClosed([{ day: 30 } as never], [f!])).toBe(true)
+  })
+})
+
+describe('the database: one warning per report, the team decides, counted with the other warnings', () => {
+  it('adds the kind and the outcome, and gives one warning to the reporter', () => {
+    expect(sql).toContain("check (kind in ('chat_contact', 'post_cancelled', 'post_removed', 'chat_illegal', 'false_report'))")
+    expect(sql).toContain("create unique index if not exists account_warnings_false_once on public.account_warnings (ref_key) where kind = 'false_report';")
+    expect(sql).toContain("check (status in ('open', 'dismissed', 'upheld', 'false'))")
+    expect(sql).toContain("if not public.is_admin() then raise exception 'not_admin'")
+    expect(sql).toContain("insert into public.account_warnings (user_id, kind, ref_key) values (who, 'false_report', k);")
+    expect(sql).toContain("where a.seeker_id = p_user and c ->> 'id' = p_id")
+    expect(sql).not.toMatch(/suspended\s*=\s*true/) // nothing suspends by itself
+  })
+  it('the warning shows on the person’s standing card, and the team queue carries each report’s id', () => {
+    expect(readFileSync('src/standingStore.ts', 'utf8')).toContain("const KINDS: WarningKind[] = ['chat_contact', 'post_cancelled', 'post_removed', 'chat_illegal', 'false_report']")
+    expect(T('sd.k.false_report')).not.toBe('sd.k.false_report')
+    const q = reportQueue([{ id: 'r1', post_id: 'p1', reporter_id: 'u1', reason: 'fee', note: 'x', status: 'open', created_at: '2026-11-28T00:00:00Z' } as never])
+    expect(q[0].items).toEqual([{ id: 'r1', reason: 'fee', note: 'x', at: '2026-11-28T00:00:00.000Z' }])
+  })
+})
+
+describe('the team’s button', () => {
+  it('asks first and says when not to use it; it is on post reports, chat reports and complaints', () => {
+    const g = globalThis as { document?: unknown }
+    g.document = { documentElement: { getAttribute: () => null, setAttribute: () => {}, removeAttribute: () => {}, lang: 'th' } }
+    try { expect(renderToStaticMarkup(<LanguageProvider><FalseButton onConfirm={() => {}} /></LanguageProvider>)).toContain(T('fr.btn')) } finally { delete g.document }
+    const v = readFileSync('src/pages/aftercare.tsx', 'utf8')
+    expect(v).toContain("{t('fr.d')}"); expect(v).toContain("{t('fr.confirm')}")
+    expect(v).toContain("{(cm.status === 'checking' || cm.status === 'needMore') && !cm.urgent && <FalseButton")
+    expect(readFileSync('src/pages/standingView.tsx', 'utf8')).toContain('<FalseButton onConfirm={async () => setFalseFail(!(await markFalse(r.id)))} />')
+    expect(readFileSync('src/pages/match.tsx', 'utf8')).toContain('const ok = await markReportFalse(r.id)')
+  })
+  it('every message has Thai, Chinese and English', () => {
+    for (const [k, v] of Object.entries(false30)) { expect(v.length, k).toBe(3); for (const x of v) expect(x.trim().length, k).toBeGreaterThan(0) }
+  })
+})

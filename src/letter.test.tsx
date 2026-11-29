@@ -48,7 +48,7 @@ describe('the letter to the agency', () => {
   })
   it('only the team sees it, and the system sends nothing', () => {
     const v = readFileSync('src/pages/aftercare.tsx', 'utf8')
-    expect(v).toContain("{cm.status !== 'acknowledged' && <LetterBox cm={cm} />}")
+    expect(v).toContain("{cm.status !== 'acknowledged' && cm.status !== 'false' && <LetterBox cm={cm} />}")
     expect(v.indexOf('<LetterBox cm={cm} />')).toBeGreaterThan(v.indexOf("{viewer === 'team' && ("))
     expect(readFileSync('src/domain/match/agencyLetter.ts', 'utf8')).not.toMatch(/fetch\(|XMLHttpRequest/)
   })

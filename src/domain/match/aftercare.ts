@@ -99,7 +99,8 @@ export function reviewSummary<R extends Pick<EmployerReview, 'stars' | 'good' | 
 }
 
 /* ---------- a complaint filed through C.A.L.L. ---------- */
-export type ComplaintStatus = 'checking' | 'needMore' | 'forwarded' | 'acknowledged'
+/** 'false': the team found it was made on purpose to harm (SQL 0029: one warning for the reporter); an unproven complaint is never 'false' */
+export type ComplaintStatus = 'checking' | 'needMore' | 'forwarded' | 'acknowledged' | 'false'
 export interface Complaint {
   id: string; caseId: string; problem: ProblemKind; country: Country; province: string
   note: string; evidence: string[]; at: string
@@ -142,13 +143,15 @@ export function fileComplaint(p: { loc?: GeoPoint | null; id: string; caseId: st
     urgent, score, reasons, status, agency: AGENCIES[p.problem][p.country][0], history: [{ at: p.at, status }], ...(isGeoPoint(p.loc) ? { loc: { lat: p.loc.lat, lng: p.loc.lng } } : {}) }
 }
 /** the team and the agency move a complaint on; the worker answers "need more" with more evidence */
-export type ComplaintAction = { kind: 'forward' } | { kind: 'askMore' } | { kind: 'acknowledge' } | { kind: 'addEvidence'; evidence: string[]; note: string; flags: CheckFlag[]; hasCase: boolean; arrived: boolean }
+export type ComplaintAction = { kind: 'forward' } | { kind: 'askMore' } | { kind: 'acknowledge' } | { kind: 'markFalse' } | { kind: 'addEvidence'; evidence: string[]; note: string; flags: CheckFlag[]; hasCase: boolean; arrived: boolean }
 export function actComplaint(c: Complaint, a: ComplaintAction, at: string): Complaint | null {
   const go = (status: ComplaintStatus, patch: Partial<Complaint> = {}): Complaint => ({ ...c, ...patch, status, history: [...c.history, { at, status }] })
   switch (a.kind) {
     case 'forward': return c.status === 'checking' ? go('forwarded') : null
     case 'askMore': return c.status === 'checking' ? go('needMore') : null
     case 'acknowledge': return c.status === 'forwarded' ? go('acknowledged') : null
+    // never an urgent one (life or freedom): those went to the agency at once and are the agency's to judge
+    case 'markFalse': return (c.status === 'checking' || c.status === 'needMore') && !c.urgent ? go('false') : null
     case 'addEvidence': {
       if (c.status !== 'needMore') return null
       const evidence = [...new Set([...c.evidence, ...a.evidence])], note = a.note.trim() || c.note
