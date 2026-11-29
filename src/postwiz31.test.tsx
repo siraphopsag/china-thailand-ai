@@ -68,6 +68,15 @@ describe('one step at a time', () => {
     expect(src('./pages/hire.tsx')).toContain('<AiCheckResult res={aiOk.result} left={aiOk.left} cols />')
     expect(src('./index.css')).toMatch(/\.sk-tab-name \{ font-size: \.95rem; font-weight: 700/)
   })
+  it('start from an earlier post (everything but the start date; the area only in the same place); the profile gives the business type and introduction', () => {
+    const h = src('./pages/hire.tsx')
+    expect(h).toContain('{!editing && mine.length > 0 && (')
+    expect(h).toContain("setStart(''); setLangs(i.languages)")
+    expect(h).toContain('setEx(samePlace ? e : { ...e, area: undefined })')
+    expect(h).toContain("useEffect(() => { if (!editing && biz.industry) setIndustry((x) => (x === 'manufacturing' ? biz.industry as Industry : x)) }, [biz.industry, editing])")
+    expect(h).toContain("{biz.about.trim() && !details.includes(biz.about.trim()) && <button")
+    expect(h).toContain(".slice(0, 600)); clear('emp-details')") // never longer than the details allow
+  })
   it('every new message has Thai, Chinese and English in the right scripts', () => {
     for (const [k, [th, zh, en]] of Object.entries(postwiz31)) {
       expect(th, k).toMatch(/[฀-๿]/); expect(zh, k).toMatch(/[一-鿿]/); expect(en, k).toMatch(/[A-Za-z]/)

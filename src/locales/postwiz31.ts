@@ -34,6 +34,13 @@ export const postwiz31 = {
   'pw.full.ok': ['ครบแล้ว พร้อมโพสต์', '已完整，可以发布', 'Complete: ready to post'],
   'pw.vague': ['ชื่อตำแหน่งนี้ไม่บอกว่าเป็นงานอะไร ผู้หางานจะตัดสินใจไม่ได้ — ใส่ชื่องานจริง เช่น "พนักงานคลังสินค้า" หรือ "ล่ามภาษาจีน"', '这个职位名称看不出是什么工作，求职者无法决定——请填写真实的岗位，例如“仓库管理员”或“中文翻译”', 'This position does not say what the job is, so job seekers cannot decide — write the real job, e.g. “Warehouse staff” or “Chinese interpreter”'],
 
+  /* starting from an earlier post, and the company profile (owner, 29 Nov 2026) */
+  'cp.h': ['เริ่มจากประกาศเดิม (ไม่ต้องกรอกใหม่)', '从以前的招聘信息开始（不用重新填写）', 'Start from an earlier post (no retyping)'],
+  'cp.pick': ['— เลือกประกาศของคุณ —', '— 选择您的招聘信息 —', '— Choose one of your posts —'],
+  'cp.go': ['ใช้ข้อมูลนี้', '使用这些信息', 'Use it'],
+  'cp.d': ['ระบบเติมทุกขั้นจากประกาศที่เลือก ยกเว้นวันเริ่มงาน แล้วคุณแก้เฉพาะส่วนที่ต่าง', '系统会用所选招聘信息填好各个步骤（入职日期除外），您只需修改不同的地方', 'Every step is filled in from the chosen post except the start date; change only what differs'],
+  'cp.done': ['คัดลอกข้อมูลแล้ว — ตรวจแต่ละขั้นและใส่วันเริ่มงานใหม่', '已复制——请检查各步骤并填写新的入职日期', 'Copied — check each step and set a new start date'],
+  'cp.about': ['ใส่คำแนะนำบริษัทจากโปรไฟล์', '加入个人资料中的公司介绍', 'Add the company introduction from your profile'],
   'sk.count': ['{n} อย่าง', '{n} 项', '{n} skills'],
 
   /* times and dates (24-hour, no am/pm; day, month by name, year) */

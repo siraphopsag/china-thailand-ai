@@ -32,6 +32,7 @@ import { Completeness, POST_STEPS, PostPreview, STEP_META, STEP_OF_FIELD, StepPa
 import { PinPicker } from '../components/workplaceMap'
 import { DatePick, ShiftChips, TimeSelect } from '../components/timeDate'
 import { vaguePosition } from '../domain/match/positionCheck'
+import { useMyBusiness } from '../profileStore'
 import { usePinSaver, usePostPin } from '../postLocation'
 import type { Point } from '../domain/mapLinks'
 import { AREA_MAX, HOUSING, PAY_CYCLES, cleanExtras, hasExtras, hoursADay, type PostExtras } from '../domain/match/postExtras'
@@ -99,6 +100,11 @@ export function HirePage() {
   const [stepK, setStepK] = useState<PostStep>('job')
   const [visited, setVisited] = useState<Set<PostStep>>(() => new Set<PostStep>(['job']))
   const [stepErr, setStepErr] = useState(false)
+  // owner, 29 Nov 2026 ("pull the profile into the post, so employers post more easily"): start from one of my earlier posts, and
+  // the company's profile gives the type of business and its introduction
+  const [copyId, setCopyId] = useState('')
+  const [biz] = useMyBusiness()
+  useEffect(() => { if (!editing && biz.industry) setIndustry((x) => (x === 'manufacturing' ? biz.industry as Industry : x)) }, [biz.industry, editing])
   const editPin = usePostPin(editing?.id ?? null)
   const pinLoaded = useRef<string | null>(null)
   useEffect(() => { if (editing && editPin.pin && pinLoaded.current !== editing.id) { pinLoaded.current = editing.id; setPin(editPin.pin) } }, [editing, editPin.pin])
@@ -255,6 +261,14 @@ export function HirePage() {
     else if (r.problem === 'quota') setStage('package')
     else setMsg({ tone: 'danger', text: N.problem(r.problem) })
   }
+  const copyFrom = (x: Post) => {
+    const i = postToInput(x), samePlace = i.place.country === c && i.place.province === p
+    setCompany(i.company); setPosition(i.position); setIndustry(i.industry); setSkills(i.skills); setYears(String(i.minYears)); setDetails(i.details)
+    setHeadcount(String(i.headcount)); setEmployment(i.employment); setSalMin(i.salary ? String(i.salary.min) : ''); setSalMax(i.salary ? String(i.salary.max) : ''); setCurrency(i.salary?.currency ?? 'THB')
+    setStart(''); setLangs(i.languages); setEdu(i.education); setBenefits(i.benefits); setDomestic(!!i.domesticOnly); setWorkRight(!!i.workRight)
+    const e = i.extras ?? {}; setEx(samePlace ? e : { ...e, area: undefined }); setHFrom(e.hours?.from ?? ''); setHTo(e.hours?.to ?? '')
+    fe.clear(); setVisited(new Set<PostStep>(POST_STEPS)); setStepErr(false); setMsg({ tone: 'info', text: t('cp.done') })
+  }
   const toggleLang = (l: LanguageSkill['lang']) => { setLangs((xs) => (xs.some((x) => x.lang === l) ? xs.filter((x) => x.lang !== l) : [...xs, { lang: l, level: 'conversational' }])); clear('emp-langs') }
   const setLevel = (l: LanguageSkill['lang'], level: LanguageSkill['level']) => setLangs((xs) => xs.map((x) => (x.lang === l ? { ...x, level } : x)))
   const toggleBenefit = (b: Benefit) => setBenefits((xs) => (xs.includes(b) ? xs.filter((x) => x !== b) : [...xs, b]))
@@ -313,6 +327,14 @@ export function HirePage() {
           <div className="grid lg:grid-cols-[minmax(0,1fr)_20rem] gap-4 items-start">
             <div className="space-y-4 min-w-0">
           {stepK === 'job' && <StepPart k="job">
+            {!editing && mine.length > 0 && (
+              <div className="rounded-xl border border-dashed border-primary/50 bg-primary/5 p-3 flex flex-wrap items-end gap-2">
+                <label className="flex-1 min-w-[14rem] space-y-1"><span className="label flex items-center gap-1.5"><Icon name="renew" size={15} />{t('cp.h')}</span>
+                  <select id="emp-copy" className="input" value={copyId} onChange={(e) => setCopyId(e.target.value)}><option value="">{t('cp.pick')}</option>
+                    {[...mine].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 50).map((x) => <option key={x.id} value={x.id}>{x.position} · {N.place(x.country, x.province)} · {N.day(localDay(x.createdAt))}</option>)}</select></label>
+                <button type="button" className="btn-soft" disabled={!copyId} onClick={() => { const x = mine.find((y) => y.id === copyId); if (x) copyFrom(x) }}><Icon name="check" size={15} />{t('cp.go')}</button>
+                <p className="basis-full text-xs text-muted">{t('cp.d')}</p>
+              </div>)}
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
               <div><label className="block"><span className="label">{t('m.emp.company')}<Req /></span><input id="emp-company" className="input" maxLength={80} aria-required="true" aria-invalid={fe.invalid('emp-company')} aria-describedby={fe.describe('emp-company', 'emp-company-hint')} value={company} onChange={(e) => { setCompany(e.target.value); clear('emp-company') }} /></label>
                 <span id="emp-company-hint" className="block text-xs text-muted mt-1">{t('m.hint.company')}</span>{fe.msg('emp-company')}</div>
@@ -405,7 +427,8 @@ export function HirePage() {
             </div>
             <h4 className="font-semibold text-sm border-t border-line pt-3 flex items-center gap-1.5"><Icon name="info" size={15} />{t('pf.g.more')}</h4>
             <div><label className="block"><span className="label">{t('m.emp.details')}</span><textarea id="emp-details" className="input min-h-[96px] [@media(max-height:900px)]:min-h-[60px]" rows={2} maxLength={600} aria-invalid={fe.invalid('emp-details')} aria-describedby={fe.describe('emp-details', 'det-hint')} value={details} onChange={(e) => { setDetails(e.target.value); clear('emp-details') }} /></label>
-              <span id="det-hint" className="block text-xs text-muted mt-1">{t('m.emp.detailsHint')}</span>{fe.msg('emp-details')}</div>
+              <span id="det-hint" className="block text-xs text-muted mt-1">{t('m.emp.detailsHint')}</span>{fe.msg('emp-details')}
+              {biz.about.trim() && !details.includes(biz.about.trim()) && <button type="button" className="btn-ghost text-sm mt-1.5" onClick={() => { setDetails((d) => [d.trim(), biz.about.trim()].filter(Boolean).join('\n\n').slice(0, 600)); clear('emp-details') }}><Icon name="business" size={15} />{t('cp.about')}</button>}</div>
             </div><div className="min-w-0">
             <PinPicker value={pin} onChange={setPin} province={p} mapClass="h-56 lg:h-60 [@media(max-height:900px)]:!h-40" />
             </div></div>
