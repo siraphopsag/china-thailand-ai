@@ -31,11 +31,11 @@ describe('more about the job', () => {
     const row = { ...postToRow(base), id: 'p1', employer_id: 'u', is_sample: false, created_at: at, extras: { meals: 3, junk: 1 } }
     expect(rowToPost(row as never, 'u').extras).toEqual({ meals: 3 })
   })
-  it('the form folds into groups, the required ones say so, and "who can apply" comes last once the required parts are in', () => {
+  it('the form goes one step at a time (29 Nov 2026; folding groups before): every topic is a step and "who can apply" is in the last', () => {
     const h = src('./pages/hire.tsx')
-    for (const g of ['job', 'skills', 'pay', 'hours', 'live', 'contract', 'place', 'lang', 'more']) expect(h).toContain(`t('pf.g.${g}')`)
-    expect(h).toContain("const ready = company.trim().length >= 2 && position.trim().length >= 2 && skills.length > 0 && !!start && langs.length > 0")
-    expect(h.indexOf("t('pf.final.h')")).toBeGreaterThan(h.indexOf("t('pf.g.more')"))
+    for (const k of ['job', 'skills', 'lang', 'pay', 'hours', 'contract', 'place', 'review']) expect(h).toContain(`{stepK === '${k}' && <StepPart k="${k}">`)
+    for (const g of ['live', 'more']) expect(h).toContain(`t('pf.g.${g}')`) // housing and meals, and more details, are inside steps now
+    expect(h.indexOf("t('pf.final.h')")).toBeGreaterThan(h.indexOf("{stepK === 'review' && <StepPart k=\"review\">"))
     expect(src('./pages/match.tsx')).toContain('<SkillGroup key={g}') // the skills open group by group
     expect(src('../supabase/migrations/0024_post_extras.sql')).toContain('public.no_contact(extras::text)')
   })

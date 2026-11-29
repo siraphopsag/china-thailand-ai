@@ -28,7 +28,7 @@ import { LevelChip } from './seeker-verify'
 import { EndlessEnd, useEndless, useFit } from '../components/pager'
 import { postToInput } from '../domain/match/remote'
 import { PlanGrid } from './member'
-import { Fold } from '../components/fold'
+import { Completeness, POST_STEPS, PostPreview, STEP_META, STEP_OF_FIELD, StepPart, StepRow, missingSteps, type PostStep, type PreviewData } from './postWizard'
 import { PinPicker } from '../components/workplaceMap'
 import { usePinSaver, usePostPin } from '../postLocation'
 import type { Point } from '../domain/mapLinks'
@@ -93,6 +93,10 @@ export function HirePage() {
   const ux = (patch: Partial<PostExtras>) => setEx((x) => ({ ...x, ...patch }))
   // the exact workplace pin (owner, 28 Nov 2026; SQL 0027): seen only by matched workers; an edited post loads its pin once
   const [pin, setPin] = useState<Point | null>(null)
+  // the form one step at a time (owner, 29 Nov 2026)
+  const [stepK, setStepK] = useState<PostStep>('job')
+  const [visited, setVisited] = useState<Set<PostStep>>(() => new Set<PostStep>(['job']))
+  const [stepErr, setStepErr] = useState(false)
   const editPin = usePostPin(editing?.id ?? null)
   const pinLoaded = useRef<string | null>(null)
   useEffect(() => { if (editing && editPin.pin && pinLoaded.current !== editing.id) { pinLoaded.current = editing.id; setPin(editPin.pin) } }, [editing, editPin.pin])
@@ -119,7 +123,7 @@ export function HirePage() {
     setEditing(x); setC(i.place.country); setP(i.place.province); setCompany(i.company); setPosition(i.position); setIndustry(i.industry); setSkills(i.skills)
     setYears(String(i.minYears)); setDetails(i.details); setHeadcount(String(i.headcount)); setEmployment(i.employment)
     setSalMin(i.salary ? String(i.salary.min) : ''); setSalMax(i.salary ? String(i.salary.max) : ''); setCurrency(i.salary?.currency ?? 'THB')
-    setStart(i.startDate); setLangs(i.languages); setEdu(i.education); setBenefits(i.benefits); setDomestic(!!i.domesticOnly); setWorkRight(!!i.workRight); setEx(i.extras ?? {}); setHFrom(i.extras?.hours?.from ?? ''); setHTo(i.extras?.hours?.to ?? ''); setForm(true); setMsg(null); fe.clear()
+    setStart(i.startDate); setLangs(i.languages); setEdu(i.education); setBenefits(i.benefits); setDomestic(!!i.domesticOnly); setWorkRight(!!i.workRight); setEx(i.extras ?? {}); setHFrom(i.extras?.hours?.from ?? ''); setHTo(i.extras?.hours?.to ?? ''); setForm(true); setMsg(null); fe.clear(); setStepK('job'); setVisited(new Set<PostStep>(POST_STEPS)); setStepErr(false)
     window.scrollTo(0, 0); focusHead.current = true
   }
   // move focus to the form heading after the edit form has rendered
@@ -152,7 +156,7 @@ export function HirePage() {
   const mine = st.posts.filter((x) => x.employerId === MY_EMPLOYER)
   const q = postQuota(st, limitNow), used = q.used, limit = q.limit
   const clear = (k: string) => fe.clearOne(k)
-  const showProblem = (pr: Problem) => { const f = FIELD[pr]; if (f) fe.set(f[0], f[1], N.problem(pr)); else setMsg({ tone: 'danger', text: N.problem(pr) }) }
+  const showProblem = (pr: Problem) => { const f = FIELD[pr]; if (f) { goStep(STEP_OF_FIELD[f[0]] ?? 'job'); requestAnimationFrame(() => fe.set(f[0], f[1], N.problem(pr))) } else setMsg({ tone: 'danger', text: N.problem(pr) }) }
 
   // nothing new → not sent (works before SQL 0024); an edited post that had details and now has none clears them
   const extrasOrClear = (e: PostExtras) => (hasExtras(e) ? e : hasExtras(editing?.extras) ? null : undefined)
@@ -165,6 +169,8 @@ export function HirePage() {
   }
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setMsg(null); fe.clear()
+    if (stepK !== 'review') { next(); return }
+    if (missing.length) { goStep(missing[0]); setStepErr(true); return }
     const i = input(); if (!i) { setMsg({ tone: 'danger', text: N.problem('place') }); return }
     if (!editing && !canPost(st, limitNow)) { setStage('package'); return }
     // editing without changing the start date: it is checked against the posting day, so a post whose start has passed can still be fixed
@@ -174,7 +180,8 @@ export function HirePage() {
     if (issues.length) {
       const marked = issues.flatMap((x) => { const f = AT[x.field]; return f ? [{ key: f[0], focus: f[1], text: N.problem(x.problem) }] : [] })
       const other = issues.find((x) => !AT[x.field])
-      fe.setMany(marked)
+      if (marked[0]) goStep(STEP_OF_FIELD[marked[0].key] ?? 'job')
+      requestAnimationFrame(() => fe.setMany(marked))
       setMsg(other ? { tone: 'danger', text: N.problem(other.problem) } : { tone: 'danger', text: t('m.err.fields', { n: new Set(marked.map((x) => x.key)).size }) })
       return
     }
@@ -222,7 +229,7 @@ export function HirePage() {
   }
   const another = () => {
     setStage(null); setPosted(null); setPending(null); setCheck(null); setAiRes(null); setEditing(null)
-    setPosition(''); setSkills([]); setDetails(''); setYears('0'); setHeadcount('1'); setEmployment('permanent'); setSalMin(''); setSalMax(''); setStart(''); setLangs([]); setEdu('none'); setBenefits([]); setDomestic(false); setWorkRight(false); setEx(NO_EXTRAS); setHFrom(''); setHTo(''); setPin(null); pinLoaded.current = null
+    setPosition(''); setSkills([]); setDetails(''); setYears('0'); setHeadcount('1'); setEmployment('permanent'); setSalMin(''); setSalMax(''); setStart(''); setLangs([]); setEdu('none'); setBenefits([]); setDomestic(false); setWorkRight(false); setEx(NO_EXTRAS); setHFrom(''); setHTo(''); setPin(null); pinLoaded.current = null; setStepK('job'); setVisited(new Set<PostStep>(['job'])); setStepErr(false)
     setForm(false); setC(null); setP(null)
     if (editId) go('hire', { replace: true })
     // the form unmounts, so keyboard focus would fall back to the page: put it on the country field to start the next post
@@ -250,8 +257,27 @@ export function HirePage() {
   const setLevel = (l: LanguageSkill['lang'], level: LanguageSkill['level']) => setLangs((xs) => xs.map((x) => (x.lang === l ? { ...x, level } : x)))
   const toggleBenefit = (b: Benefit) => setBenefits((xs) => (xs.includes(b) ? xs.filter((x) => x !== b) : [...xs, b]))
   const perDay = hFrom && hTo && hFrom !== hTo ? hoursADay({ from: hFrom, to: hTo }) : null
-  // the last choice shows once the required parts are filled in (owner, 28 Nov 2026: otherwise it is skimmed past)
-  const ready = company.trim().length >= 2 && position.trim().length >= 2 && skills.length > 0 && !!start && langs.length > 0
+  // what each step still needs (pay and working hours are required since 29 Nov 2026), and moving between steps
+  const need: Partial<Record<PostStep, boolean>> = {
+    job: company.trim().length < 2 || position.trim().length < 2 || !(Number(headcount) >= 1), skills: skills.length === 0, lang: langs.length === 0,
+    pay: salMin.trim() === '' || salMax.trim() === '', hours: !hFrom || !hTo || !ex.days, contract: !start,
+  }
+  const missing = missingSteps(need)
+  const stepI = POST_STEPS.indexOf(stepK)
+  const goStep = (k: PostStep) => {
+    setStepK(k); setStepErr(false); setVisited((v) => new Set<PostStep>([...v, stepK, k]))
+    requestAnimationFrame(() => document.getElementById('e2h')?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+  }
+  const next = () => { if (need[stepK]) { setStepErr(true); setVisited((v) => new Set<PostStep>([...v, stepK])); return } goStep(POST_STEPS[stepI + 1]) }
+  const money = (v: string) => (v.trim() === '' ? '…' : Number(v).toLocaleString('en-US'))
+  const preview: PreviewData = {
+    position: position.trim(), company: company.trim(), place: c && p ? N.place(c, p) : '—',
+    pay: salMin || salMax ? `${money(salMin)}–${money(salMax)} ${t(`m.cur.${currency}` as never)}${t('m.perMonth')}` : null,
+    hours: hFrom && hTo ? `${hFrom}–${hTo}` : null, days: ex.days ? t('pf.days.n', { n: ex.days }) : null,
+    start: start ? N.day(start) : null, langs: langs.map((l) => N.lang(l.lang)),
+    chips: [...benefits.map((b) => N.benefit(b)), ...(ex.contract !== undefined ? [ex.contract === 0 ? t('pf.contract.open') : t('pf.contract.m', { n: ex.contract })] : [])],
+    people: `${t('pf.people', { n: headcount || '1' })} · ${N.employment(employment)}`,
+  }
   const lockedHome = isCountry(c) && mustStayDomestic({ place: { country: c, province: p ?? '' }, position, details })
 
   return (
@@ -276,11 +302,13 @@ export function HirePage() {
           {/* owner, 19 Oct 2026: autoComplete off — no list of what was typed in earlier posts under the fields (form history) */}
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="e2h" tabIndex={-1} className="h2 outline-none">{t(editing ? 'm.edit.title' : 'm.emp.s2')}</h2><p className="text-sm text-muted">{c && p && N.place(c, p)} <button type="button" className="underline text-primary min-h-[24px]" onClick={() => { setForm(false); requestAnimationFrame(() => document.getElementById('emp-prov')?.focus()) }}>{t('m.edit')}</button></p></div>
 
-          {/* owner, 28 Nov 2026: one folding group per topic, each saying what is in it; the required groups say so; a group with an
-              error opens by itself. "Who can apply" comes last, once the required parts are filled in, so it is read, not skipped. */}
-          <div className="space-y-3 max-w-3xl">
-          <Fold cat="people" icon="business" title={t('pf.g.job')} req open summary={company || position ? `${position || '—'} · ${company || '—'} · ${t('pf.people', { n: headcount || '1' })}` : t('pf.empty')}
-            force={['emp-company', 'emp-position', 'emp-headcount', 'emp-employment', 'emp-years'].some((k) => fe.invalid(k))}>
+          {/* owner, 29 Nov 2026 ("everything is piled on one side, and people skip the job details — they fill in the company and the
+              position, scroll down and post"): one step at a time, Next waits for the required fields; beside it what job seekers will
+              see and how complete the post is. Pay and working hours are required now. */}
+          <StepRow at={stepK} need={need} visited={visited} onGo={goStep} />
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_20rem] gap-4 items-start">
+            <div className="space-y-4 min-w-0">
+          {stepK === 'job' && <StepPart k="job">
             <div className="grid sm:grid-cols-2 gap-3">
               <div><label className="block"><span className="label">{t('m.emp.company')}<Req /></span><input id="emp-company" className="input" maxLength={80} aria-required="true" aria-invalid={fe.invalid('emp-company')} aria-describedby={fe.describe('emp-company', 'emp-company-hint')} value={company} onChange={(e) => { setCompany(e.target.value); clear('emp-company') }} /></label>
                 <span id="emp-company-hint" className="block text-xs text-muted mt-1">{t('m.hint.company')}</span>{fe.msg('emp-company')}</div>
@@ -291,15 +319,23 @@ export function HirePage() {
               <div><label className="block"><span className="label">{t('m.f.employment')}<Req /></span><select id="emp-employment" className="input" value={employment} onChange={(e) => setEmployment(e.target.value as Employment)}>{EMPLOYMENT.map((x) => <option key={x} value={x}>{N.employment(x)}</option>)}</select></label>{fe.msg('emp-employment')}</div>
               <div><label className="block"><span className="label">{t('m.emp.years')}</span><input id="emp-years" className="input" type="number" min={0} max={40} step={1} aria-invalid={fe.invalid('emp-years')} aria-describedby={fe.describe('emp-years')} value={years} onChange={(e) => { setYears(e.target.value); clear('emp-years') }} /></label>{fe.msg('emp-years')}</div>
             </div>
-          </Fold>
-
-          <Fold cat="lang" icon="employment" title={t('pf.g.skills')} req summary={skills.length ? t('pf.skills.n', { n: skills.length }) : t('pf.empty')} force={!!fe.invalid('emp-skills')}>
+          </StepPart>}
+          {stepK === 'skills' && <StepPart k="skills">
             <SkillPicker idp="emp-skills" fe={fe} skills={skills} onChange={(x) => { setSkills(x); clear('emp-skills') }} />
-          </Fold>
-
-          <Fold cat="pay" icon="funding" title={t('pf.g.pay')} summary={[salMin || salMax ? `${salMin || '…'}–${salMax || '…'} ${t(`m.cur.${currency}` as never)}` : '', ex.pay ? t(`pf.pay.${ex.pay}` as never) : '', ...benefits.filter((x) => x === 'insurance' || x === 'workDocs').map((x) => N.benefit(x))].filter(Boolean).join(' · ') || t('pf.empty')} force={!!fe.invalid('emp-salary')}>
-            <p className="text-xs text-muted">{t('pf.optional')}</p>
-            <fieldset aria-describedby={fe.describe('emp-salary', 'emp-salary-hint')}><legend className="label">{t('m.f.salary')}</legend>
+          </StepPart>}
+          {stepK === 'lang' && <StepPart k="lang">
+            <fieldset aria-describedby={fe.describe('emp-langs', 'emp-langs-hint')}><legend className="label">{t('m.f.languages')}<Req /></legend>
+              <div className="grid sm:grid-cols-3 gap-2 items-start">{LANGS.map((l) => { const on = langs.find((x) => x.lang === l); return (
+                <div key={l} className="space-y-1.5">
+                  <label className="chip-check chip-auto"><input id={`emp-langs-${l}`} type="checkbox" className="sr-only" aria-invalid={fe.invalid('emp-langs')} aria-describedby={l === LANGS[0] ? fe.describe('emp-langs', 'emp-langs-hint') : undefined} checked={!!on} onChange={() => toggleLang(l)} /><span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{N.lang(l)}</label>
+                  {on && <label className="block"><span className="block text-xs text-muted mb-1">{t('m.f.level')}</span><select className="input" aria-label={`${N.lang(l)} — ${t('m.f.level')}`} value={on.level} onChange={(e) => setLevel(l, e.target.value as LanguageSkill['level'])}>{LANG_LEVELS.map((x) => <option key={x} value={x}>{N.level(x)}</option>)}</select></label>}
+                </div>) })}</div>
+              <span id="emp-langs-hint" className="block text-xs text-muted mt-1">{t('m.f.languagesHint')}</span>{fe.msg('emp-langs')}
+            </fieldset>
+            <label className="block"><span className="label">{t('m.f.education')} <span className="font-normal text-muted">({t('m.opt')})</span></span><select id="emp-edu" className="input" value={edu} onChange={(e) => setEdu(e.target.value as Edu)}>{EDU.map((x) => <option key={x} value={x}>{N.edu(x)}</option>)}</select></label>
+          </StepPart>}
+          {stepK === 'pay' && <StepPart k="pay">
+            <fieldset aria-describedby={fe.describe('emp-salary', 'emp-salary-hint')}><legend className="label">{t('m.f.salary')}<Req /></legend>
               <div className="grid grid-cols-[1fr_1fr_auto] gap-2 items-center">
                 <MoneyInput id="emp-salary-min" className="input" aria-label={t('m.f.salaryMin')} placeholder={t('m.f.salaryMin')} aria-invalid={fe.invalid('emp-salary')} aria-describedby={fe.describe('emp-salary', 'emp-salary-hint')} value={salMin} onValue={(v) => { setSalMin(v); clear('emp-salary') }} />
                 <MoneyInput className="input" aria-label={t('m.f.salaryMax')} placeholder={t('m.f.salaryMax')} aria-invalid={fe.invalid('emp-salary')} aria-describedby={fe.describe('emp-salary', 'emp-salary-hint')} value={salMax} onValue={(v) => { setSalMax(v); clear('emp-salary') }} />
@@ -312,23 +348,20 @@ export function HirePage() {
               <div className="grid grid-cols-2 auto-rows-fr gap-2">{(['insurance', 'workDocs'] as const).map((b) => (
                 <label key={b} className="chip-check"><input type="checkbox" className="sr-only" checked={benefits.includes(b)} onChange={() => toggleBenefit(b)} /><span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{N.benefit(b)}</label>))}</div>
             </fieldset>
-          </Fold>
-
-          <Fold cat="time" icon="clock" title={t('pf.g.hours')} summary={[hFrom && hTo ? `${hFrom}–${hTo}` : '', ex.days ? t('pf.days.n', { n: ex.days }) : '', ex.ot ? t(`pf.ot.${ex.ot}` as never) : ''].filter(Boolean).join(' · ') || t('pf.empty')}>
+          </StepPart>}
+          {stepK === 'hours' && <StepPart k="hours">
             <div className="grid grid-cols-2 gap-3">
-              <label className="block"><span className="label">{t('pf.h.from')}</span><input type="time" className="input" value={hFrom} onChange={(e) => setHFrom(e.target.value)} /></label>
-              <label className="block"><span className="label">{t('pf.h.to')}</span><input type="time" className="input" value={hTo} onChange={(e) => setHTo(e.target.value)} /></label>
+              <label className="block"><span className="label">{t('pf.h.from')}<Req /></span><input id="emp-hours" type="time" className="input" aria-required="true" value={hFrom} onChange={(e) => setHFrom(e.target.value)} /></label>
+              <label className="block"><span className="label">{t('pf.h.to')}<Req /></span><input type="time" className="input" aria-required="true" value={hTo} onChange={(e) => setHTo(e.target.value)} /></label>
             </div>
             {perDay !== null && <p className="text-sm text-muted">{t('pf.h.perDay', { h: perDay })}</p>}
             {perDay !== null && perDay > 9 && <Warn tone="info">{t('pf.h.long')}</Warn>}
             <div className="grid sm:grid-cols-2 gap-3">
-              <label className="block"><span className="label">{t('pf.days')}</span><select className="input" value={ex.days ?? ''} onChange={(e) => ux({ days: e.target.value ? Number(e.target.value) : undefined })}><option value="">{t('pf.notSaid')}</option>{[5, 6, 7, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{t('pf.days.n', { n })}</option>)}</select></label>
+              <label className="block"><span className="label">{t('pf.days')}<Req /></span><select className="input" value={ex.days ?? ''} onChange={(e) => ux({ days: e.target.value ? Number(e.target.value) : undefined })}><option value="">{t('pf.notSaid')}</option>{[5, 6, 7, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{t('pf.days.n', { n })}</option>)}</select></label>
               <label className="block"><span className="label">{t('pf.ot')}</span><select className="input" value={ex.ot ?? ''} onChange={(e) => ux({ ot: (e.target.value || undefined) as PostExtras['ot'] })}><option value="">{t('pf.notSaid')}</option><option value="paid">{t('pf.ot.paid')}</option><option value="none">{t('pf.ot.none')}</option></select></label>
             </div>
             {ex.days === 7 && <Warn>{t('pf.days.seven')}</Warn>}
-          </Fold>
-
-          <Fold cat="home" icon="home" title={t('pf.g.live')} summary={[benefits.includes('housing') ? `${t('pf.housing')}${ex.housing ? ` (${t(`pf.housing.${ex.housing}` as never)})` : ''}` : '', benefits.includes('meals') ? (ex.meals ? t('pf.meals.n', { n: ex.meals }) : t('pf.meals')) : ''].filter(Boolean).join(' · ') || t('pf.empty')}>
+            <h4 className="font-semibold text-sm border-t border-line pt-3 flex items-center gap-1.5"><Icon name="home" size={15} />{t('pf.g.live')} <span className="fold-req">{t('pw.optional')}</span></h4>
             <label className="chip-check chip-auto"><input type="checkbox" className="sr-only" checked={benefits.includes('housing')} onChange={() => toggleBenefit('housing')} /><span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{t('pf.housing')}</label>
             {benefits.includes('housing') && (
               <div className="grid sm:grid-cols-2 gap-3 pl-2 border-l-2 border-primary/40">
@@ -340,17 +373,15 @@ export function HirePage() {
               <div className="pl-2 border-l-2 border-primary/40">
                 <label className="block"><span className="label">{t('pf.meals')}</span><select className="input" value={ex.meals ?? ''} onChange={(e) => ux({ meals: e.target.value ? Number(e.target.value) : undefined })}><option value="">{t('pf.notSaid')}</option>{[1, 2, 3].map((n) => <option key={n} value={n}>{t('pf.meals.n', { n })}</option>)}</select></label>
               </div>)}
-          </Fold>
-
-          <Fold cat="doc" icon="calendar" title={t('pf.g.contract')} req summary={[start ? N.day(start) : '', ex.contract !== undefined ? (ex.contract === 0 ? t('pf.contract.open') : t('pf.contract.m', { n: ex.contract })) : ''].filter(Boolean).join(' · ') || t('pf.empty')} force={!!fe.invalid('emp-start')}>
+          </StepPart>}
+          {stepK === 'contract' && <StepPart k="contract">
             <div><label className="block"><span className="label">{t('m.f.start')}<Req /></span><input id="emp-start" className="input" type="date" min={editing?.startDate && editing.startDate < today(now) ? editing.startDate : today(now)} max={plusDays(now, 730)} aria-required="true" aria-invalid={fe.invalid('emp-start')} aria-describedby={fe.describe('emp-start')} value={start} onChange={(e) => { setStart(e.target.value); clear('emp-start') }} /></label>{fe.msg('emp-start')}</div>
             <div className="grid sm:grid-cols-2 gap-3">
               <label className="block"><span className="label">{t('pf.contract')}</span><select className="input" value={ex.contract ?? ''} onChange={(e) => ux({ contract: e.target.value === '' ? undefined : Number(e.target.value) })}><option value="">{t('pf.notSaid')}</option><option value="0">{t('pf.contract.open')}</option>{[3, 6, 12, 24, 36].map((n) => <option key={n} value={n}>{t('pf.contract.m', { n })}</option>)}</select></label>
               <label className="block"><span className="label">{t('pf.probation')}</span><select className="input" value={ex.probation ?? ''} onChange={(e) => ux({ probation: e.target.value === '' ? undefined : Number(e.target.value) })}><option value="">{t('pf.notSaid')}</option><option value="0">{t('pf.probation.none')}</option>{[1, 2, 3, 4, 6].map((n) => <option key={n} value={n}>{t('pf.contract.m', { n })}</option>)}</select></label>
             </div>
-          </Fold>
-
-          <Fold cat="place" icon="pin" title={t('pf.g.place')} summary={[c && p ? N.place(c, p) : '', ex.area ?? '', pin ? t('mp.pinned') : '', ex.shuttle ? t('pf.shuttle') : '', ex.transit ? t('pf.transit') : ''].filter(Boolean).join(' · ')} force={!!fe.invalid('emp-area')}>
+          </StepPart>}
+          {stepK === 'place' && <StepPart k="place">
             <div><label className="block"><span className="label">{t('pf.area')}</span><input id="emp-area" className="input" maxLength={AREA_MAX} aria-invalid={fe.invalid('emp-area')} aria-describedby={fe.describe('emp-area', 'emp-area-hint')} value={ex.area ?? ''} onChange={(e) => { ux({ area: e.target.value || undefined }); clear('emp-area') }} /></label>
               <span id="emp-area-hint" className="block text-xs text-muted mt-1">{t('pf.area.hint')}</span>{fe.msg('emp-area')}</div>
             <div className="grid sm:grid-cols-2 gap-2">
@@ -358,38 +389,35 @@ export function HirePage() {
               <label className="chip-check"><input type="checkbox" className="sr-only" checked={!!ex.transit} onChange={(e) => ux({ transit: e.target.checked || undefined })} /><span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{t('pf.transit')}</label>
             </div>
             <PinPicker value={pin} onChange={setPin} province={p} />
-          </Fold>
-
-          <Fold cat="lang" icon="language" title={t('pf.g.lang')} req summary={langs.length ? langs.map((l) => N.lang(l.lang)).join(' · ') : t('pf.empty')} force={!!fe.invalid('emp-langs') || !!fe.invalid('emp-edu')}>
-            <fieldset aria-describedby={fe.describe('emp-langs', 'emp-langs-hint')}><legend className="label">{t('m.f.languages')}<Req /></legend>
-              <div className="grid sm:grid-cols-3 gap-2 items-start">{LANGS.map((l) => { const on = langs.find((x) => x.lang === l); return (
-                <div key={l} className="space-y-1.5">
-                  <label className="chip-check chip-auto"><input id={`emp-langs-${l}`} type="checkbox" className="sr-only" aria-invalid={fe.invalid('emp-langs')} aria-describedby={l === LANGS[0] ? fe.describe('emp-langs', 'emp-langs-hint') : undefined} checked={!!on} onChange={() => toggleLang(l)} /><span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{N.lang(l)}</label>
-                  {on && <label className="block"><span className="block text-xs text-muted mb-1">{t('m.f.level')}</span><select className="input" aria-label={`${N.lang(l)} — ${t('m.f.level')}`} value={on.level} onChange={(e) => setLevel(l, e.target.value as LanguageSkill['level'])}>{LANG_LEVELS.map((x) => <option key={x} value={x}>{N.level(x)}</option>)}</select></label>}
-                </div>) })}</div>
-              <span id="emp-langs-hint" className="block text-xs text-muted mt-1">{t('m.f.languagesHint')}</span>{fe.msg('emp-langs')}
-            </fieldset>
-            <label className="block"><span className="label">{t('m.f.education')} <span className="font-normal text-muted">({t('m.opt')})</span></span><select id="emp-edu" className="input" value={edu} onChange={(e) => setEdu(e.target.value as Edu)}>{EDU.map((x) => <option key={x} value={x}>{N.edu(x)}</option>)}</select></label>
-          </Fold>
-
-          <Fold cat="doc" icon="info" title={t('pf.g.more')} summary={details.trim() ? details.trim().slice(0, 60) : t('pf.empty')} force={!!fe.invalid('emp-details')}>
+            <h4 className="font-semibold text-sm border-t border-line pt-3 flex items-center gap-1.5"><Icon name="info" size={15} />{t('pf.g.more')}</h4>
             <div><label className="block"><span className="label">{t('m.emp.details')}</span><textarea id="emp-details" className="input min-h-[96px]" maxLength={600} aria-invalid={fe.invalid('emp-details')} aria-describedby={fe.describe('emp-details', 'det-hint')} value={details} onChange={(e) => { setDetails(e.target.value); clear('emp-details') }} /></label>
               <span id="det-hint" className="block text-xs text-muted mt-1">{t('m.emp.detailsHint')}</span>{fe.msg('emp-details')}</div>
-          </Fold>
-
-          {ready ? (
-            <Fold icon="globe" tone="final" open title={t('pf.final.h')} summary={[domestic || lockedHome ? t('m.badge.domestic') : '', workRight ? t('m.badge.workRight') : ''].filter(Boolean).join(' · ') || t('pf.final.none')}>
+          </StepPart>}
+          {stepK === 'review' && <StepPart k="review">
+            {missing.length > 0 && <div className="rounded-xl border border-warn-line bg-warn-bg text-warn-fg p-3 text-sm space-y-2" role="alert"><p>{t('pw.missing', { list: missing.map((k) => t(STEP_META[k].title as never)).join(' · ') })}</p>
+              <p className="flex flex-wrap gap-2">{missing.map((k) => <button key={k} type="button" className="btn-ghost text-sm" onClick={() => goStep(k)}>{t(STEP_META[k].title as never)}</button>)}</p></div>}
+              <h4 className="font-semibold text-sm border-t border-line pt-3 flex items-center gap-1.5"><Icon name="globe" size={15} />{t('pf.final.h')}</h4>
               <p className="text-sm font-medium">{t('pf.final.lead')}</p>
               <label className="flex items-start gap-2.5 text-sm"><input type="checkbox" className="mt-1 w-5 h-5 shrink-0" checked={domestic || lockedHome} disabled={lockedHome} onChange={(e) => setDomestic(e.target.checked)} />
                 <span><span className="font-medium">{t('m.f.domestic')}</span><span className="block text-xs text-muted">{t(lockedHome ? 'm.f.domestic.locked' : 'm.f.domestic.d')}</span></span></label>
               <label className="flex items-start gap-2.5 text-sm"><input type="checkbox" className="mt-1 w-5 h-5 shrink-0" checked={workRight} onChange={(e) => setWorkRight(e.target.checked)} />
                 <span><span className="font-medium">{t('m.f.workRight')}</span><span className="block text-xs text-muted">{t('m.f.workRight.d')}</span></span></label>
-            </Fold>
-          ) : <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-muted flex items-start gap-2"><Icon name="globe" size={16} className="mt-0.5 shrink-0" />{t('pf.final.wait')}</p>}
-          </div>
-          <div className="flex flex-wrap items-center gap-3 max-w-3xl">
+          </StepPart>}
+          {stepErr && <p className="text-sm text-danger-fg" role="alert">{t('pw.need')}</p>}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button type="button" className="btn-ghost" disabled={stepI === 0} onClick={() => goStep(POST_STEPS[stepI - 1])}><Icon name="back" size={16} />{t('pw.prev')}</button>
+            {stepK !== 'review'
+              ? <button type="button" className="btn-primary" onClick={next}>{t('pw.next', { s: t(STEP_META[POST_STEPS[stepI + 1]].title as never) })}<Icon name="next" size={16} /></button>
+              : <div className="flex flex-wrap items-center gap-3">
+                {editing ? <button type="button" className="btn-ghost" onClick={another}>{t('m.edit.cancel')}</button> : <QuotaNote used={used} limit={limit} member={memberActive(st, limitNow)} />}
             <button type="submit" className="btn-primary"><Icon name="ai" size={16} />{t(editing ? 'm.edit.save' : 'm.emp.post')}</button>
-            {editing ? <button type="button" className="btn-ghost" onClick={another}>{t('m.edit.cancel')}</button> : <QuotaNote used={used} limit={limit} member={memberActive(st, limitNow)} />}
+              </div>}
+          </div>
+            </div>
+            <aside className="space-y-3 lg:sticky lg:top-2 min-w-0" aria-label={t('pw.preview.h')}>
+              <PostPreview d={preview} />
+              <Completeness need={need} onGo={goStep} />
+            </aside>
           </div>
         </form>
       )}

@@ -38,7 +38,8 @@ import { finish30 } from './finish30.js'
 import { contract31 } from './contract31.js'
 import { admin31 } from './admin31.js'
 import { evidence31 } from './evidence31.js'
+import { postwiz31 } from './postwiz31.js'
 
 /** Every message is [th, zh, en]. Later spreads override earlier keys (ux.ts = simplified copy). */
-export const messages = { ...common, ...data, ...pages, ...ux, ...legal, ...journey, ...geo, ...provinces, ...brand, ...plan, ...jobboard, ...entry, ...home, ...match, ...cases, ...safety, ...design, ...market, ...ai, ...v2, ...v2b, ...v2c, ...v2d, ...v2e, ...v2f, ...v2g, ...v2h, ...guide, ...form28, ...contract28, ...help29, ...standing29, ...thaiid29, ...city3d29, ...letter30, ...false30, ...finish30, ...contract31, ...admin31, ...evidence31 }
+export const messages = { ...common, ...data, ...pages, ...ux, ...legal, ...journey, ...geo, ...provinces, ...brand, ...plan, ...jobboard, ...entry, ...home, ...match, ...cases, ...safety, ...design, ...market, ...ai, ...v2, ...v2b, ...v2c, ...v2d, ...v2e, ...v2f, ...v2g, ...v2h, ...guide, ...form28, ...contract28, ...help29, ...standing29, ...thaiid29, ...city3d29, ...letter30, ...false30, ...finish30, ...contract31, ...admin31, ...evidence31, ...postwiz31 }
 export type MsgKey = keyof typeof messages
