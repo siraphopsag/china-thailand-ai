@@ -54,6 +54,10 @@ describe('the AI reads the contract the worker received', () => {
     expect(c).toMatchObject({ isContract: true, pay: 30000, currency: 'THB', daysOff: null, deposit: null, deductPct: 35, keepsPassport: true, summary: 'ok [•••]' })
     expect(c.concerns).toHaveLength(5)
     expect(cleanContractRead({ isContract: false }).isContract).toBe(false)
+    // found on Preview: the AI repeated the kept passport as a concern; repeats of what the rules already caught are dropped
+    const twice = cleanContractRead({ keepsPassport: true, deposit: 5000, concerns: [{ quote: 'นายจ้างจะเก็บหนังสือเดินทางไว้', plain: 'a' }, { quote: 'วางเงินประกัน 5,000 บาท', plain: 'b' }, { quote: 'ลาออกก่อน 2 ปี ปรับ 2 เดือน', plain: 'c' }] })
+    expect(twice.concerns.map((c) => c.plain)).toEqual(['c'])
+    expect(cleanContractRead({ keepsPassport: false, concerns: [{ quote: 'ต้องให้นายจ้างดูพาสปอร์ตวันแรก', plain: 'd' }] }).concerns).toHaveLength(1)
   })
   it('what was read becomes the terms the rules check; a day off that is not written is asked about', () => {
     const r = cleanContractRead({ pay: 24000, currency: 'THB', daysOff: null, deposit: 0, deductPct: 0, keepsPassport: false, concerns: [], summary: '' })

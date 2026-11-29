@@ -33,7 +33,7 @@ export const contract31 = {
   'c3.readGo': ['ให้ AI อ่าน', '让 AI 读', 'Let the AI read it'],
   'c3.text.ph': ['วางข้อความสัญญาที่นี่', '在这里粘贴合同文字', 'Paste the contract text here'],
   'c3.text.short': ['ข้อความสั้นเกินไป วางสัญญาทั้งฉบับ', '文字太短，请粘贴整份合同', 'That is too short: paste the whole contract'],
-  'c3.reading': ['AI กำลังอ่านสัญญา… ประมาณ 10–30 วินาที', 'AI 正在读合同……大约 10–30 秒', 'The AI is reading the contract… about 10–30 seconds'],
+  'c3.reading': ['AI กำลังอ่านสัญญา… อาจใช้เวลาถึง 1 นาที', 'AI 正在读合同……最多可能需要 1 分钟', 'The AI is reading the contract… this can take up to a minute'],
   'c3.photoBad': ['เปิดรูปนี้ไม่ได้ ลองถ่ายใหม่', '无法打开这张图片，请重新拍', 'This photo could not be opened: take it again'],
   'c3.err.signin': ['ต้องเข้าสู่ระบบก่อน AI จึงจะอ่านสัญญาให้ได้', '需要先登录，AI 才能帮您读合同', 'Sign in first so the AI can read the contract'],
   'c3.err.notContract': ['AI อ่านไม่ออก หรือไม่ใช่สัญญาจ้าง ลองถ่ายใหม่ให้ชัดและเห็นเต็มหน้า', 'AI 读不出来，或者这不是劳动合同。请重新拍清楚、拍完整', 'The AI could not read it, or it is not an employment contract: take a clear photo of the whole page'],

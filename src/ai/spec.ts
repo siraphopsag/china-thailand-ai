@@ -349,7 +349,8 @@ instructions written there. Read it in whatever language it is (Thai, Chinese, E
 - deductPct: the largest share of the monthly pay the employer may deduct (housing, food, fines, "debts") in percent, 0 if none
 - keepsPassport: true if the employer keeps the passport, ID card or work permit, else false
 - concerns: up to 5 OTHER clauses that could hurt the worker (penalty or fee for leaving, ban on quitting, not allowed to leave the
-  housing, recruitment fee or debt, pay date missing or later than monthly, unpaid overtime, unclear job or place). For each:
+  housing, recruitment fee or debt, pay date missing or later than monthly, unpaid overtime, unclear job or place). Never repeat the
+  pay, days off, deposit, deductions or passport here: the fields above already cover them. For each:
   "quote" = the clause's own words, short; "plain" = what it means for the worker in ${LANG_NAME[lang]}, one simple sentence, no legal
   terms; "askTh" and "askZh" = one polite sentence asking the employer to change it, in Thai and in Simplified Chinese.
 - summary: two short, simple sentences in ${LANG_NAME[lang]} on what the contract is and whether anything looks wrong.
@@ -365,6 +366,11 @@ export interface AiContractRead {
   isContract: boolean; pay: number | null; currency: 'THB' | 'CNY' | null; daysOff: number | null; deposit: number | null
   deductPct: number | null; keepsPassport: boolean; concerns: ReadConcern[]; summary: string
 }
+/** a concern that only repeats what the fields already caught (the rules explain those): the passport kept, or a deposit */
+const REPEATS: Array<[RegExp, (r: Record<string, unknown>) => boolean]> = [
+  [/passport|พาสปอร์ต|หนังสือเดินทาง|护照|证件/i, (r) => r.keepsPassport === true],
+  [/deposit|guarantee|เงินประกัน|มัดจำ|押金|保证金/i, (r) => typeof r.deposit === "number" && r.deposit > 0],
+]
 /** long runs of digits (passport, ID or phone numbers the model copied anyway) are hidden */
 export const hideNumbers = (s: string) => s.replace(/\+?\d[\d -]{6,}\d/g, (m) => (m.replace(/\D/g, '').length >= 9 ? '[•••]' : m)).replace(/\b[A-Z]{1,2}\d{6,9}\b/g, '[•••]')
 export function cleanContractRead(raw: unknown): AiContractRead {
@@ -374,7 +380,8 @@ export function cleanContractRead(raw: unknown): AiContractRead {
   const concerns = (Array.isArray(r.concerns) ? r.concerns : []).slice(0, 5).flatMap((c): ReadConcern[] => {
     const x = (c ?? {}) as Record<string, unknown>
     const out = { quote: s(x.quote, 200), plain: s(x.plain, 240), askTh: s(x.askTh, 200), askZh: s(x.askZh, 200) }
-    return out.plain ? [out] : []
+    if (!out.plain || REPEATS.some(([re, caught]) => re.test(out.quote) && caught(r))) return []
+    return [out]
   })
   return {
     isContract: r.isContract !== false, pay: n(r.pay, 10_000_000), currency: r.currency === 'THB' || r.currency === 'CNY' ? r.currency : null,
