@@ -1,7 +1,7 @@
 // The 3D city around an incident: the Overpass query and how its JSON becomes markers (no network).
 import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { agencyGeoJSON, agencyKind, agencyName, buildingHeight, distance, fetchAgencies, overpassQuery, parseOverpass, OVERPASS_URL } from './domain/city3d'
+import { agenciesFromTiles, agencyGeoJSON, agencyKind, agencyName, buildingHeight, distance, fetchAgencies, overpassQuery, parseOverpass, OVERPASS_URL } from './domain/city3d'
 
 const src = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8')
 const AT = { lat: 13.7563, lng: 100.5018 }
@@ -104,6 +104,35 @@ describe('asking Overpass', () => {
     await expect(fetchAgencies(AT, { lang: 'th', fetcher: hang, ms: 20 })).rejects.toThrow()
     const bad = (async () => new Response('busy', { status: 429 })) as unknown as typeof fetch
     await expect(fetchAgencies(AT, { lang: 'th', fetcher: bad })).rejects.toThrow('overpass 429')
+  })
+})
+
+describe('from the map tiles, when Overpass is slow or down', () => {
+  const pt = (lng: number, lat: number, p: Record<string, unknown>) => ({ properties: p, geometry: { type: 'Point', coordinates: [lng, lat] } })
+  const sq = (lng: number, lat: number, d: number, h?: number) => ({ properties: h ? { render_height: h } : {},
+    geometry: { type: 'Polygon', coordinates: [[[lng - d, lat - d], [lng + d, lat - d], [lng + d, lat + d], [lng - d, lat + d], [lng - d, lat - d]]] } })
+  it('keeps the agencies (by the OpenStreetMap subclass) within 2 km, nearest first, with their building', () => {
+    const pois = [
+      pt(AT.lng + 0.002, AT.lat, { class: 'police', subclass: 'police', name: 'สน.ปทุมวัน', 'name:th': 'สน.ปทุมวัน', name_en: 'Pathum Wan Police' }),
+      pt(AT.lng + 0.001, AT.lat, { class: 'hospital', subclass: 'hospital', name: 'รพ.ตัวอย่าง' }),
+      pt(AT.lng + 0.0005, AT.lat, { class: 'hospital', subclass: 'clinic', name: 'คลินิก' }), // a clinic is not an agency
+      pt(AT.lng, AT.lat + 0.001, { class: 'office', subclass: 'diplomatic' }), // no name: the name of its kind
+      pt(AT.lng, AT.lat + 0.0015, { class: 'office', subclass: 'government', name: 'Immigration Office' }),
+      pt(AT.lng + 0.05, AT.lat, { class: 'police', subclass: 'police', name: 'far' }), // ~5 km
+      pt(AT.lng + 0.002, AT.lat + 0.00001, { class: 'police', subclass: 'police', name: 'สน.ปทุมวัน' }), // the same, from the next tile
+    ]
+    const list = agenciesFromTiles(pois, [sq(AT.lng + 0.001, AT.lat, 0.0002, 30)], AT, 'en', (k) => `[${k}]`)
+    expect(list.map((a) => [a.kind, a.name])).toEqual([['hospital', 'รพ.ตัวอย่าง'], ['embassy', '[embassy]'], ['gov', 'Immigration Office'], ['police', 'Pathum Wan Police']])
+    expect(list[0].rings).toHaveLength(1)
+    expect(list[0].height).toBe(30)
+    expect(list[1].rings).toEqual([])
+    expect(agenciesFromTiles([{ properties: null, geometry: null }, pt(NaN, 1, { subclass: 'police' })], [], AT, 'th')).toEqual([])
+  })
+  it('the view shows the tile list while Overpass is slow and keeps it when Overpass fails', () => {
+    const view = src('./components/city3d.tsx')
+    expect(view).toContain("m.querySourceFeatures(vec, { sourceLayer: 'poi' })")
+    expect(view).toContain("const viaTiles = !overpassHas && !!fromTiles?.length")
+    expect(view).toContain("{viaTiles && <p className=\"text-xs text-muted\">{tt('c3.tiles')}</p>}")
   })
 })
 

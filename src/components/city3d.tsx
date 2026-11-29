@@ -1,6 +1,7 @@
 // The 3D city around the place of an incident (owner's blueprint, end system, 29 Nov 2026: "a 3D model of the city in that
 // area, focused on the agencies, linked to Google Maps"). MapLibre GL JS with the free OpenFreeMap tiles (OpenStreetMap
 // buildings with their heights), tilted so the buildings stand up; the agencies near the point come from the free Overpass API
+// (and, while it is slow or when it is down, from the map's own tiles: owner, 29 Nov 2026)
 // and their buildings are drawn in strong colours. No key, no paid service. MapLibre (about 1 MB) is loaded only when this view
 // opens, renders only while it is open and is removed when it closes. The agencies are also a plain list (for screen readers,
 // keyboards and devices without WebGL), each with "open in Google Maps" (and Amap in China).
@@ -8,7 +9,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Map as MlMap, Marker, Popup } from 'maplibre-gl'
 import { useI18n } from '../i18n'
 import { mapLinks, type Point } from '../domain/mapLinks'
-import { AGENCY_COLOR, AGENCY_KINDS, agencyGeoJSON, fetchAgencies, type Agency, type AgencyKind } from '../domain/city3d'
+import { AGENCY_COLOR, AGENCY_KINDS, agencyGeoJSON, agenciesFromTiles, fetchAgencies, type Agency, type AgencyKind } from '../domain/city3d'
 import type { Country } from '../domain/match/types'
 import { Icon } from './icons'
 
@@ -40,6 +41,9 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
   const [agState, setAgState] = useState<'busy' | 'done' | 'fail'>('busy')
   const [tries, setTries] = useState(0)
   const [sel, setSel] = useState<string | null>(null)
+  // the agencies in the tiles the map already loaded: shown while Overpass is slow and kept when it fails
+  const [fromTiles, setFromTiles] = useState<Agency[] | null>(null)
+  const [tilesTick, setTilesTick] = useState(0)
   const kindName = (k: AgencyKind) => tt(`c3.k.${k}`)
   const dist = (m: number) => (m < 1000 ? tt('c3.dist.m', { n: m }) : tt('c3.dist.km', { n: (m / 1000).toFixed(1) }))
   // the strings the map's DOM needs, read when it is drawn (the map lives outside React)
@@ -88,6 +92,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
           if (!alive) return
           addLayers(m)
           setMapState('ready')
+          m.once('idle', () => { if (alive) setTilesTick((n) => n + 1) })
         })
       } catch {
         if (alive) setMapState('nogl') // no WebGL, or the library could not load
@@ -121,15 +126,33 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
     }
   }
 
+  // read the agencies from the loaded tiles (no extra server; the point is not sent anywhere)
+  useEffect(() => {
+    const m = map.current
+    if (mapState !== 'ready' || !m || !tilesTick) return
+    const vec = Object.entries(m.getStyle().sources).find(([, s]) => s.type === 'vector')?.[0]
+    if (!vec) return
+    try {
+      const pois = m.querySourceFeatures(vec, { sourceLayer: 'poi' })
+      const blds = m.querySourceFeatures(vec, { sourceLayer: 'building' })
+      setFromTiles(agenciesFromTiles(pois, blds, at, lang, (k) => tt(`c3.k.${k}`)))
+    } catch { setFromTiles([]) }
+  }, [mapState, tilesTick, lang, at.lat, at.lng])
+
+  // what is shown: Overpass when it answered, else what the tiles have
+  const overpassHas = agState === 'done' && !!agencies?.length
+  const viaTiles = !overpassHas && !!fromTiles?.length
+  const shown = overpassHas ? agencies : viaTiles ? fromTiles : agState === 'done' ? agencies : null
+
   // the agencies on the map: coloured buildings, dots for those that are only points, name tags for the nearest
   useEffect(() => {
     const m = map.current, L = ml.current
-    if (mapState !== 'ready' || !m || !L || !agencies) return
-    const g = agencyGeoJSON(agencies)
+    if (mapState !== 'ready' || !m || !L || !shown) return
+    const g = agencyGeoJSON(shown)
     ;(m.getSource('c3-polys') as import('maplibre-gl').GeoJSONSource | undefined)?.setData(g.polys)
     ;(m.getSource('c3-points') as import('maplibre-gl').GeoJSONSource | undefined)?.setData(g.points)
     markers.current.forEach((x) => x.remove())
-    markers.current = agencies.slice(0, LABELS).map((a) => {
+    markers.current = shown.slice(0, LABELS).map((a) => {
       const el = document.createElement('div')
       el.className = 'pointer-events-auto cursor-pointer select-none rounded-full border border-white/80 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-gray-900 shadow max-w-[9rem] truncate'
       el.style.borderLeft = `4px solid ${AGENCY_COLOR[a.kind]}`
@@ -138,7 +161,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
       el.addEventListener('click', (e) => { e.stopPropagation(); setSel(a.id) })
       return new L.Marker({ element: el, anchor: 'bottom', offset: [0, -6] }).setLngLat([a.at.lng, a.at.lat]).addTo(m)
     })
-  }, [agencies, mapState])
+  }, [shown, mapState])
 
   // the chosen agency: outline its building, move to it (no flight when motion is reduced) and show its links
   useEffect(() => {
@@ -146,7 +169,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
     if (mapState !== 'ready' || !m || !L) return
     m.setFilter('c3-sel', ['==', ['get', 'id'], sel ?? ''])
     popup.current?.remove(); popup.current = null
-    const a = sel ? agencies?.find((x) => x.id === sel) : null
+    const a = sel ? shown?.find((x) => x.id === sel) : null
     if (!a) return
     const still = reduced()
     if (still) m.jumpTo({ center: [a.at.lng, a.at.lat] })
@@ -164,7 +187,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
     }
     popup.current = new L.Popup({ offset: 14, maxWidth: '240px', focusAfterOpen: false }).setLngLat([a.at.lng, a.at.lat]).setDOMContent(div).addTo(m)
     popup.current.on('close', () => setSel((s) => (s === a.id ? null : s)))
-  }, [sel, agencies, mapState, country])
+  }, [sel, shown, mapState, country])
 
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
 
@@ -193,12 +216,13 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
       </div>
 
       <div className="space-y-1.5">
-        <h4 className="text-sm font-medium">{tt('c3.list')}{agencies && agState === 'done' && <span className="text-muted font-normal"> · {tt('c3.found', { n: agencies.length })}</span>}</h4>
-        {agState === 'busy' && <p role="status" className="text-xs text-muted">{tt('c3.busy')}</p>}
-        {agState === 'fail' && <div role="status" className="text-xs text-warn-fg space-y-1"><p>{tt('c3.fail')}</p><button type="button" className="btn-ghost text-xs" onClick={() => setTries((n) => n + 1)}><Icon name="renew" size={13} />{tt('c3.retry')}</button></div>}
-        {agState === 'done' && agencies?.length === 0 && <p className="text-xs text-muted">{tt('c3.none')}</p>}
-        {agState === 'done' && !!agencies?.length && (
-          <ul className="space-y-1.5 sm:max-h-72 sm:overflow-y-auto">{agencies.map((a) => (
+        <h4 className="text-sm font-medium">{tt('c3.list')}{shown && shown.length > 0 && <span className="text-muted font-normal"> · {tt('c3.found', { n: shown.length })}</span>}</h4>
+        {viaTiles && <p className="text-xs text-muted">{tt('c3.tiles')}</p>}
+        {agState === 'busy' && !viaTiles && <p role="status" className="text-xs text-muted">{tt('c3.busy')}</p>}
+        {agState === 'fail' && <div role="status" className="text-xs text-warn-fg space-y-1">{!viaTiles && <p>{tt('c3.fail')}</p>}<button type="button" className="btn-ghost text-xs" onClick={() => setTries((n) => n + 1)}><Icon name="renew" size={13} />{tt('c3.retry')}</button></div>}
+        {agState === 'done' && !shown?.length && <p className="text-xs text-muted">{tt('c3.none')}</p>}
+        {!!shown?.length && (
+          <ul className="space-y-1.5 sm:max-h-72 sm:overflow-y-auto">{shown.map((a) => (
             <li key={a.id} className={`rounded-lg border p-2.5 text-sm ${sel === a.id ? 'border-primary bg-brand/30' : 'border-line'}`}>
               <p className="font-medium flex items-start gap-2"><span className="mt-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: AGENCY_COLOR[a.kind] }} aria-hidden="true" /><span className="min-w-0">{a.name}</span></p>
               <p className="text-xs text-muted">{kindName(a.kind)} · {dist(a.dist)}</p>

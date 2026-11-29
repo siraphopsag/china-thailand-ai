@@ -126,6 +126,54 @@ export function agencyGeoJSON(list: Agency[]) {
   return { polys: { type: 'FeatureCollection' as const, features: polys }, points: { type: 'FeatureCollection' as const, features: points } }
 }
 
+/* ---------- from the map's own tiles (owner, 29 Nov 2026: when the free Overpass servers are down) ---------- */
+type Ring = [number, number][]
+/** a feature as MapLibre's querySourceFeatures gives it (GeoJSON in lng/lat) */
+export interface TileFeature { properties?: Record<string, unknown> | null; geometry?: { type: string; coordinates?: unknown } | null }
+
+/** is the point inside the ring? (ray casting, lng/lat) */
+function inRing(p: [number, number], r: Ring): boolean {
+  let inside = false
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, yi] = r[i], [xj, yj] = r[j]
+    if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
+}
+const outerRings = (g: TileFeature['geometry']): Ring[] =>
+  g?.type === 'Polygon' ? [(g.coordinates as Ring[])[0]].filter(Boolean)
+    : g?.type === 'MultiPolygon' ? (g.coordinates as Ring[][]).map((p) => p[0]).filter(Boolean) : []
+
+/**
+ * The agencies in the map tiles already on screen (OpenMapTiles "poi" layer; its subclass is the OpenStreetMap tag value),
+ * with the building each one stands in (the "building" layer) so it can be coloured. No extra server and the point is not
+ * sent anywhere: the tiles are the ones the map already loaded. Fewer than Overpass (only what the tiles carry).
+ */
+export function agenciesFromTiles(pois: TileFeature[], buildings: TileFeature[], from: Point, lang: 'th' | 'zh' | 'en', unnamed: (k: AgencyKind) => string = (k) => k, radius = 2000, max = 40): Agency[] {
+  const out: Agency[] = []
+  for (const f of pois) {
+    const p = f.properties ?? {}
+    const sub = typeof p.subclass === 'string' ? p.subclass : ''
+    const kind = agencyKind({ amenity: sub, office: sub })
+    if (!kind || f.geometry?.type !== 'Point' || !Array.isArray(f.geometry.coordinates)) continue
+    const [lng, lat] = f.geometry.coordinates as [number, number]
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue
+    const at = { lat: +lat.toFixed(6), lng: +lng.toFixed(6) }
+    const dist = Math.round(distance(from, at))
+    if (dist > radius) continue
+    const tags = Object.fromEntries(Object.entries(p).filter(([, v]) => typeof v === 'string')) as Record<string, string>
+    if (tags.name_en && !tags['name:en']) tags['name:en'] = tags.name_en
+    const name = agencyName(tags, lang) || unnamed(kind)
+    // the same place in two tiles (a tile edge) comes back twice: one per kind within 30 m
+    if (out.some((a) => a.kind === kind && distance(a.at, at) < 30)) continue
+    const home = buildings.find((b) => outerRings(b.geometry).some((r) => r.length >= 4 && inRing([lng, lat], r)))
+    const h = Number(home?.properties?.render_height)
+    out.push({ id: `tile/${kind}/${at.lng},${at.lat}`, kind, name, at, dist, rings: home ? outerRings(home.geometry).filter((r) => r.length >= 4) : [],
+      height: Number.isFinite(h) && h > 0 ? Math.min(400, h) : 12 })
+  }
+  return out.sort((a, b) => a.dist - b.dist).slice(0, max)
+}
+
 /** asks Overpass (POST, so the point is not in a link), giving up after `ms` milliseconds */
 export async function fetchAgencies(at: Point, opts: { lang: 'th' | 'zh' | 'en'; unnamed?: (k: AgencyKind) => string; signal?: AbortSignal; ms?: number; fetcher?: typeof fetch }): Promise<Agency[]> {
   // the free main server is often busy: a second free server is tried before giving up (each with its own time limit)

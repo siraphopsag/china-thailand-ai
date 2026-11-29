@@ -27,5 +27,6 @@ export const city3d29 = {
   'c3.k.embassy': ['สถานทูต / กงสุล', '使领馆', 'Embassy / consulate'],
   'c3.k.hospital': ['โรงพยาบาล', '医院', 'Hospital'],
   'c3.legend': ['สีบนแผนที่', '地图颜色', 'Colours on the map'],
+  'c3.tiles': ['รายชื่อนี้มาจากข้อมูลแผนที่ที่โหลดไว้แล้ว อาจไม่ครบทุกหน่วยงาน', '此列表来自已加载的地图数据，可能不包含所有机构', 'This list comes from the map data already loaded and may not include every agency.'],
   'c3.source': ['ข้อมูลจาก OpenStreetMap อาจไม่ครบหรือไม่เป็นปัจจุบัน ควรตรวจสอบก่อนเดินทาง', '数据来自 OpenStreetMap，可能不完整或过时，出发前请核实', 'Data from OpenStreetMap may be incomplete or out of date; check before you go.'],
 } as const satisfies Record<string, Msg>
