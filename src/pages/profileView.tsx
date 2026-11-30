@@ -3,7 +3,7 @@
 // kind of business, where it hires, photos of the workplace and its open jobs. Route: profile?id=<account>&k=e|s (e = employer,
 // s = job seeker); "me" is my own. The text comes from profileStore (SQL 0019), the photos from mediaStore (SQL 0025), the stars
 // from the reviews (0014, 0018). Who may see what is decided by the database, not by this page.
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useI18n } from '../i18n'
 import { NavLink, useSearchParam } from '../store'
 import { useMatch } from '../matchData'
@@ -115,6 +115,8 @@ export function ProfileTabs({ tabs, start, tab, onTab }: { tabs: ProfileTab[]; s
   const asked = useSearchParam('tab')
   const [own, setOwn] = useState(() => (asked && tabs.some((x) => x.k === asked) ? asked : start ?? tabs[0]?.k))
   const cur = tab ?? own, set = (k: string) => { setOwn(k); onTab?.(k) }
+  // the open tab is always on screen, even at the end of a long row (owner's phone test, 1 Dec 2026)
+  useEffect(() => { document.getElementById(`pf-t-${cur}`)?.scrollIntoView({ block: 'nearest', inline: 'center' }) }, [cur])
   return (
     <div className="space-y-3">
       <div role="tablist" aria-label={t('pf.tabs')} className="pf-tabs">{tabs.map((x) => (

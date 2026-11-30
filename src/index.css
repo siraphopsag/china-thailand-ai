@@ -63,8 +63,10 @@ html[data-text="sm"] { --fs: .9 } html[data-text="lg"] { --fs: 1.15 } html[data-
 .grid > * { min-width: 0 }
 body { font-family: "Noto Sans Thai","Sarabun","Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif; line-height: 1.5; overflow-wrap: break-word;
   background-color: rgb(var(--page)); color: rgb(var(--ink)); transition: background-color .25s ease, color .25s ease;
-  /* depth behind everything: soft pools of indigo and sky light across the whole screen (they fade out before any edge, so
-     nothing looks cut) and a faint dot texture, fixed while the page scrolls. Glass cards on any page show this light. */
+  /* depth behind everything (soft pools of light and a faint dot texture) lives on its own fixed layer below: a fixed page
+     background makes phones repaint the whole screen on every scroll step (owner, 1 Dec 2026: "the board stutters when I scroll") */
+}
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; transform: translateZ(0);
   background-image:
     radial-gradient(900px 520px at 12% -10%, rgb(var(--glow-a) / calc(var(--glow-k) * .55)), transparent 70%),
     radial-gradient(800px 480px at 95% 0%, rgb(var(--glow-b) / calc(var(--glow-k) * .4)), transparent 70%),
@@ -72,7 +74,7 @@ body { font-family: "Noto Sans Thai","Sarabun","Microsoft YaHei","PingFang SC","
     radial-gradient(40vw 36vh at 92% 62%, rgb(var(--glow-b) / calc(var(--orb-a) * .75)), transparent 72%),
     radial-gradient(38vw 30vh at 55% 100%, rgb(var(--primary) / calc(var(--orb-a) * .55)), transparent 72%),
     radial-gradient(circle at 1px 1px, rgb(var(--grid-line) / calc(var(--grid-a) * .9)) 1px, transparent 0);
-  background-size: auto, auto, auto, auto, auto, 22px 22px; background-attachment: fixed }
+  background-size: auto, auto, auto, auto, auto, 22px 22px }
 /* one font family per language, from fonts already on the device (nothing is downloaded). Without this, Latin text fell through
    to a Chinese font (Microsoft YaHei on Windows), so English looked larger and wider than Thai or Chinese. */
 html:lang(th) body, [lang|="th"] { font-family: "Noto Sans Thai", "Leelawadee UI", Leelawadee, Sarabun, "Segoe UI", system-ui, sans-serif }
@@ -1095,7 +1097,7 @@ html[data-lite] .bg-paths.is-on .bg-flow path { animation: none !important }
 .ios-row + .ios-row::before, .ios-group > li + li > .ios-row::before { content: ''; position: absolute; top: 0; right: 0; left: calc(.85rem + 28px + .7rem); border-top: 1px solid rgb(var(--line)) }
 .ios-row.is-stack { flex-wrap: wrap; row-gap: .6rem }
 .ios-ic { width: 28px; height: 28px; border-radius: .5rem; display: grid; place-items: center; flex-shrink: 0; color: #fff; background: rgb(var(--cat, var(--primary))) }
-.ios-label { flex: 1 1 auto; min-width: min(5em, 100%); font-weight: 500 }
+.ios-label { flex: 1 1 0%; min-width: min(5em, 100%); font-weight: 500 }
 .ios-label small { display: block; font-size: calc(12px * var(--fs)); font-weight: 400; color: rgb(var(--muted)); margin-top: 1px }
 .ios-label small[class*="line-clamp"] { display: -webkit-box }
 .ios-foot { margin: .5rem .25rem 0; font-size: calc(12.5px * var(--fs)); color: rgb(var(--muted)); line-height: 1.5 }
@@ -1407,3 +1409,20 @@ body:has(.pa-bar) a[href="/sos"].fixed { bottom: calc(10.25rem + env(safe-area-i
 .skl { border-radius: .5rem; background: linear-gradient(90deg, rgb(var(--surface3) / .9) 0%, rgb(var(--surface3) / .45) 50%, rgb(var(--surface3) / .9) 100%); background-size: 200% 100%; animation: skl-sweep 1.2s ease-in-out 4 }
 @keyframes skl-sweep { from { background-position: 100% 0 } to { background-position: -100% 0 } }
 .bd-skel { pointer-events: none }
+/* long lists: cards off the screen are not drawn until they come near (smooth scrolling on phones, owner 1 Dec 2026) */
+.bd-card, .ap2-row, .nt-item { content-visibility: auto; contain-intrinsic-size: auto 220px }
+/* ── phone fixes from the owner's test as several users (1 Dec 2026) ── */
+/* a disabled main button reads as off, not as a faded blue one */
+:root[data-theme='dark'] .btn-primary:disabled { background: rgb(var(--surface3)); color: rgb(var(--muted)); box-shadow: inset 0 0 0 1px rgb(var(--line)) }
+/* one row of tabs that scrolls sideways */
+.tabs-row { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap }
+.tabs-row::-webkit-scrollbar { display: none }
+/* the post's key facts: pay across the first row on phones */
+@media (max-width: 767px) { .pp-tiles > li:first-child, .pp-tiles > li:last-child:nth-child(even) { grid-column: span 2 } }
+/* titles never leave one word alone on a line */
+.dash-tile b, .dash-tile .font-bold, .mb-plan b, .h1, .h2 { text-wrap: balance }
+/* the bottom menu: the label under the raised button fits its slot; the last one stays inside the menu */
+.mn-h .mn-label { font-size: calc(10.5px * min(var(--fs), 1.15)); letter-spacing: -.01em }
+.mn-h li:last-child .mn-label { left: auto; right: 2px; transform: none }
+.mn-h li:first-child .mn-label { left: 2px; transform: none }
+@media (max-width: 399px) { .dash-tile-ic { width: 2.25rem; height: 2.25rem } .dash-tile { padding-right: .55rem } }

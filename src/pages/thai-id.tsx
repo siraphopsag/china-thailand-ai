@@ -63,7 +63,7 @@ export function ThaiIdCard({ when = true }: { when?: boolean }) {
         <form className="space-y-2" onSubmit={submit} noValidate>
           <p className="text-muted">{t('tid.lead' as never)}</p>
           <div><label className="block"><span className="label">{t('tid.no' as never)}</span>
-            <input id={`${id}-no`} className="input font-mono tracking-wider w-full max-w-[16rem]" inputMode="numeric" autoComplete="off" spellCheck={false} maxLength={17}
+            <input id={`${id}-no`} className="input font-mono tracking-wider w-full sm:max-w-[16rem]" inputMode="numeric" autoComplete="off" spellCheck={false} maxLength={17}
               value={no} aria-invalid={!!err} aria-describedby={`${id}-hint${err ? ` ${id}-err` : ''}`} onChange={(e) => { setNo(e.target.value.replace(/[^\d\s-]/g, '')); setErr(null) }} /></label>
             <span id={`${id}-hint`} className="block text-xs text-muted mt-1">{t('tid.hint' as never)}</span>
             {err && <span id={`${id}-err`} role="alert" className="block text-sm text-danger-fg mt-1">{t(`tid.err.${err}` as never)}</span>}</div>

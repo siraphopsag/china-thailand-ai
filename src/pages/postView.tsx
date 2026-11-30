@@ -87,7 +87,7 @@ export function Highlights({ p }: { p: Post }) {
   const N = useNames()
   const x = p.extras ?? {}
   return (
-    <ul className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3" aria-label={t('pp2.glance')}>
+    <ul className="pp-tiles grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3" aria-label={t('pp2.glance')}>
       <Tile cat="pay" icon="funding" label={t('m.f.salary')} value={p.salary ? N.money(p.salary) : t('bd.noPay')} strong />
       <Tile cat="time" icon="calendar" label={t('m.f.start')} value={p.startDate ? N.day(p.startDate) : t('m.notStated')} />
       <Tile cat="people" icon="users" label={t('m.f.headcount')} value={p.headcount ? t('m.people', { n: p.headcount }) : t('m.notStated')} />

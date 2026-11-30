@@ -81,3 +81,16 @@ describe('sample answers in the post form, one step at a time (owner, 1 Dec 2026
     expect(sampleFor('hours', { position: '', company: '', country: 'TH' }, r).hFrom).toMatch(/^\d\d:\d\d$/)
   })
 })
+
+describe('the post check knows the newer skills (owner, 1 Dec 2026)', () => {
+  it('every sample job passes the skill-vs-field check (a warehouse post asking for warehouse work was told its skills did not fit)', async () => {
+    const { precheck } = await import('./domain/match/precheck')
+    const { sampleFor } = await import('./domain/match/sampleFill')
+    for (let i = 0; i < 12; i++) {
+      const j = sampleFor('job', { position: '', company: '', country: 'TH' }, () => i / 12 + 0.01)
+      const sk = sampleFor('skills', { position: j.position!, company: '', country: 'TH' })
+      const r = precheck({ company: 'x', position: j.position!, industry: j.industry!, skills: sk.skills!, minYears: 0, details: 'งานประจำในทีมเล็ก มีพี่เลี้ยงสอนงานช่วงแรก ทำงานเป็นกะตามตาราง', headcount: 1, employment: 'permanent', salary: { min: 15000, max: 18000, currency: 'THB' }, startDate: '2027-01-01', languages: [], education: 'none', benefits: [], place: { country: 'TH', province: 'TH-10' } } as never, '2026-12-01T00:00:00Z')
+      expect(r.warnings, j.position).not.toContain('skillMismatch')
+    }
+  })
+})

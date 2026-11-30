@@ -297,11 +297,11 @@ function BoardCard({ post, level, reached, applied, viewer, onOpen }: { post: Po
           <p className="text-xs sm:text-sm text-muted [overflow-wrap:anywhere] line-clamp-1">{post.company}<VerifyTick post={post} size={13} /></p>
           <EmployerRating employerId={post.employerId} compact />
         </div>
-        <SaveButton postId={post.id} title={post.position} className="relative z-[1] -mt-1 -mr-1 shrink-0" />
+        <SaveButton postId={post.id} title={post.position} className="relative z-[1] -mt-1 shrink-0" />
       </div>
       <p className={`bd-pay ${post.salary ? '' : 'is-none'}`}><Icon name="funding" size={16} className="shrink-0" />{post.salary ? N.money(post.salary) : t('bd.noPay')}</p>
       {post.benefits.length > 0 && <ul className="flex flex-wrap gap-x-2.5 gap-y-1 text-xs text-muted" aria-label={t('m.f.benefits')}>{post.benefits.map((b) => <li key={b} className="inline-flex items-center gap-1" title={N.benefit(b)}><Icon name={BEN_ICON[b]} size={14} className="text-ok-fg" /><span className="sr-only sm:not-sr-only">{N.benefit(b)}</span></li>)}</ul>}
-      <div className="flex flex-nowrap sm:flex-wrap items-center gap-1 sm:gap-1.5 min-w-0 overflow-hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap sm:[&>*]:shrink">
+      <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 min-w-0 [&>*]:whitespace-nowrap">
         {fits && <span className="chip bg-primary/15 text-primary border-primary/40 text-[0.6875rem] sm:text-xs font-semibold"><Icon name="target" size={12} />{t('bd.fits')}</span>}
         {fresh && <span className="chip bg-ok-bg text-ok-fg border-ok-line text-[0.6875rem] sm:text-xs font-semibold"><Icon name="star" size={12} />{t('m.pin.new')}</span>}
         <span className={`chip text-[0.6875rem] sm:text-xs ${left === 0 ? 'bg-surface3 text-muted border-line' : left <= 1 ? 'bg-warn-bg text-warn-fg border-warn-line font-semibold' : 'bg-surface3 border-line'}`}><Icon name="users" size={12} />{left === 0 ? t('bd.full', { q: c.reserved }) : t('bd.left', { n: left })}</span>

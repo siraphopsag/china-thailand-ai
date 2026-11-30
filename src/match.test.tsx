@@ -431,7 +431,7 @@ describe('accessibility audit, round 1 (#1, #2, #7)', () => {
     expect(nav).toContain("document.addEventListener('pointerdown', away)")
     expect(nav).toContain('useEffect(() => { setMoreOpen(false) }, [route])')
     // nothing hides under the bottom capsule on phones
-    expect(src('./App.tsx')).toContain('pb-28 md:pb-8') // room for the phone menu capsule (the interface is a step smaller on phones)
+    expect(src('./App.tsx')).toContain('pb-40 md:pb-8') // room for the phone menu capsule (the interface is a step smaller on phones)
     expect(css).toMatch(/@media \(max-width: 767px\) \{ html \{ scroll-padding-bottom: 6rem \} \}/)
   })
   it('#7 focused controls scroll clear of the 64px sticky header', () => {
@@ -732,7 +732,9 @@ describe('map review 2 (owner, Oct 2026): lean, upright labels, all ASEAN countr
   it('surfaces have depth: elevation tokens in both themes, raised cards and buttons', () => {
     for (const k of ['--elev-hi', '--elev-1', '--elev-2', '--elev-3']) expect(css.split(k + ':').length - 1, k).toBe(2)
     expect(css).toMatch(/\.card \{[^}]*box-shadow: var\(--elev-hi\), var\(--elev-2\)/)
-    expect(css).toMatch(/body \{[\s\S]*?background-attachment: fixed/)
+    // the light behind everything stays put while the page scrolls, on its own layer (no fixed page background: phones repainted it
+    // on every scroll step — owner, 1 Dec 2026)
+    expect(css).toMatch(/body::before \{ content: ''; position: fixed; inset: 0; z-index: -1/); expect(css).not.toMatch(/background-attachment: fixed/)
   })
   it('pins keep their thicker outline in the new palette', () => {
     expect(css).toMatch(/\.g-pin-post \{[^}]*stroke-width: 2\.5/)

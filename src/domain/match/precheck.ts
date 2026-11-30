@@ -31,14 +31,16 @@ export function lawRules(input: Pick<PostInput, 'place' | 'salary' | 'minYears' 
 export const holdByRules = (c: Precheck): boolean => !c.errors.length && c.warnings.includes('lure') && c.laws.some((l) => l.rule === 'veryHighPay')
 
 /** skills that usually belong to each field (a post whose skills share none of these gets a gentle warning) */
+// the skills added since (owner, Oct 2026) belong to their fields too: a warehouse post asking for warehouse work was told its skills did
+// not fit (found by the owner's end-to-end test, 1 Dec 2026)
 const RELATED: Record<Industry, Skill[]> = {
-  manufacturing: ['mechanical_engineering', 'electrical_engineering', 'civil_engineering', 'quality_control', 'project_management'],
-  technology: ['software_engineering', 'data_analysis', 'project_management', 'electrical_engineering'],
-  hospitality: ['hospitality_management', 'culinary_arts', 'thai_chinese_translation', 'marketing'],
-  food_service: ['culinary_arts', 'hospitality_management', 'thai_chinese_translation'],
-  education: ['thai_chinese_translation', 'project_management', 'data_analysis'],
-  logistics: ['project_management', 'data_analysis', 'accounting_finance', 'thai_chinese_translation'],
-  finance: ['accounting_finance', 'data_analysis', 'project_management'],
+  manufacturing: ['mechanical_engineering', 'electrical_engineering', 'civil_engineering', 'quality_control', 'project_management', 'welding_cnc', 'electrical_technician', 'warehouse_operations', 'supply_chain'],
+  technology: ['software_engineering', 'data_analysis', 'project_management', 'electrical_engineering', 'it_support', 'cybersecurity', 'ai_data_science'],
+  hospitality: ['hospitality_management', 'culinary_arts', 'thai_chinese_translation', 'marketing', 'customer_service'],
+  food_service: ['culinary_arts', 'hospitality_management', 'thai_chinese_translation', 'customer_service'],
+  education: ['thai_chinese_translation', 'project_management', 'data_analysis', 'teaching_chinese', 'teaching_thai'],
+  logistics: ['project_management', 'data_analysis', 'accounting_finance', 'thai_chinese_translation', 'warehouse_operations', 'supply_chain', 'customs_brokerage', 'cross_border_ecommerce'],
+  finance: ['accounting_finance', 'data_analysis', 'project_management', 'hr_payroll'],
   legal_services: ['legal_research', 'contract_drafting', 'labour_law', 'compliance_privacy', 'visa_work_permit', 'intellectual_property', 'legal_translation', 'thai_chinese_translation'],
   healthcare: ['customer_service', 'thai_chinese_translation', 'data_analysis', 'project_management'],
   construction: ['civil_engineering', 'electrical_engineering', 'mechanical_engineering', 'project_management', 'welding_cnc', 'electrical_technician'],

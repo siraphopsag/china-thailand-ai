@@ -142,8 +142,8 @@ export function SeekerVerifyCard() {
           </form>
         ) : (
           <form className="flex flex-wrap items-end gap-2" onSubmit={sendCode}>
-            <label className="space-y-1 text-sm"><span className="font-medium">{t('m.vf.country')}</span>
-              <select className="input" value={country} onChange={(e) => setCountry(e.target.value as Country)}>{(['TH', 'CN'] as Country[]).map((c) => <option key={c} value={c}>{tk('country', c)}</option>)}</select></label>
+            <label className="space-y-1 text-sm w-full sm:w-auto"><span className="font-medium">{t('m.vf.country')}</span>
+              <select className="input w-full" value={country} onChange={(e) => setCountry(e.target.value as Country)}>{(['TH', 'CN'] as Country[]).map((c) => <option key={c} value={c}>{tk('country', c)}</option>)}</select></label>
             <label className="space-y-1 text-sm flex-1 min-w-[12rem]"><span className="font-medium">{t('m.vf.phone')}</span><input className="input w-full" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
             <button type="submit" className="btn-primary">{t('m.vf.sendCode')}</button>
           </form>

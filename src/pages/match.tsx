@@ -344,9 +344,9 @@ export function PanelTabs<K extends string>({ tabs, value, onChange, label }: { 
     const box = e.currentTarget; requestAnimationFrame(() => box.querySelectorAll<HTMLElement>('[role=tab]')[j]?.focus())
   }
   return (
-    <div role="tablist" aria-label={label} onKeyDown={onKey} className="flex flex-wrap gap-1 rounded-2xl border border-line bg-surface p-1 shrink-0">
+    <div role="tablist" aria-label={label} onKeyDown={onKey} className="tabs-row flex gap-1 rounded-2xl border border-line bg-surface p-1 shrink-0">
       {tabs.map((x) => <button key={x.k} type="button" role="tab" aria-selected={value === x.k} tabIndex={value === x.k ? 0 : -1} onClick={() => onChange(x.k)}
-        className={`min-h-[38px] px-3.5 rounded-xl text-sm inline-flex items-center gap-1.5 ${value === x.k ? 'seg-on' : 'hover:bg-surface3'}`}>{x.text}{x.n !== undefined && <span className="text-xs opacity-75">{x.n}</span>}</button>)}
+        className={`min-h-[38px] px-3.5 rounded-xl text-sm inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap ${value === x.k ? 'seg-on' : 'hover:bg-surface3'}`}>{x.text}{x.n !== undefined && <span className="text-xs opacity-75">{x.n}</span>}</button>)}
     </div>
   )
 }

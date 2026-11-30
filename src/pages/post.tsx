@@ -125,7 +125,7 @@ export function PostPage() {
       {!mine && st.role === 'seeker' && (canApply || myApp) && (<>
         <div className="pa-bar lg:hidden print:hidden">
           <div className="min-w-0 flex-1"><span className="block text-[0.6875rem] text-muted leading-tight">{t('pa.pay')}</span>
-            <span className={`block font-bold truncate leading-tight ${p.salary ? 'text-ok-fg' : 'text-muted'}`}>{p.salary ? N.money(p.salary) : t('bd.noPay')}</span></div>
+            <span className={`block font-bold text-sm leading-tight ${p.salary ? 'text-ok-fg' : 'text-muted'}`}>{p.salary ? N.money(p.salary) : t('bd.noPay')}</span></div>
           <SaveButton postId={p.id} title={p.position} />
           <a href="#ap-h" className="btn-primary shrink-0" onClick={(e) => { e.preventDefault(); document.getElementById('ap-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); window.setTimeout(() => (document.getElementById(myApp ? 'ap-h' : 'ap-intro') as HTMLElement | null)?.focus({ preventScroll: true }), 450) }}>
             <Icon name={myApp ? 'posts' : full ? 'ticket' : 'send'} size={16} />{t(myApp ? 'pa.mine' : full ? 'pa.reserve' : 'pa.apply')}</a>

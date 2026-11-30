@@ -37,7 +37,21 @@ export function CasePage() {
   const seekerVerified = useSeekerVerified(caseSeeker)
   const gate = useGate(`case?id=${id}`)
   if (gate) return <Page title={t('m.cs.title')}>{gate}</Page>
-  const c = st.cases.find((x) => x.id === id)
+  // "My case" opened without a case (owner's test, 1 Dec 2026: the home tile said "case not found"): one case opens at once, several
+  // are listed, none explains when a case starts
+  const mineCases = st.cases.filter((x) => x.seekerId === ME || st.posts.some((q) => q.id === x.postId && q.employerId === MY_EMPLOYER))
+  if (!id && mineCases.length !== 1) {
+    if (!mineCases.length) return <Page title={t('m.cs.title')}><Empty icon="posts" text={t('dk.case.none')} to={st.role === 'employer' ? 'hire?tab=mine' : 'applied'} action={t(st.role === 'employer' ? 'm.posts' : 'ap2.title')} /></Page>
+    return (
+      <Page title={t('m.cs.title')}>
+        <ul className="ios-group">{mineCases.map((x) => { const q = st.posts.find((y) => y.id === x.postId); const cur = currentStep(x); return q ? (
+          <li key={x.id} className="contents"><NavLink to={`case?id=${x.id}`} className="ios-row cat-home">
+            <span className="ios-ic" aria-hidden><Icon name="plane" size={15} /></span>
+            <span className="ios-label !flex-[1_1_0%]">{q.position}<small className="truncate">{q.company} · {cur ? t(`m.cs.s.${cur}` as never) : t('m.cs.n.closed')}</small></span>
+            <Icon name="right" size={16} className="ios-chev" /></NavLink></li>) : null })}</ul>
+      </Page>)
+  }
+  const c = id ? st.cases.find((x) => x.id === id) : mineCases[0]
   const p = c && st.posts.find((x) => x.id === c.postId)
   if (!c || !p) return <Page title={t('m.cs.nfTitle')}><Empty icon="bell" text={t('m.cs.notFound')} to="notifications" action={t('m.notif.title')} /></Page>
   const isEmployer = p.employerId === MY_EMPLOYER
@@ -393,7 +407,7 @@ export function VerifyCard() {
         <div className="space-y-3">
           {editing && <Warn>{t('m.vf.changeNote')}</Warn>}
           {/* owner, 30 Nov 2026 (like LINE): the two choices as segmented switches on one row */}
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 items-end">
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] items-end">
           <fieldset className="min-w-0"><legend className="label">{t('m.vf.kind')}</legend><div className="segc is-full">{(['company', 'person'] as const).map((k) => (
             <button key={k} type="button" aria-pressed={kind === k} onClick={() => choose(k)}><Icon name={k === 'company' ? 'business' : 'user'} size={14} />{t(k === 'company' ? 'm.vf.kind.company' : 'm.vf.kind.person')}</button>))}</div></fieldset>
           <fieldset><legend className="label">{t(kind === 'person' ? 'm.vf.country.person' : 'm.vf.country')}</legend><div className="segc">{(['TH', 'CN'] as const).map((k) => (
