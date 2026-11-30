@@ -42,7 +42,7 @@ const ring = (on: boolean) => `${pill(on)} ${on ? '' : 'border border-line bg-su
 export function BoardPage() {
   const { t } = useI18n()
   const N = useNames()
-  const { st, now, limitNow, pool, pinGroups } = useMatch()
+  const { st, now, limitNow, pool, pinGroups, mode } = useMatch()
   const [tab, setTab] = useState<'all' | Level>('all')
   const [scope, setScope] = useState<'all' | 'mine'>('all')
   const [order, setOrder] = useState<'new' | 'old'>('new')
@@ -62,7 +62,7 @@ export function BoardPage() {
   const fit = useFit()
   const gridRef = useRef<HTMLDivElement>(null)
   const gate = useGate('board')
-  if (gate) return <Page title={t('m.board.title')}>{gate}</Page>
+  if (gate) return <Page title={t('m.board.title')}>{mode === 'loading' ? <BoardSkeleton /> : gate}</Page>
   if (!st.role) return <Page title={t('m.board.title')} sub={t('m.board.sub')}><Empty icon="posts" text={t('m.profile.none')} to="choose-role" action={t('hero.cta')} /></Page>
   const seeker = st.role === 'seeker'
   const showMap = mapOf ?? (seeker ? 'posts' : 'pins')
@@ -219,7 +219,7 @@ function QuotaChip({ q, kind, open, onToggle }: { q: Quota; kind: 'pin' | 'post'
  * The cards (owner, Oct 2026): computers 4 a row; phones one row each; tablets in between 2–4 a row. No page buttons
  * (owner, 28 Nov 2026: "keep scrolling down like on a phone"): 24 cards, then 24 more as the end comes near.
  */
-const PAGE = { cols: 4, step: 24 }
+const PAGE = { cols: 4, step: 12 } // 12 at a time (owner, 1 Dec 2026: "it loads too much at once and feels slow")
 function CardGrid({ shown, fit, gridRef, label, card, reset }: { shown: { post: Post; level: Level }[]; fit: boolean; gridRef: React.RefObject<HTMLDivElement | null>; label: string; card: (x: { post: Post; level: Level }) => React.ReactNode; reset: string }) {
   // the whole page scrolls (owner, 28 Nov 2026), so the end is watched against the window
   const e = useEndless(shown, PAGE.step, null, reset)
@@ -229,9 +229,33 @@ function CardGrid({ shown, fit, gridRef, label, card, reset }: { shown: { post: 
       <div ref={gridRef}>
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3 fit:gap-2.5 fit:items-start" style={fit ? { gridTemplateColumns: `repeat(${PAGE.cols}, minmax(0, 1fr))` } : undefined} aria-labelledby="bd-list">
           {e.items.map(card)}
+          {e.busy && Array.from({ length: e.next }, (_, i) => <CardSkeleton key={`sk-${i}`} />)}
         </ul>
         <EndlessEnd e={e} />
       </div>
+    </div>
+  )
+}
+
+/** the outline of a card while the next ones load (owner, 1 Dec 2026) */
+export function CardSkeleton() {
+  return (
+    <li className="bd-card bd-skel relative p-3 sm:p-3.5 flex flex-col gap-2 min-w-0" aria-hidden>
+      <div className="flex items-start gap-3"><span className="skl w-10 h-10 sm:w-11 sm:h-11 rounded-xl shrink-0" /><span className="flex-1 space-y-1.5 pt-0.5"><span className="skl block h-3.5 w-4/5" /><span className="skl block h-3 w-1/2" /></span></div>
+      <span className="skl block h-4 w-3/5" />
+      <span className="flex gap-1.5"><span className="skl block h-5 w-16 rounded-full" /><span className="skl block h-5 w-20 rounded-full" /><span className="skl block h-5 w-12 rounded-full" /></span>
+      <span className="skl block h-3 w-2/3" />
+      <span className="skl hidden sm:block h-9 w-full rounded-full mt-1" />
+    </li>
+  )
+}
+/** the whole board while the posts first load */
+function BoardSkeleton() {
+  const { t } = useI18n()
+  return (
+    <div className="space-y-3"><p className="sr-only" role="status">{t('c.loading')}</p>
+      <div className="flex gap-1.5" aria-hidden>{[64, 80, 72, 88].map((w) => <span key={w} className="skl block h-8 rounded-full" style={{ width: w }} />)}</div>
+      <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3">{Array.from({ length: 8 }, (_, i) => <CardSkeleton key={i} />)}</ul>
     </div>
   )
 }

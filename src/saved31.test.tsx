@@ -67,3 +67,17 @@ describe('the apply page reads as applying', () => {
     expect(post).toContain('card pa-box space-y-3 scroll-mt-24 lg:sticky lg:top-20')
   })
 })
+
+describe('sample answers in the post form, one step at a time (owner, 1 Dec 2026)', () => {
+  it('each call fills one step only, with invented names that say they are samples', async () => {
+    const { sampleFor } = await import('./domain/match/sampleFill')
+    let i = 0; const r = () => [0.1, 0.5, 0.9, 0.3][i++ % 4]
+    const job = sampleFor('job', { position: '', company: '', country: 'TH' }, r)
+    expect(job.position).toBeTruthy(); expect(job.company).toContain('ตัวอย่าง'); expect(job.salMin).toBeUndefined(); expect(job.skills).toBeUndefined()
+    expect(sampleFor('job', { position: '', company: 'มีแล้ว', country: 'TH' }, r).company).toBeUndefined() // a typed company stays
+    const pay = sampleFor('pay', { position: job.position!, company: '', country: 'CN' }, r)
+    expect(pay.currency).toBe('CNY'); expect(Number(pay.salMax)).toBeGreaterThan(Number(pay.salMin)); expect(pay.position).toBeUndefined()
+    expect(sampleFor('skills', { position: 'พนักงานคลังสินค้า', company: '', country: 'TH' }, r).skills).toEqual(['warehouse_operations', 'supply_chain'])
+    expect(sampleFor('hours', { position: '', company: '', country: 'TH' }, r).hFrom).toMatch(/^\d\d:\d\d$/)
+  })
+})

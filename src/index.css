@@ -1386,3 +1386,24 @@ body:has(.pa-bar) a[href="/sos"].fixed { bottom: calc(10.25rem + env(safe-area-i
 @media (min-width: 1024px) { body:has(.pa-bar) a[href="/sos"].fixed { bottom: calc(6.25rem + env(safe-area-inset-bottom)) } }
 /* the apply box on a computer: a clear accent edge so it reads as the place to apply */
 .pa-box { box-shadow: var(--elev-hi), var(--elev-2), 0 0 0 1.5px rgb(var(--primary) / .45) }
+/* the post form's "fill with a sample" button, one step at a time (owner, 1 Dec 2026) */
+.pw-sample { display: inline-flex; align-items: center; gap: .35rem; flex-shrink: 0; min-height: 32px; padding: 0 .8rem; border-radius: 9999px; font-size: .8125rem; font-weight: 600;
+  color: rgb(var(--brandfg)); background: linear-gradient(135deg, rgb(var(--brand)), rgb(var(--primary) / .16)); box-shadow: inset 0 0 0 1px rgb(var(--primary) / .45); transition: transform .12s ease, box-shadow .15s ease }
+.pw-sample:hover { box-shadow: inset 0 0 0 1px rgb(var(--primary)), 0 6px 16px -10px rgb(var(--primary)) }
+.pw-sample:active { transform: scale(.96) }
+.pw-sample:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: 2px }
+.fold-bar .pw-sample { margin-left: auto; align-self: center }
+/* notifications in three levels (owner, 1 Dec 2026): important = red, your work = the accent, suggestions = grey */
+.nt-hi { --nt: var(--danger-fg) } .nt-mid { --nt: var(--primary) } .nt-low { --nt: var(--muted) }
+.nt-dot { width: .6rem; height: .6rem; border-radius: 9999px; flex-shrink: 0; background: rgb(var(--nt)) }
+.nt-dot.nt-hi { box-shadow: 0 0 0 3px rgb(var(--nt) / .25) }
+.nt-h { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-size: 1.0625rem; font-weight: 700 }
+.nt-n { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 .35rem; border-radius: 9999px; font-size: .75rem; font-weight: 700; background: rgb(var(--surface3)); color: rgb(var(--ink)) }
+.nt-item { box-shadow: inset 3px 0 0 rgb(var(--nt)), var(--elev-1) }
+.nt-chip { display: inline-flex; align-items: center; gap: .4rem; min-height: 34px; padding: 0 .8rem; border-radius: 9999px; font-size: .875rem; font-weight: 600; background: rgb(var(--surface)); box-shadow: inset 0 0 0 1px rgb(var(--line)) }
+.nt-chip.is-on { background: rgb(var(--brand)); color: rgb(var(--brandfg)); box-shadow: inset 0 0 0 1.5px rgb(var(--primary)) }
+.nt-chip:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: 2px }
+/* outline cards while posts load (owner, 1 Dec 2026): soft blocks with a light sweeping across, a few times only */
+.skl { border-radius: .5rem; background: linear-gradient(90deg, rgb(var(--surface3) / .9) 0%, rgb(var(--surface3) / .45) 50%, rgb(var(--surface3) / .9) 100%); background-size: 200% 100%; animation: skl-sweep 1.2s ease-in-out 4 }
+@keyframes skl-sweep { from { background-position: 100% 0 } to { background-position: -100% 0 } }
+.bd-skel { pointer-events: none }

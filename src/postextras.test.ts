@@ -33,7 +33,7 @@ describe('more about the job', () => {
   })
   it('the form goes one step at a time (29 Nov 2026; folding groups before): every topic is a step and "who can apply" is in the last', () => {
     const h = src('./pages/hire.tsx')
-    for (const k of ['job', 'skills', 'lang', 'pay', 'hours', 'contract', 'place', 'review']) expect(h).toContain(`{stepK === '${k}' && <StepPart k="${k}">`)
+    for (const k of ['job', 'skills', 'lang', 'pay', 'hours', 'contract', 'place', 'review']) expect(h).toContain(k === 'review' ? `{stepK === 'review' && <StepPart k="review">` : `{stepK === '${k}' && <StepPart k="${k}" onSample={() => sample('${k}')}>`) // each step but the last has the sample button (owner, 1 Dec 2026)
     for (const g of ['live', 'more']) expect(h).toContain(`t('pf.g.${g}')`) // housing and meals, and more details, are inside steps now
     expect(h.indexOf("t('pf.final.h')")).toBeGreaterThan(h.indexOf("{stepK === 'review' && <StepPart k=\"review\">"))
     expect(src('./pages/match.tsx')).toContain("className={`sk-tab ${on ? 'sk-tab-on' : ''}`}") // the skills open group by group (big group buttons since 29 Nov 2026)

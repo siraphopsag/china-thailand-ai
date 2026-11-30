@@ -43,6 +43,7 @@ export function AnalyticsPage() {
   const [rows, setRows] = useState<DayRow[] | null>(null)
   const [problem, setProblem] = useState<'dbOld' | 'network' | null>(null)
   const [table, setTable] = useState(false)
+  const [got, setGot] = useState('')
   const fit = useFit()
   const today = localDay(new Date(now).toISOString())
   const real = mode === 'remote' && isAdmin
@@ -70,8 +71,12 @@ export function AnalyticsPage() {
   const csv = () => {
     if (!data) return
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([toCsv(periods(data, range).cur)], { type: 'text/csv;charset=utf-8' })); a.download = `call-analytics-${range}d.csv`
+    // the file goes quietly to the downloads folder; say so on the page (owner, 1 Dec 2026: "I pressed it and saw nothing"). A byte-order
+    // mark first, so Excel reads it as UTF-8.
+    const rowsN = periods(data, range).cur.length, file = `call-analytics-${range}d.csv`
+    a.href = URL.createObjectURL(new Blob(['﻿' + toCsv(periods(data, range).cur)], { type: 'text/csv;charset=utf-8' })); a.download = file
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    setGot(t('an.csv.done', { f: file, n: rowsN }))
   }
 
   return (
@@ -83,6 +88,7 @@ export function AnalyticsPage() {
         <button type="button" className="btn-ghost text-sm !rounded-full" onClick={csv} disabled={!data}><Icon name="download" size={15} />{t('m.an.csv')}</button>
         <NavLink to="backoffice" className="btn-ghost text-sm !rounded-full"><Icon name="shield" size={15} />{t('m.admin')}</NavLink>
       </>}>
+      <p role="status" className="shrink-0 text-sm text-ok-fg flex items-center gap-1.5 empty:hidden">{got && <><Icon name="download" size={15} />{got}</>}</p>
       {sample && <p role="note" className="shrink-0 text-xs text-info-fg bg-info-bg border border-info-line rounded-lg px-3 py-1.5 flex items-center gap-1.5"><Icon name="info" size={14} />{t(problem === 'dbOld' ? 'm.an.sampleDb' : problem === 'network' ? 'm.an.sampleNet' : 'm.an.sample')}</p>}
       {!data ? <p className="text-muted py-10 text-center" role="status">{t('c.loading')}</p> : (() => {
         const { cur, prev } = periods(data, range)

@@ -46,7 +46,7 @@ export function StepRow({ at, need, visited, onGo }: { at: PostStep; need: Parti
 }
 
 /** one step's card */
-export function StepPart({ k, children }: { k: PostStep; children: ReactNode }) {
+export function StepPart({ k, children, onSample }: { k: PostStep; children: ReactNode; /** fills this step only with sample answers (owner, 1 Dec 2026) */ onSample?: () => void }) {
   const { t } = useI18n()
   const m = STEP_META[k]
   return (
@@ -57,6 +57,7 @@ export function StepPart({ k, children }: { k: PostStep; children: ReactNode }) 
           <h3 id={`pw-${k}`} className="m-0 flex flex-wrap items-center gap-x-2 font-semibold">{t(m.title as never)}{m.req ? <span className="fold-req">{t('m.req')}</span> : k !== 'review' && <span className="fold-req">{t('pw.optional')}</span>}</h3>
           <span className="block text-xs text-muted">{t(`pw.lead.${k}` as never)}</span>
         </span>
+        {onSample && <button type="button" className="pw-sample" onClick={onSample} title={t('sf.d')}><Icon name="wand" size={15} /><span>{t('sf.go')}</span></button>}
       </div>
       <div className="fold-body">{children}</div>
     </section>

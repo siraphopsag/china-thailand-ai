@@ -628,14 +628,6 @@ export function useApplicantName() {
   const show = useShowName()
   return (a: Acceptance) => show(a.seekerName ?? st.seekers.find((s) => s.id === a.seekerId)?.name ?? '—')
 }
-function NoteItem({ icon, title, text, to, tone }: { icon: IconName; title: string; text?: string; to: string; tone?: 'warn' }) {
-  return (
-    <li className="glass-card p-4 flex items-start gap-3">
-      <Icon name={icon} size={20} className={`${tone === 'warn' ? 'text-warn-fg' : 'text-primary'} mt-0.5`} />
-      <div className="min-w-0"><h3 className="font-semibold"><NavLink to={to} className="hover:underline underline-offset-4">{title}</NavLink></h3>{text && <p className="text-sm text-muted">{text}</p>}</div>
-    </li>
-  )
-}
 /** official agency links, shown once an employer has confirmed (opening them sends nothing) */
 export function AgencyLinks() {
   const { t } = useI18n()
@@ -647,67 +639,90 @@ export function AgencyLinks() {
 }
 
 /* ================= notifications ================= */
+/**
+ * Notifications in three levels (owner, 1 Dec 2026: "notifications should be graded — first the important messages, down to
+ * 'a job near your pin'"): important (an employer's answer, a new applicant, a case that moved or needs you), your work (cases,
+ * posts about to expire, the waiting list, the membership), and suggestions (new jobs near your pins). A row of chips filters them;
+ * "All" shows the three in that order, each with its own mark.
+ */
+type Tier = 'hi' | 'mid' | 'low'
+const TIERS: Tier[] = ['hi', 'mid', 'low']
+function NoteItem({ icon, title, text, to, tone, tier = 'mid' }: { icon: IconName; title: string; text?: string; to: string; tone?: 'warn'; tier?: Tier }) {
+  return (
+    <li className={`nt-item nt-${tier} glass-card p-4 flex items-start gap-3`}>
+      <Icon name={icon} size={20} className={`${tone === 'warn' ? 'text-warn-fg' : 'text-primary'} mt-0.5`} />
+      <div className="min-w-0"><h3 className="font-semibold"><NavLink to={to} className="hover:underline underline-offset-4">{title}</NavLink></h3>{text && <p className="text-sm text-muted">{text}</p>}</div>
+    </li>
+  )
+}
+function TierSection({ tier, n, children }: { tier: Tier; n: number; children: ReactNode }) {
+  const { t } = useI18n()
+  if (!n) return null
+  return (
+    <section className="space-y-2" aria-labelledby={`nt-${tier}`}>
+      <h2 id={`nt-${tier}`} className="nt-h"><span className={`nt-dot nt-${tier}`} aria-hidden />{t(`nt.${tier}` as never)}<span className="nt-n">{n}</span><span className="text-xs font-normal text-muted">· {t(`nt.${tier}.d` as never)}</span></h2>
+      <ul className="space-y-2">{children}</ul>
+    </section>
+  )
+}
 export function NotificationsPage() {
   const { t } = useI18n()
   const { st, now, pool, counts } = useMatch()
   const { until } = useRel()
   const nameOf = useApplicantName()
   const gate = useGate('notifications')
+  const [show, setShow] = useState<'all' | Tier>('all')
   if (gate) return <Page title={t('m.notif.title')}>{gate}</Page>
+  if (st.role !== 'seeker' && st.role !== 'employer') return <Page title={t('m.notif.title')}><Empty icon="bell" text={t('m.notif.none')} to="choose-role" action={t('hero.cta')} /></Page>
   const box = inbox(st, pool, now, (id) => counts[id]?.reserved ?? 0)
-  const caseNotes = box.cases.map((c) => {
-    const p = st.posts.find((x) => x.id === c.postId); if (!p) return null
+  const items: Record<Tier, ReactNode[]> = { hi: [], mid: [], low: [] }
+  // cases: one that moved or needs me is important; the rest are my work
+  for (const c of box.cases) {
+    const p = st.posts.find((x) => x.id === c.postId); if (!p) continue
     const cur = currentStep(c), news = box.caseNews.includes(c)
     const arrive = st.role === 'employer' && cur === 'arrived'
-    return <NoteItem key={`c-${c.id}`} icon="plane" tone={arrive ? 'warn' : undefined} to={`case?id=${c.id}`}
+    items[arrive || news ? 'hi' : 'mid'].push(<NoteItem key={`c-${c.id}`} tier={arrive || news ? 'hi' : 'mid'} icon="plane" tone={arrive ? 'warn' : undefined} to={`case?id=${c.id}`}
       title={t('m.cs.n.item', { p: p.position, s: cur ? t(`m.cs.s.${cur}` as never) : t('m.cs.n.closed') })}
-      text={[t('m.cs.progress', { n: stepsDone(c) }), arrive ? t('m.cs.n.arrive') : news ? t('m.cs.n.updated') : ''].filter(Boolean).join(' · ')} />
-  })
-  const caseSection = box.cases.length > 0 && (
-    <section className="space-y-2" aria-labelledby="n-cs"><h2 id="n-cs" className="h2">{t('m.cs.n.h')}</h2><ul className="space-y-2">{caseNotes}</ul></section>)
-  const memberNote = box.memberEnds ? <NoteItem icon="crown" tone="warn" title={t('m.n.memberEnds', { t: until(box.memberEnds) })} text={t('m.n.memberHint')} to="member" /> : null
+      text={[t('m.cs.progress', { n: stepsDone(c) }), arrive ? t('m.cs.n.arrive') : news ? t('m.cs.n.updated') : ''].filter(Boolean).join(' · ')} />)
+  }
+  if (box.memberEnds) items.mid.push(<NoteItem key="member" tier="mid" icon="crown" tone="warn" title={t('m.n.memberEnds', { t: until(box.memberEnds) })} text={t('m.n.memberHint')} to="member" />)
   if (st.role === 'employer') {
     const mine = st.posts.filter((p) => p.employerId === MY_EMPLOYER)
-    const { waiting, reserved } = box
-    const expiring = box.expiring.map((p) => ({ p, s: scheduleOf(p, pool, now) }))
-    return (
-      <Page title={t('m.notif.title')}>
-        {caseSection}
-        {!waiting.length && !reserved.length && !expiring.length && !memberNote ? (box.cases.length ? null : <Empty icon="bell" text={t('m.notif.none')} to="hire" action={t('m.posts')} />) : (
-          <ul className="space-y-2">
-            {memberNote}
-            {expiring.map(({ p, s }) => <NoteItem key={`x-${p.id}`} icon="hourglass" tone="warn" title={t('m.n.expiring', { p: p.position, t: until(s.expiresAt) })} text={t('m.n.renewHint')} to={`post?id=${p.id}`} />)}
-            {waiting.map((a) => { const p = mine.find((x) => x.id === a.postId)!; return <NoteItem key={a.id} icon="users" title={t('m.n.applied', { p: p.position })} text={`${nameOf(a)} · ${t(a.promotedAt ? 'm.n.fromQueue' : 'm.n.waitYou')}`} to={`post?id=${p.id}`} /> })}
-            {reserved.map((p) => <NoteItem key={`r-${p.id}`} icon="ticket" title={t('m.n.reserved', { p: p.position, n: counts[p.id]?.reserved ?? 0 })} to={`post?id=${p.id}`} />)}
-          </ul>)}
-      </Page>)
+    for (const a of box.waiting) { const p = mine.find((x) => x.id === a.postId); if (p) items.hi.push(<NoteItem key={a.id} tier="hi" icon="users" title={t('m.n.applied', { p: p.position })} text={`${nameOf(a)} · ${t(a.promotedAt ? 'm.n.fromQueue' : 'm.n.waitYou')}`} to={`post?id=${p.id}`} />) }
+    for (const p of box.expiring) items.mid.push(<NoteItem key={`x-${p.id}`} tier="mid" icon="hourglass" tone="warn" title={t('m.n.expiring', { p: p.position, t: until(scheduleOf(p, pool, now).expiresAt) })} text={t('m.n.renewHint')} to={`post?id=${p.id}`} />)
+    for (const p of box.reserved) items.mid.push(<NoteItem key={`r-${p.id}`} tier="mid" icon="ticket" title={t('m.n.reserved', { p: p.position, n: counts[p.id]?.reserved ?? 0 })} to={`post?id=${p.id}`} />)
+  } else {
+    const say = (a: Acceptance) => a.status === 'confirmed' ? 'm.n.confirmed' : a.status === 'rejected' ? 'm.n.rejected' : a.status === 'forwarded' ? 'm.n.forwarded' : 'm.n.promoted'
+    for (const a of box.updates) {
+      const p = st.posts.find((x) => x.id === a.postId); if (!p) continue
+      items.hi.push(
+        <li key={a.id} className="nt-item nt-hi glass-card p-4 space-y-2">
+          <h3 className="font-semibold flex items-start gap-2"><Icon name={a.status === 'rejected' ? 'info' : 'ok'} size={18} className={`${a.status === 'rejected' ? 'text-muted' : 'text-ok-fg'} mt-0.5`} /><NavLink to={`post?id=${p.id}`} className="hover:underline underline-offset-4">{t(say(a), { p: p.position })}</NavLink></h3>
+          {a.status === 'forwarded' && <p className="text-sm text-muted">{t('m.st.forwarded')}</p>}
+          {(a.status === 'confirmed' || a.status === 'forwarded') && <AgencyLinks />}
+          {['accepted', 'confirmed', 'forwarded'].includes(a.status) && <NavLink to={`chat?acc=${a.id}`} className="btn-soft text-sm inline-flex"><Icon name="users" size={15} />{t('ch.open')}</NavLink>}
+        </li>)
+    }
+    for (const p of box.offers) items.low.push(
+      <PostCard key={p.id} post={p} level={reachFor(p, st.me.pins, pool, now).level}>
+        <p className="text-xs font-semibold text-primary flex items-center gap-1.5"><Icon name="pin" size={14} />{t('nt.nearPin')}</p>
+      </PostCard>)
   }
-  if (st.role !== 'seeker') return <Page title={t('m.notif.title')}><Empty icon="bell" text={t('m.notif.none')} to="choose-role" action={t('hero.cta')} /></Page>
-  const { offers, updates } = box
-  const say = (a: Acceptance) => a.status === 'confirmed' ? 'm.n.confirmed' : a.status === 'rejected' ? 'm.n.rejected' : a.status === 'forwarded' ? 'm.n.forwarded' : 'm.n.promoted'
+  const n = (k: Tier) => items[k].length, total = n('hi') + n('mid') + n('low')
+  const pinPrompt = st.role === 'seeker' && !box.hasPins
+  const chip = (k: 'all' | Tier, label: string, count: number) => (
+    <button key={k} type="button" aria-pressed={show === k} onClick={() => setShow(k)} className={`nt-chip ${show === k ? 'is-on' : ''}`}>
+      {k !== 'all' && <span className={`nt-dot nt-${k}`} aria-hidden />}{label}<span className="nt-n">{count}</span></button>)
   return (
     <Page title={t('m.notif.title')}>
-      {memberNote && <ul>{memberNote}</ul>}
-      {caseSection}
-      {!box.hasPins && !updates.length ? ( <Empty icon="pin" text={t('m.notif.noPins')} to="seek" action={t('m.pins')} />) : (<>
-        {updates.length > 0 && (
-          <section className="space-y-2" aria-labelledby="n-up"><h2 id="n-up" className="h2">{t('m.n.updates')}</h2>
-            <ul className="space-y-2">{updates.map((a) => { const p = st.posts.find((x) => x.id === a.postId); if (!p) return null; return (
-              <li key={a.id} className="glass-card p-4 space-y-2">
-                <h3 className="font-semibold flex items-start gap-2"><Icon name={a.status === 'rejected' ? 'info' : 'ok'} size={18} className={`${a.status === 'rejected' ? 'text-muted' : 'text-ok-fg'} mt-0.5`} /><NavLink to={`post?id=${p.id}`} className="hover:underline underline-offset-4">{t(say(a), { p: p.position })}</NavLink></h3>
-                {a.status === 'forwarded' && <p className="text-sm text-muted">{t('m.st.forwarded')}</p>}
-                {(a.status === 'confirmed' || a.status === 'forwarded') && <AgencyLinks />}
-                {['accepted', 'confirmed', 'forwarded'].includes(a.status) && <NavLink to={`chat?acc=${a.id}`} className="btn-soft text-sm inline-flex"><Icon name="users" size={15} />{t('ch.open')}</NavLink>}
-              </li>) })}</ul>
-          </section>)}
-        <section className="space-y-2" aria-labelledby="n-new"><h2 id="n-new" className="h2">{t('m.n.offers')}</h2>
-          {!offers.length ? <Empty icon="bell" text={t('m.notif.none')} to="board" action={t('m.board')} /> : (
-            <ul className="space-y-3">{offers.map((p) => (
-              <PostCard key={p.id} post={p} level={reachFor(p, st.me.pins, pool, now).level}>
-                <p className="text-xs font-semibold text-primary flex items-center gap-1.5"><Icon name="bell" size={14} />{t('m.offer.new')}</p>
-              </PostCard>))}</ul>)}
-        </section>
-      </>)}
+      <div role="group" aria-label={t('nt.filter')} className="flex flex-wrap gap-1.5">
+        {chip('all', t('nt.all'), total)}{TIERS.map((k) => chip(k, t(`nt.${k}` as never), n(k)))}
+      </div>
+      {(show === 'all' ? TIERS : [show]).map((k) => <TierSection key={k} tier={k} n={n(k)}>{items[k]}</TierSection>)}
+      {/* no pins yet: the suggestions level asks for one */}
+      {pinPrompt && (show === 'all' || show === 'low') ? <Empty icon="pin" text={t('m.notif.noPins')} to="seek" action={t('m.pins')} />
+        : !total && <Empty icon="bell" text={t('m.notif.none')} to={st.role === 'employer' ? 'hire' : 'board'} action={t(st.role === 'employer' ? 'm.posts' : 'm.board')} />}
+      {total > 0 && show !== 'all' && !n(show) && !(pinPrompt && show === 'low') && <p className="text-sm text-muted">{t('nt.emptyTier')}</p>}
     </Page>
   )
 }

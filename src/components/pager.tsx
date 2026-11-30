@@ -65,16 +65,25 @@ export function usePaged<T>(items: T[], size: number) {
 export function useEndless<T>(items: T[], step: number, root: RefObject<HTMLElement | null> | null, reset: string) {
   const [n, setN] = useState(step)
   const end = useRef<HTMLDivElement>(null)
-  const more = () => setN((x) => Math.min(items.length, x + step))
+  // the next batch comes after a short pause with outline cards in its place (owner, 1 Dec 2026: "show the outline of the posts
+  // while more load, so people wait with expectation instead of seeing nothing"); the page stays smooth because each batch is small
+  const [busy, setBusy] = useState(false)
+  const busyRef = useRef(false)
+  const grow = () => {
+    if (busyRef.current) return
+    busyRef.current = true; setBusy(true)
+    window.setTimeout(() => { setN((x) => Math.min(items.length, x + step)); busyRef.current = false; setBusy(false) }, 350)
+  }
+  const more = grow
   useEffect(() => { setN(step); if (root?.current) root.current.scrollTop = 0 }, [reset, step, root])
   useEffect(() => {
     const el = end.current; if (!el || n >= items.length || typeof IntersectionObserver === 'undefined') return
     // a new observer each time more show: it reports at once, so a short list keeps filling until the box can scroll
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setN((x) => Math.min(items.length, x + step)) }, { root: root?.current ?? null, rootMargin: '0px 0px 600px 0px' })
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) grow() }, { root: root?.current ?? null, rootMargin: '0px 0px 400px 0px' })
     io.observe(el)
     return () => io.disconnect()
   }, [n, items.length, step, root])
-  return { items: items.slice(0, n), shown: Math.min(n, items.length), total: items.length, more: n < items.length ? more : null, end }
+  return { items: items.slice(0, n), shown: Math.min(n, items.length), total: items.length, more: n < items.length ? more : null, end, busy, next: Math.max(0, Math.min(step, items.length - n)) }
 }
 
 /** the end of an endless list: how many show, and a button for the next ones */

@@ -103,7 +103,7 @@ describe('the yellow label', () => {
 describe('board layout (owner, Oct 2026): computers 4 × 2, phones one row each (option ก)', () => {
   it('computers: 4 columns that keep scrolling (no page buttons, 28 Nov 2026); phones: one row per post; the whole row opens the details', () => {
     const b = src('./pages/board.tsx')
-    expect(b).toContain('const PAGE = { cols: 4, step: 24 }')
+    expect(b).toContain('const PAGE = { cols: 4, step: 12 }')
     expect(b).toContain('const e = useEndless(shown, PAGE.step, null, reset)')
     expect(b).not.toContain('<Pager')
     expect(b).toContain('<ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4')

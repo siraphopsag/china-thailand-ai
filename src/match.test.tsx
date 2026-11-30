@@ -543,7 +543,7 @@ describe('liquid-glass menu capsule (owner, Oct 2026)', () => {
   it('glass on the other short-reading cards (roles, prepare, notifications, lists, profile, help, empty states); settings stays solid; footer band reaches both edges', () => {
     expect(html(<ChooseRolePage />).match(/<li class="glass-card role-card/g)?.length).toBe(2)
     const m = src('./pages/match.tsx')
-    for (const s of ['<li key={a.id} className="glass-card p-4 space-y-2">', '<div className="glass-card p-4 flex flex-col items-center'])
+    for (const s of ['<li key={a.id} className="nt-item nt-hi glass-card p-4 space-y-2">', '<div className="glass-card p-4 flex flex-col items-center'])
       expect(m, s).toContain(s)
     // Settings and Help have their own design since 29 Nov 2026 (owner: "old and plain"): solid grouped rows, not glass
     expect(src('./pages/settings.tsx')).toContain('<div className="ios-group">')

@@ -28,6 +28,7 @@ import { LevelChip } from './seeker-verify'
 import { EndlessEnd, useEndless, useFit } from '../components/pager'
 import { postToInput } from '../domain/match/remote'
 import { PlanGrid } from './member'
+import { sampleFor } from '../domain/match/sampleFill'
 import { Completeness, POST_STEPS, PostPreview, STEP_META, STEP_OF_FIELD, StepPart, StepRow, missingSteps, type PostStep, type PreviewData } from './postWizard'
 import { PinPicker } from '../components/workplaceMap'
 import { DatePick, ShiftChips, TimeSelect } from '../components/timeDate'
@@ -271,6 +272,31 @@ export function HirePage() {
   }
   const toggleLang = (l: LanguageSkill['lang']) => { setLangs((xs) => (xs.some((x) => x.lang === l) ? xs.filter((x) => x.lang !== l) : [...xs, { lang: l, level: 'conversational' }])); clear('emp-langs') }
   const setLevel = (l: LanguageSkill['lang'], level: LanguageSkill['level']) => setLangs((xs) => xs.map((x) => (x.lang === l ? { ...x, level } : x)))
+  // sample answers, one step at a time (owner, 1 Dec 2026: "many leave before filling it in; not everything at once — people
+  // should still look inside"): only the open step is filled; the person still goes through each step and posts by hand
+  const sample = (k: PostStep) => {
+    if (k === 'review') return
+    const o = sampleFor(k, { position, company, country: c === 'TH' || c === 'CN' ? c : null })
+    if (o.company !== undefined) setCompany(o.company)
+    if (o.position !== undefined) setPosition(o.position)
+    if (o.industry) setIndustry(o.industry)
+    if (o.headcount) setHeadcount(o.headcount)
+    if (o.employment) setEmployment(o.employment)
+    if (o.years) setYears(o.years)
+    if (o.skills) setSkills(o.skills)
+    if (o.langs) setLangs(o.langs)
+    if (o.edu) setEdu(o.edu)
+    if (o.salMin) setSalMin(o.salMin)
+    if (o.salMax) setSalMax(o.salMax)
+    if (o.currency) setCurrency(o.currency)
+    if (o.hFrom) setHFrom(o.hFrom)
+    if (o.hTo) setHTo(o.hTo)
+    if (o.benefitsAdd?.length) setBenefits((xs) => [...new Set([...xs, ...o.benefitsAdd!])])
+    if (o.extras) ux(o.extras)
+    if (o.startPlusDays) setStart(plusDays(now, o.startPlusDays))
+    if (o.details !== undefined) setDetails(o.details)
+    fe.clear(); setStepErr(false); setMsg({ tone: 'info', text: t('sf.done') })
+  }
   const toggleBenefit = (b: Benefit) => setBenefits((xs) => (xs.includes(b) ? xs.filter((x) => x !== b) : [...xs, b]))
   const perDay = hFrom && hTo && hFrom !== hTo ? hoursADay({ from: hFrom, to: hTo }) : null
   // what each step still needs (pay and working hours are required since 29 Nov 2026), and moving between steps
@@ -313,7 +339,11 @@ export function HirePage() {
         <section className="card space-y-3" aria-labelledby="e1h">
           <h2 id="e1h" className="h2">{t('m.emp.s1')}</h2>
           <PlaceFields idp="emp-prov" fe={fe} country={c} province={p} onCountry={(x) => { setC(x); setP(null) }} onProvince={setP} />
-          <button type="button" className="btn-primary" disabled={!isCountry(c) || !p} onClick={() => { setForm(true); setMsg(null); focusHead.current = true }}><Icon name="posts" size={16} />{t('m.emp.fill')}</button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="btn-primary" disabled={!isCountry(c) || !p} onClick={() => { setForm(true); setMsg(null); focusHead.current = true }}><Icon name="posts" size={16} />{t('m.emp.fill')}</button>
+            {/* a sample place too (owner, 1 Dec 2026) */}
+            <button type="button" className="pw-sample" onClick={() => { const list = N.provList('TH'); setC('TH'); setP(list[Math.floor(Math.random() * list.length)] ?? null) }}><Icon name="wand" size={15} /><span>{t('sf.go')}</span></button>
+          </div>
         </section>
       ) : (
         <form className="card space-y-4 fit:!py-4" onSubmit={submit} aria-labelledby="e2h" noValidate autoComplete="off">
@@ -326,7 +356,7 @@ export function HirePage() {
           <StepRow at={stepK} need={need} visited={visited} onGo={goStep} />
           <div className="grid lg:grid-cols-[minmax(0,1fr)_20rem] gap-4 items-start">
             <div className="space-y-4 min-w-0">
-          {stepK === 'job' && <StepPart k="job">
+          {stepK === 'job' && <StepPart k="job" onSample={() => sample('job')}>
             {!editing && mine.length > 0 && (
               <div className="rounded-xl border border-dashed border-primary/50 bg-primary/5 p-3 flex flex-wrap items-end gap-2">
                 <label className="flex-1 min-w-[14rem] space-y-1"><span className="label flex items-center gap-1.5"><Icon name="renew" size={15} />{t('cp.h')}</span>
@@ -348,10 +378,10 @@ export function HirePage() {
               <div><label className="block"><span className="label">{t('m.emp.years')}</span><input id="emp-years" className="input" type="number" min={0} max={40} step={1} aria-invalid={fe.invalid('emp-years')} aria-describedby={fe.describe('emp-years')} value={years} onChange={(e) => { setYears(e.target.value); clear('emp-years') }} /></label>{fe.msg('emp-years')}</div>
             </div>
           </StepPart>}
-          {stepK === 'skills' && <StepPart k="skills">
+          {stepK === 'skills' && <StepPart k="skills" onSample={() => sample('skills')}>
             <SkillPicker idp="emp-skills" fe={fe} skills={skills} onChange={(x) => { setSkills(x); clear('emp-skills') }} />
           </StepPart>}
-          {stepK === 'lang' && <StepPart k="lang">
+          {stepK === 'lang' && <StepPart k="lang" onSample={() => sample('lang')}>
             <fieldset aria-describedby={fe.describe('emp-langs', 'emp-langs-hint')}><legend className="label">{t('m.f.languages')}<Req /></legend>
               <div className="grid sm:grid-cols-3 gap-2 items-start">{LANGS.map((l) => { const on = langs.find((x) => x.lang === l); return (
                 <div key={l} className="space-y-1.5">
@@ -362,7 +392,7 @@ export function HirePage() {
             </fieldset>
             <label className="block"><span className="label">{t('m.f.education')} <span className="font-normal text-muted">({t('m.opt')})</span></span><select id="emp-edu" className="input" value={edu} onChange={(e) => setEdu(e.target.value as Edu)}>{EDU.map((x) => <option key={x} value={x}>{N.edu(x)}</option>)}</select></label>
           </StepPart>}
-          {stepK === 'pay' && <StepPart k="pay">
+          {stepK === 'pay' && <StepPart k="pay" onSample={() => sample('pay')}>
             <fieldset aria-describedby={fe.describe('emp-salary', 'emp-salary-hint')}><legend className="label">{t('m.f.salary')}<Req /></legend>
               <div className="grid grid-cols-[1fr_1fr_auto] gap-2 items-center">
                 <MoneyInput id="emp-salary-min" className="input" aria-label={t('m.f.salaryMin')} placeholder={t('m.f.salaryMin')} aria-invalid={fe.invalid('emp-salary')} aria-describedby={fe.describe('emp-salary', 'emp-salary-hint')} value={salMin} onValue={(v) => { setSalMin(v); clear('emp-salary') }} />
@@ -379,7 +409,7 @@ export function HirePage() {
             </fieldset>
             </div>
           </StepPart>}
-          {stepK === 'hours' && <StepPart k="hours">
+          {stepK === 'hours' && <StepPart k="hours" onSample={() => sample('hours')}>
             {/* owner, 29 Nov 2026: 24-hour times (no am/pm), the usual shifts one tap away */}
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
               <label className="block"><span className="label">{t('pf.h.from')}<Req /></span><TimeSelect id="emp-hours" label={t('pf.h.from')} value={hFrom} onChange={setHFrom} /></label>
@@ -407,7 +437,7 @@ export function HirePage() {
               </div>)}
             </div></div>
           </StepPart>}
-          {stepK === 'contract' && <StepPart k="contract">
+          {stepK === 'contract' && <StepPart k="contract" onSample={() => sample('contract')}>
             {/* owner, 29 Nov 2026: day · month by name · year (B.E. in Thai) and quick picks, instead of the browser's mm/dd/yyyy box */}
             <div className="grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-3 items-start">
             <div><span className="label" id="emp-start-l">{t('m.f.start')}<Req /></span><DatePick id="emp-start" now={now} min={editing?.startDate && editing.startDate < today(now) ? editing.startDate : today(now)} max={plusDays(now, 730)} invalid={fe.invalid('emp-start')} describedBy={fe.describe('emp-start')} value={start} onChange={(v) => { setStart(v); clear('emp-start') }} />{fe.msg('emp-start')}</div>
@@ -417,7 +447,7 @@ export function HirePage() {
             </div>
             </div>
           </StepPart>}
-          {stepK === 'place' && <StepPart k="place">
+          {stepK === 'place' && <StepPart k="place" onSample={() => sample('place')}>
             <div className="grid lg:grid-cols-2 gap-4 items-start"><div className="space-y-3 min-w-0">
             <div><label className="block"><span className="label">{t('pf.area')}</span><input id="emp-area" className="input" maxLength={AREA_MAX} aria-invalid={fe.invalid('emp-area')} aria-describedby={fe.describe('emp-area', 'emp-area-hint')} value={ex.area ?? ''} onChange={(e) => { ux({ area: e.target.value || undefined }); clear('emp-area') }} /></label>
               <span id="emp-area-hint" className="block text-xs text-muted mt-1">{t('pf.area.hint')}</span>{fe.msg('emp-area')}</div>
