@@ -15,6 +15,7 @@ import { useEmployerAbout, useMyBusiness } from '../profileStore'
 import { useMedia } from '../mediaStore'
 import { GeoMap } from '../components/geomap'
 import { WorkplaceMap } from '../components/workplaceMap'
+import { City3DLauncher } from '../components/city3dLauncher'
 import { Icon, type IconName } from '../components/icons'
 import { ReachRings, VerifyTick, useNames } from './match'
 import { ReportButton } from './safety'
@@ -162,6 +163,8 @@ export function Place({ p }: { p: Post }) {
         {x.shuttle && <li className="flex items-center gap-2"><Icon name="ok" size={16} className="text-ok-fg" />{t('pf.shuttle')}</li>}
         {x.transit && <li className="flex items-center gap-2"><Icon name="ok" size={16} className="text-ok-fg" />{t('pf.transit')}</li>}
       </ul>
+      {/* the area in 3D with hospitals, police and embassies nearby (owner, 30 Nov 2026) */}
+      <City3DLauncher post={p} />
     </Sec>
   )
 }

@@ -1211,3 +1211,31 @@ a.ios-row:focus-visible, button.ios-row:focus-visible { outline: 3px solid rgb(v
 .pw-part.is-todo { border-color: rgb(var(--primary) / .55); color: rgb(var(--brandfg)); background: rgb(var(--brand)); font-weight: 600 }
 .pw-part.is-done { color: rgb(var(--muted)) } .pw-part.is-done svg { color: rgb(var(--ok-fg)) }
 .pw-part:hover { filter: brightness(1.05) } .pw-part:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: 2px }
+
+/* profile tabs like Facebook (owner, 30 Nov 2026): one row under the cover, the chosen one underlined */
+.pf-tabs { display: flex; gap: .15rem; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid rgb(var(--line)); position: sticky; top: 4rem; z-index: 5; background: rgb(var(--page) / .92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px) }
+.pf-tabs::-webkit-scrollbar { display: none }
+.pf-tab { position: relative; display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; padding: 0 .8rem; font-size: .875rem; font-weight: 600; color: rgb(var(--muted)); white-space: nowrap; border-radius: .6rem .6rem 0 0 }
+.pf-tab:hover { color: rgb(var(--ink)); background: rgb(var(--surface3) / .5) }
+.pf-tab[aria-selected="true"] { color: rgb(var(--primary)) }
+.pf-tab[aria-selected="true"]::after { content: ''; position: absolute; left: .5rem; right: .5rem; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: rgb(var(--primary)) }
+.pf-tab:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: -3px }
+.pf-tab-n { min-width: 1.2rem; height: 1.2rem; padding: 0 .3rem; border-radius: 9999px; display: inline-grid; place-items: center; font-size: .6875rem; background: rgb(var(--surface3)); color: rgb(var(--muted)) }
+.pf-tab[aria-selected="true"] .pf-tab-n { background: rgb(var(--primary) / .15); color: rgb(var(--primary)) }
+/* my applications: one row per job */
+.ap2-row { display: grid; gap: .45rem; padding: .65rem .75rem; border-radius: .9rem; background: rgb(var(--surface)); border: 1px solid rgb(var(--line)) }
+/* the job a chat is about, under the chat's header (owner, 30 Nov 2026) */
+.ch-post { display: flex; align-items: center; gap: .6rem; padding: .4rem .75rem; border-bottom: 1px solid rgb(var(--line)); background: rgb(var(--surface2)) }
+.ch-post:hover { background: rgb(var(--surface3) / .7) }
+.ch-post-ic { width: 2rem; height: 2rem; flex-shrink: 0; display: grid; place-items: center; border-radius: .6rem; background: rgb(var(--primary) / .14); color: rgb(var(--primary)) }
+.ch-post:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: -3px }
+/* the 3D city as a card with one button (owner, 30 Nov 2026) and its tile on the home page */
+.c3x-card { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .6rem .7rem; border-radius: .9rem; border: 1px solid rgb(var(--primary) / .35);
+  background: linear-gradient(135deg, rgb(var(--primary) / .12), rgb(var(--cat-place) / .08)) }
+.c3x-card.is-big { padding: .75rem .85rem }
+.c3x-ic { width: 2.4rem; height: 2.4rem; flex-shrink: 0; display: grid; place-items: center; border-radius: .75rem; background: rgb(var(--primary)); color: rgb(var(--onprimary)) }
+.dash-3d { position: relative; display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 72px; padding: .75rem .85rem; border-radius: .9rem; overflow: hidden; color: #fff;
+  background: radial-gradient(120% 140% at 100% 0%, rgb(255 255 255 / .18), transparent 55%), repeating-linear-gradient(90deg, rgb(255 255 255 / .06) 0 10px, transparent 10px 22px), linear-gradient(135deg, rgb(var(--primary)), rgb(var(--cat-place))) }
+.dash-3d:hover { filter: brightness(1.06) }
+.dash-3d:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: 2px }
+.dash-3d-ic { width: 2.8rem; height: 2.8rem; flex-shrink: 0; display: grid; place-items: center; border-radius: .8rem; background: rgb(255 255 255 / .2) }

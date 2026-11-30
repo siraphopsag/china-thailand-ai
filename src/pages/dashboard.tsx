@@ -2,7 +2,7 @@ import { NavLink } from '../store'
 import { useI18n } from '../i18n'
 import { useAuth } from '../auth'
 import { useMatch } from '../matchData'
-import { MY_EMPLOYER } from '../domain/match/types'
+import { ME, MY_EMPLOYER } from '../domain/match/types'
 import { Icon, type IconName } from '../components/icons'
 import { Hero, Journey, Landing } from './home'
 
@@ -28,10 +28,12 @@ export function Dashboard() {
   const { st } = useMatch()
   const seeker = st.role === 'seeker'
   const myPosts = st.posts.filter((p) => p.employerId === MY_EMPLOYER)
+  const applied = st.acceptances.filter((a) => a.seekerId === ME).length
   const waiting = st.acceptances.filter((a) => a.status === 'accepted' && myPosts.some((p) => p.id === a.postId)).length
 
   const next: Next = seeker
     ? st.cases.length ? { to: 'case', icon: 'plane', t: 'dash.n.case', d: 'dash.n.case.d' }
+      : applied ? { to: 'applied', icon: 'posts', t: 'ap2.title', d: 't.applied.d' }
       : !st.me.pins.length ? { to: 'seek', icon: 'pin', t: 'dash.n.pin', d: 'dash.n.pin.d' }
       : { to: 'board', icon: 'store', t: 'dash.n.board', d: 'dash.n.board.d' }
     : !st.employerVerify ? { to: 'hire', icon: 'verified', t: 'dash.n.verify', d: 'dash.n.verify.d' }
@@ -42,11 +44,11 @@ export function Dashboard() {
 
   const tiles: Tile[] = seeker ? [
     { to: 'board', icon: 'store', cat: 'cat-people', t: 't.board', d: 't.board.d' },
-    { to: 'seek', icon: 'pin', cat: 'cat-place', t: 't.seek', d: 't.seek.d' },
+    { to: 'applied', icon: 'posts', cat: 'cat-pay', t: 't.applied', d: 't.applied.d' },
     { to: 'chats', icon: 'chat', cat: 'cat-time', t: 't.chats', d: 't.chats.d' },
+    { to: 'seek', icon: 'pin', cat: 'cat-place', t: 't.seek', d: 't.seek.d' },
     { to: 'contract', icon: 'documents', cat: 'cat-doc', t: 't.contract', d: 't.contract.d' },
     { to: 'case', icon: 'plane', cat: 'cat-home', t: 't.case', d: 't.case.d' },
-    { to: 'ask', icon: 'legal', cat: 'cat-pay', t: 't.ask', d: 't.ask.d' },
   ] : [
     { to: 'hire', icon: 'plus', cat: 'cat-people', t: 't.hire', d: 't.hire.d' },
     { to: 'hire?tab=mine', icon: 'posts', cat: 'cat-place', t: 't.mine', d: 't.mine.d' },
@@ -56,8 +58,8 @@ export function Dashboard() {
     { to: 'board', icon: 'store', cat: 'cat-pay', t: 't.board.e', d: 't.board.ed' },
   ]
   const small: { to: string; icon: IconName; t: string; sos?: boolean }[] = seeker
-    ? [{ to: 'prepare', icon: 'culture', t: 's.prepare' }, { to: 'calendar', icon: 'calendar', t: 's.calendar' }, { to: 'help', icon: 'help', t: 's.help' }, { to: 'sos', icon: 'phone', t: 's.sos', sos: true }]
-    : [{ to: 'me', icon: 'profile', t: 's.me' }, { to: 'member', icon: 'crown', t: 's.member' }, { to: 'calendar', icon: 'calendar', t: 's.calendar' }, { to: 'help', icon: 'help', t: 's.help' }]
+    ? [{ to: 'ask', icon: 'legal', t: 't.ask' }, { to: 'prepare', icon: 'culture', t: 's.prepare' }, { to: 'calendar', icon: 'calendar', t: 's.calendar' }, { to: 'help', icon: 'help', t: 's.help' }, { to: 'sos', icon: 'phone', t: 's.sos', sos: true }]
+    : [{ to: 'ask', icon: 'legal', t: 't.ask' }, { to: 'me', icon: 'profile', t: 's.me' }, { to: 'member', icon: 'crown', t: 's.member' }, { to: 'calendar', icon: 'calendar', t: 's.calendar' }, { to: 'help', icon: 'help', t: 's.help' }]
 
   return (
     <div className="dash max-w-5xl mx-auto space-y-4">
@@ -85,9 +87,12 @@ export function Dashboard() {
           </NavLink></li>))}</ul>
       </section>
 
+      {/* the 3D city (owner, 30 Nov 2026: a highlight nobody found) */}
+      <NavLink to="city3d" className="dash-3d"><span className="min-w-0"><span className="block font-bold leading-tight">{t('t.city3d')}</span><span className="block text-xs leading-snug mt-0.5 opacity-90">{t('t.city3d.d')}</span></span><span className="dash-3d-ic" aria-hidden><Icon name="business" size={22} /></span></NavLink>
+
       <section aria-labelledby="dash-more">
         <h2 id="dash-more" className="sr-only">{t('dash.more')}</h2>
-        <ul className="grid grid-cols-4 gap-1">{small.map((x) => (
+        <ul className="grid grid-cols-5 gap-1">{small.map((x) => (
           <li key={x.to}><NavLink to={x.to} className={`dash-small ${x.sos ? 'is-sos' : ''}`}><span className="dash-small-ic" aria-hidden><Icon name={x.icon} size={19} /></span><span className="text-xs leading-tight text-center">{t(x.t as never)}</span></NavLink></li>))}</ul>
       </section>
 

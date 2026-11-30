@@ -25,6 +25,7 @@ import { StandingCard } from './standingView'
 import { SeekerBadge } from './seeker-verify'
 import { Page, VerifyTick, useApplicantName, useNames, useShowName } from './match'
 import { MIN_REVIEWS } from '../domain/match/standing'
+import { MyApplications } from './applied'
 
 /** a soft colour per name, for the cover and the letter when there is no photo */
 const tone = (s: string) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6 }
@@ -70,13 +71,13 @@ export function ProfileHero({ owner, name, sub, badges, actions }: { owner: stri
 }
 
 /** photos of work or of the workplace: a grid, tap to see one large; on my own, add and remove */
-export function Gallery({ owner, title, empty }: { owner: string; title: string; empty: string }) {
+export function Gallery({ owner, title, empty, always }: { owner: string; title: string; empty: string; /** inside a tab: show the empty state to everyone */ always?: boolean }) {
   const { t } = useI18n()
   const { media, mine, add, remove } = useMedia(owner)
   const [big, setBig] = useState<Photo | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
   const items = media.gallery
-  if (!items.length && !mine) return null
+  if (!items.length && !mine && !always) return null
   return (
     <section className="card space-y-3" aria-labelledby={`pv-g-${owner}`} id="pv-photos">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -100,89 +101,132 @@ export function Gallery({ owner, title, empty }: { owner: string; title: string;
 /** one fact with an icon, like the lines of a place on a map */
 const Fact = ({ icon, children }: { icon: IconName; children: ReactNode }) => <li className="flex items-start gap-3 py-2"><Icon name={icon} size={18} className="text-primary mt-0.5 shrink-0" /><div className="min-w-0 text-sm">{children}</div></li>
 
-/** an employer's page, like a shop on a map */
-export function CompanyProfile({ owner, employerId, name, b, posts }: { owner: string; employerId: string; name: string; b: Business; posts: Post[] }) {
+/** a section of a profile: one tab and its panel */
+export type ProfileTab = { k: string; label: string; n?: number; panel: ReactNode }
+/**
+ * The tabs under the cover (owner, 30 Nov 2026: "too much detail, I don't know how to read it — make it easy like Facebook"):
+ * one row of tabs, one section at a time. Every panel is in the page (the others hidden), so links and screen readers still
+ * find them; ?tab= opens one directly.
+ */
+export function ProfileTabs({ tabs, start, tab, onTab }: { tabs: ProfileTab[]; start?: string; tab?: string; onTab?: (k: string) => void }) {
+  const { t } = useI18n()
+  const asked = useSearchParam('tab')
+  const [own, setOwn] = useState(() => (asked && tabs.some((x) => x.k === asked) ? asked : start ?? tabs[0]?.k))
+  const cur = tab ?? own, set = (k: string) => { setOwn(k); onTab?.(k) }
+  return (
+    <div className="space-y-3">
+      <div role="tablist" aria-label={t('pf.tabs')} className="pf-tabs">{tabs.map((x) => (
+        <button key={x.k} type="button" role="tab" id={`pf-t-${x.k}`} aria-selected={cur === x.k} aria-controls={`pf-p-${x.k}`} onClick={() => set(x.k)} className="pf-tab">
+          {x.label}{x.n !== undefined && <span className="pf-tab-n">{x.n}</span>}</button>))}</div>
+      {tabs.map((x) => <div key={x.k} role="tabpanel" id={`pf-p-${x.k}`} aria-labelledby={`pf-t-${x.k}`} hidden={cur !== x.k} className="space-y-3">{x.panel}</div>)}
+    </div>
+  )
+}
+
+/** the jobs of an employer as rows (title, place, pay); the ones I applied for say so */
+function JobRows({ posts }: { posts: Post[] }) {
+  const { t } = useI18n()
+  const N = useNames()
+  const { st } = useMatch()
+  const mine = new Set(st.acceptances.filter((a) => a.seekerId === ME).map((a) => a.postId))
+  if (!posts.length) return <p className="card text-sm text-muted">{t('pf.jobs.none')}</p>
+  return (
+    <ul className="ios-group">{posts.map((p) => (
+      <li key={p.id} className="contents"><NavLink to={`post?id=${p.id}`} className="ios-row cat-people">
+        <span className="ios-ic" aria-hidden><Icon name="posts" size={15} /></span>
+        <span className="ios-label">{p.position}<small className="truncate">{N.place(p.country, p.province)}{p.salary ? ` · ${N.money(p.salary)}` : ''}</small></span>
+        {mine.has(p.id) && <span className="chip bg-ok-bg text-ok-fg border-ok-line shrink-0">{t('pf.applied.badge')}</span>}
+        <Icon name="right" size={16} className="ios-chev" /></NavLink></li>))}</ul>
+  )
+}
+
+/** "edit profile": a tab on my own page, the edit page from anywhere else */
+function EditButton({ edit, onTab }: { edit?: boolean; onTab: (k: string) => void }) {
+  const { t } = useI18n()
+  if (edit === undefined) return null
+  return edit ? <button type="button" className="btn-ghost text-sm" onClick={() => onTab('edit')}><Icon name="edit" size={15} />{t('pf.edit')}</button>
+    : <NavLink to="me?tab=edit" className="btn-ghost text-sm"><Icon name="edit" size={15} />{t('pf.edit')}</NavLink>
+}
+
+/** an employer's page, like a shop on Facebook: cover, logo, stars; tabs for jobs, about, photos and reviews */
+export function CompanyProfile({ owner, employerId, name, b, posts, extra = [], start, edit }: { owner: string; employerId: string; name: string; b: Business; posts: Post[]; extra?: ProfileTab[]; start?: string; edit?: boolean }) {
   const { t } = useI18n()
   const N = useNames()
   const s = reviewSummary(useReviews(employerId))
   const verified = posts.find((p) => p.verified)
   const places = [...new Set(posts.map((p) => N.place(p.country, p.province)))]
+  const { media } = useMedia(owner)
+  const [tab, setTab] = useState<string | undefined>(undefined)
+  const tabs: ProfileTab[] = [
+    { k: 'jobs', label: t('pf.t.jobs'), n: posts.length, panel: <JobRows posts={posts} /> },
+    { k: 'about', label: t('pf.t.about'), panel: <>
+      <section className="card" aria-label={t('pv.about')}>
+        <ul className="divide-y divide-line">
+          {b.about ? <Fact icon="info"><p className="whitespace-pre-wrap">{b.about}</p></Fact> : <Fact icon="info"><p className="text-muted">{t('pv.about.none')}</p></Fact>}
+          {b.industry && <Fact icon="store">{N.industry(b.industry)}</Fact>}
+          {places.length > 0 && <Fact icon="pin">{t('pv.hiresIn')}: {places.join(' · ')}</Fact>}
+          {b.size && <Fact icon="users">{t('pe.b.people', { n: b.size })}</Fact>}
+          {b.since && <Fact icon="calendar">{t('pe.b.sinceN', { y: b.since })}</Fact>}
+        </ul>
+      </section>
+      {posts.length > 0 && (
+        <section className="card space-y-2" aria-labelledby="pv-where-h">
+          <h3 id="pv-where-h" className="h2 flex items-center gap-2"><Icon name="pin" size={17} className="text-primary" />{t('mp.where')}</h3>
+          <ul className="divide-y divide-line">{posts.slice(0, 4).map((p) => <li key={p.id} className="py-2 first:pt-0 space-y-1.5"><p className="text-sm font-semibold">{p.position} · <span className="font-normal text-muted">{[p.extras?.area, N.place(p.country, p.province)].filter(Boolean).join(' · ')}</span></p><WorkplaceMap post={p} map={false} /></li>)}</ul>
+        </section>)}</> },
+    { k: 'photos', label: t('pf.t.photos'), n: media.gallery.length, panel: <Gallery owner={owner} title={t('pv.photos.place')} empty={t('pv.photos.none')} always /> },
+    { k: 'reviews', label: t('pf.t.reviews'), n: s?.n, panel: <section className="card space-y-2" id="pv-reviews" aria-label={t('pv.reviews')}><EmployerRating employerId={employerId} /><p className="text-xs text-muted">{t('pv.reviews.anon')} {t('sd.blind')}</p></section> },
+    ...extra,
+  ]
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <ProfileHero owner={owner} name={name}
-        sub={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">{s ? <span className="inline-flex items-center gap-1 text-ink font-semibold"><Icon name="star" size={15} className="er-gold" />{s.n < MIN_REVIEWS ? t('sd.new') : s.avg.toFixed(1)}<span className="text-muted font-normal">{t('er.count', { n: s.n })}</span></span> : <span>{t('er.none')}</span>}
+        sub={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">{s ? <span className="inline-flex items-center gap-1 text-ink font-semibold"><Icon name="star" size={15} className="er-gold" />{s.n < MIN_REVIEWS ? t('sd.new') : s.avg.toFixed(1)}<span className="font-normal text-muted">({t('er.count', { n: s.n })})</span></span> : null}
           {b.industry && <span>· {N.industry(b.industry)}</span>}</span>}
         badges={<>{verified && <span className="chip bg-ok-bg text-ok-fg border-ok-line"><VerifyTick post={verified} size={13} />{t('pv.verified')}</span>}
           {b.size && <span className="chip bg-surface3 border-line">{t('pe.b.people', { n: b.size })}</span>}{b.since && <span className="chip bg-surface3 border-line">{t('pe.b.sinceN', { y: b.since })}</span>}</>}
-        actions={<>{posts.length > 0 && <a href="#pv-jobs" className="btn-soft text-sm"><Icon name="posts" size={15} />{t('pv.jobs.n', { n: posts.length })}</a>}<a href="#pv-reviews" className="btn-ghost text-sm"><Icon name="star" size={15} />{t('pv.reviews')}</a></>} />
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-4 items-start">
-        <section className="card" aria-labelledby="pv-about">
-          <h3 id="pv-about" className="h2 mb-1">{t('pv.about')}</h3>
-          <ul className="divide-y divide-line">
-            {b.about ? <Fact icon="info"><p className="whitespace-pre-wrap">{b.about}</p></Fact> : <Fact icon="info"><p className="text-muted">{t('pv.about.none')}</p></Fact>}
-            {b.industry && <Fact icon="store">{N.industry(b.industry)}</Fact>}
-            {places.length > 0 && <Fact icon="pin">{t('pv.hiresIn')}: {places.join(' · ')}</Fact>}
-            {b.size && <Fact icon="users">{t('pe.b.people', { n: b.size })}</Fact>}
-            {b.since && <Fact icon="calendar">{t('pe.b.sinceN', { y: b.since })}</Fact>}
-          </ul>
-        </section>
-        <div className="space-y-4 min-w-0">
-          <Gallery owner={owner} title={t('pv.photos.place')} empty={t('pv.photos.none')} />
-          <section className="card space-y-2" id="pv-reviews" aria-labelledby="pv-rev-h"><h3 id="pv-rev-h" className="h2 flex items-center gap-2"><Icon name="star" size={18} className="er-gold" />{t('pv.reviews')}</h3>
-            <EmployerRating employerId={employerId} /><p className="text-xs text-muted">{t('pv.reviews.anon')} {t('sd.blind')}</p></section>
-        </div>
-      </div>
-      {posts.length > 0 && (
-        <section className="card space-y-3" aria-labelledby="pv-where-h">
-          <h3 id="pv-where-h" className="h2 flex items-center gap-2"><Icon name="pin" size={18} className="text-primary" />{t('mp.where')}</h3>
-          <ul className="divide-y divide-line">{posts.slice(0, 4).map((p) => <li key={p.id} className="py-3 first:pt-0 space-y-2"><p className="text-sm font-semibold">{p.position} · <span className="font-normal text-muted">{[p.extras?.area, N.place(p.country, p.province)].filter(Boolean).join(' · ')}</span></p><WorkplaceMap post={p} map={false} /></li>)}</ul>
-        </section>)}
-      {posts.length > 0 && (
-        <section className="card space-y-2" id="pv-jobs" aria-labelledby="pv-jobs-h">
-          <h3 id="pv-jobs-h" className="h2 flex items-center gap-2"><Icon name="posts" size={18} className="text-primary" />{t('pv.jobs')}</h3>
-          <ul className="divide-y divide-line">{posts.map((p) => (
-            <li key={p.id}><NavLink to={`post?id=${p.id}`} className="flex items-center justify-between gap-3 py-2.5 hover:text-primary">
-              <span className="min-w-0"><span className="font-semibold block truncate">{p.position}</span><span className="text-xs text-muted">{N.place(p.country, p.province)}{p.salary ? ` · ${N.money(p.salary)}` : ''}</span></span>
-              <Icon name="right" size={16} className="shrink-0 text-muted" /></NavLink></li>))}</ul>
-        </section>)}
+        actions={<>{posts.length > 0 && <button type="button" className="btn-soft text-sm" onClick={() => setTab('jobs')}><Icon name="posts" size={15} />{t('pv.jobs.n', { n: posts.length })}</button>}
+          <EditButton edit={edit} onTab={setTab} /></>} />
+      <ProfileTabs tabs={tabs} start={start} tab={tab} onTab={setTab} />
     </div>
   )
 }
 
-/** a job seeker's page, like a social-network profile */
-export function PersonProfile({ owner, seekerId, name, w, sub, skills }: { owner: string; seekerId: string; name: string; w: Work; sub?: ReactNode; skills?: string[] }) {
+/** a job seeker's page, like a Facebook profile: about, work history, photos of work, reviews */
+export function PersonProfile({ owner, seekerId, name, w, sub, skills, extra = [], start, edit }: { owner: string; seekerId: string; name: string; w: Work; sub?: ReactNode; skills?: string[]; extra?: ProfileTab[]; start?: string; edit?: boolean }) {
   const { t } = useI18n()
   const N = useNames()
   const s = reviewSummary(useWorkerReviews(seekerId))
   const years = totalYears(w)
+  const { media } = useMedia(owner)
+  const [tab, setTab] = useState<string | undefined>(undefined)
+  const tabs: ProfileTab[] = [
+    { k: 'about', label: t('pf.t.about'), panel: <section className="card space-y-2" aria-label={t('pv.intro')}>
+      {w.showcase ? <p className="text-sm whitespace-pre-wrap">{w.showcase}</p> : <p className="text-sm text-muted">{t('pv.intro.none')}</p>}
+      {skills && skills.length > 0 && <div className="flex flex-wrap gap-1.5 pt-1">{skills.map((k) => <span key={k} className="chip bg-brand text-brandfg border-primary text-xs">{N.skill(k as never)}</span>)}</div>}
+    </section> },
+    { k: 'history', label: t('pf.t.history'), n: w.jobs.length, panel: <section className="card" aria-label={t('pv.history')}>
+      {!w.jobs.length ? <p className="text-sm text-muted">{t('pv.history.none')}</p> : (
+        <ol className="pv-timeline">{w.jobs.map((j, i) => (
+          <li key={i}><p className="font-semibold">{j.role}</p><p className="text-xs text-muted">{N.country(j.country)} · {t('pe.w.yearsN', { n: j.years })}{j.industry ? ` · ${N.industry(j.industry)}` : ''}</p></li>))}</ol>)}
+    </section> },
+    { k: 'photos', label: t('pf.t.photos'), n: media.gallery.length, panel: <Gallery owner={owner} title={t('pv.photos.work')} empty={t('pv.photos.noneWork')} always /> },
+    { k: 'reviews', label: t('pf.t.reviews'), n: s?.n, panel: <section className="card space-y-2" aria-label={t('pv.wreviews')}><WorkerRating seekerId={seekerId} /></section> },
+    ...extra,
+  ]
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <ProfileHero owner={owner} name={name} sub={sub}
         badges={<><SeekerBadge seekerId={seekerId} />{s && <span className="chip bg-surface3 border-line"><Icon name="star" size={13} className="er-gold" />{s.n < MIN_REVIEWS ? t('sd.new') : s.avg.toFixed(1)} · {t('er.count', { n: s.n })}</span>}
-          {years > 0 && <span className="chip bg-surface3 border-line"><Icon name="employment" size={13} />{t('pv.years', { n: years })}</span>}</>} />
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-4 items-start">
-        <div className="space-y-4 min-w-0">
-          <section className="card space-y-2" aria-labelledby="pv-intro"><h3 id="pv-intro" className="h2">{t('pv.intro')}</h3>
-            {w.showcase ? <p className="text-sm whitespace-pre-wrap">{w.showcase}</p> : <p className="text-sm text-muted">{t('pv.intro.none')}</p>}
-            {skills && skills.length > 0 && <div className="flex flex-wrap gap-1.5 pt-1">{skills.map((k) => <span key={k} className="chip bg-brand text-brandfg border-primary text-xs">{N.skill(k as never)}</span>)}</div>}
-          </section>
-          <section className="card space-y-2" aria-labelledby="pv-wr"><h3 id="pv-wr" className="h2 flex items-center gap-2"><Icon name="star" size={18} className="er-gold" />{t('pv.wreviews')}</h3><WorkerRating seekerId={seekerId} /></section>
-        </div>
-        <div className="space-y-4 min-w-0">
-          <section className="card space-y-3" aria-labelledby="pv-hist"><h3 id="pv-hist" className="h2 flex items-center gap-2"><Icon name="employment" size={18} className="text-primary" />{t('pv.history')}</h3>
-            {!w.jobs.length ? <p className="text-sm text-muted">{t('pv.history.none')}</p> : (
-              <ol className="pv-timeline">{w.jobs.map((j, i) => (
-                <li key={i}><p className="font-semibold">{j.role}</p><p className="text-xs text-muted">{N.country(j.country)} · {t('pe.w.yearsN', { n: j.years })}{j.industry ? ` · ${N.industry(j.industry)}` : ''}</p></li>))}</ol>)}
-          </section>
-          <Gallery owner={owner} title={t('pv.photos.work')} empty={t('pv.photos.noneWork')} />
-        </div>
-      </div>
+          {years > 0 && <span className="chip bg-surface3 border-line"><Icon name="employment" size={13} />{t('pv.years', { n: years })}</span>}</>}
+        actions={<EditButton edit={edit} onTab={setTab} />} />
+      <ProfileTabs tabs={tabs} start={start} tab={tab} onTab={setTab} />
     </div>
   )
 }
 
 /** my own profile at the top of the profile page: how others see it, with the photo buttons */
-export function MyProfile() {
+export function MyProfile({ edit }: { /** the edit cards (the profile page): shown in an "Edit profile" tab */ edit?: ReactNode } = {}) {
   const { t } = useI18n()
   const N = useNames()
   const { st, limitNow } = useMatch()
@@ -192,13 +236,16 @@ export function MyProfile() {
   const [w] = useMyWork()
   if (st.role === 'employer') {
     const posts = st.posts.filter((p) => p.employerId === MY_EMPLOYER && !p.hidden)
-    return <><CompanyProfile owner="me" employerId={MY_EMPLOYER} name={st.myCompany || t('m.role.employer')} b={b} posts={posts} /><StandingCard /></>
+    const extra: ProfileTab[] = edit ? [{ k: 'edit', label: t('pf.t.edit'), panel: <>{edit}<StandingCard /></> }] : []
+    return <><CompanyProfile owner="me" employerId={MY_EMPLOYER} name={st.myCompany || t('m.role.employer')} b={b} posts={posts} extra={extra} edit={!!edit} />{!edit && <StandingCard />}</>
   }
   if (st.role === 'seeker') {
     const pins = activePins(st.me, limitNow)
     const skills = [...new Set(pins.flatMap((p) => p.skills))]
-    return <><PersonProfile owner="me" seekerId={ME} name={show(user?.name || '') || t('m.role.seeker')} w={w} skills={skills}
-      sub={st.me.origin ? t('m.seek.from', { p: N.place(st.me.origin.country, st.me.origin.province) }) : undefined} /><StandingCard /></>
+    const mine = st.acceptances.filter((a) => a.seekerId === ME).length
+    const extra: ProfileTab[] = [{ k: 'applied', label: t('pf.t.applied'), n: mine, panel: <MyApplications /> }, ...(edit ? [{ k: 'edit', label: t('pf.t.edit'), panel: <>{edit}<StandingCard /></> }] : [])]
+    return <><PersonProfile owner="me" seekerId={ME} name={show(user?.name || '') || t('m.role.seeker')} w={w} skills={skills} extra={extra} edit={!!edit}
+      sub={st.me.origin ? t('m.seek.from', { p: N.place(st.me.origin.country, st.me.origin.province) }) : undefined} />{!edit && <StandingCard />}</>
   }
   return null
 }

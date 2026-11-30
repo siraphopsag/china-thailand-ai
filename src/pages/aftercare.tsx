@@ -19,6 +19,7 @@ import type { AiResponse, AiTriage } from '../ai/spec'
 import { useWorkerReview, useWorkerReviews } from '../workerReviewStore'
 import { ME } from '../domain/match/types'
 import { Icon } from '../components/icons'
+import { City3DLauncher } from '../components/city3dLauncher'
 import { Warn } from '../components/ui'
 import { tr } from '../i18n/core'
 import { AGENCY_CHANNEL, AGENCY_LINE, agencyLetter, letterAgencies, letterLang, letterRef } from '../domain/match/agencyLetter'
@@ -32,6 +33,14 @@ export function arrivalDay(c: Case): string | null {
   return xs.length ? localDay(xs[0]) : null
 }
 const flagsOf = (a: Aftercare) => a.checkins.flatMap(checkinFlags)
+
+/** the 3D city around the workplace of this case */
+function CareNear({ postId, country }: { postId: string; country: Country }) {
+  const { t } = useI18n()
+  const { st } = useMatch()
+  const post = st.posts.find((p) => p.id === postId)
+  return post ? <City3DLauncher post={post} country={country} title={t('c3x.near')} desc={t('c3x.near.d')} /> : null
+}
 
 export function AftercarePanel({ c, caseKey, seekerId, employerId, country, province, today, view, team, atNow }: {
   c: Case; caseKey: string; seekerId?: string; employerId: string; country: Country; province: string; today: string
@@ -61,6 +70,8 @@ export function AftercarePanel({ c, caseKey, seekerId, employerId, country, prov
       <div><h2 id="ac-h" className="h2 flex items-center gap-2"><Icon name="shield" size={18} className="text-primary" />{t('ac.h')}</h2>
         <p className="text-xs text-muted mt-1">{t(view === 'seeker' ? 'ac.sub.seeker' : 'ac.sub.employer')}</p></div>
       {problem && <Warn>{t(problem === 'dbOld' ? 'sh.dbOld' : 'sh.network')}</Warn>}
+      {/* help near the workplace in 3D, before anything goes wrong (owner, 30 Nov 2026) */}
+      {view === 'seeker' && <CareNear postId={c.postId} country={country} />}
       {/* the three check-ins as a timeline (not for the employer: even a missed check-in is the worker's business) */}
       {view === 'seeker' && <ol className="grid grid-cols-5 gap-1 sm:gap-2" aria-label={t('ac.timeline')}>{states.map((s) => (
         <li key={s.day} className={`ac-node ac-${s.state}`}>

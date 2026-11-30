@@ -1,5 +1,6 @@
 // Settings, Help and Membership redesign (owner, 29 Nov 2026: "the three pages look old and plain")
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { LanguageProvider } from './i18n'
@@ -13,6 +14,7 @@ import { SettingsPage } from './pages/settings'
 import { HelpPage } from './pages/help'
 import { MemberPage } from './pages/member'
 import { help29 } from './locales/help29'
+const src = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8')
 
 const NOW = Date.parse('2026-10-03T08:00:00.000Z')
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -87,9 +89,31 @@ describe('signed-in home (owner, 30 Nov 2026: like LINE MAN)', () => {
   it('a next-step row, six service tiles, four shortcuts and the three systems folded away', async () => {
     const { Dashboard } = await import('./pages/dashboard')
     const s = html(<Dashboard />, { ...seedState(NOW), role: 'seeker' })
-    expect(s.match(/class="dash-tile /g)!.length).toBe(6); expect(s.match(/class="dash-small[ "]/g)!.length).toBe(4)
+    expect(s.match(/class="dash-tile /g)!.length).toBe(6); expect(s.match(/class="dash-small[ "]/g)!.length).toBe(5)
     expect(s).toContain(T('dash.next')); expect(s).toContain('<details class="dash-about">')
     const e = html(<Dashboard />, { ...seedState(NOW), role: 'employer' })
     expect(e).toContain(T('t.hire')); expect(e).toContain(T('dash.n.verify'))
+  })
+})
+
+describe('profiles like Facebook, my applications, the chat post card, the 3D city in more places (owner, 30 Nov 2026)', () => {
+  it('tabs under the cover; my page has My applications and Edit profile; the chat links the post and the other side', async () => {
+    const pv = src('./pages/profileView.tsx')
+    expect(pv).toContain('role="tablist" aria-label={t(\'pf.tabs\')} className="pf-tabs"')
+    for (const k of ["k: 'jobs'", "k: 'about'", "k: 'photos'", "k: 'reviews'", "k: 'history'", "k: 'applied'", "k: 'edit'"]) expect(pv, k).toContain(k)
+    const chat = src('./pages/chat.tsx')
+    expect(chat).toContain('postTo={demo ? undefined : `post?id=${p!.id}`}'); expect(chat).toContain('&k=e`')
+    expect(src('./App.tsx')).toContain('applied: <AppliedPage />, city3d: <City3DPage />')
+    expect(src('./pages/postView.tsx')).toContain('<City3DLauncher post={p} />')
+    expect(src('./pages/aftercare.tsx')).toContain("<CareNear postId={c.postId} country={country} />")
+    const { MyApplications } = await import('./pages/applied')
+    const st = { ...seedState(NOW), role: 'seeker' as const }
+    const h = html(<MyApplications />, st)
+    const mine = st.acceptances.filter((a) => a.seekerId === 'me').length
+    if (mine) expect(h).toContain('class="ap2-row"'); else expect(h).toContain(T('ap2.none'))
+  })
+  it('every new word has Thai, Chinese and English', async () => {
+    const { prof30 } = await import('./locales/prof30')
+    for (const [k, v] of Object.entries(prof30)) { expect(v.length, k).toBe(3); expect(v[1], k).toMatch(/[一-鿿]|^[A-Za-z0-9 ,.:·()–—'/{}-]+$/) }
   })
 })

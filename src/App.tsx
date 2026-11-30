@@ -13,6 +13,8 @@ import { pageTitle } from './utils/labels'
 import { BackButton, Header } from './components/shell'
 import { Icon } from './components/icons'
 import { HomeRoute } from './pages/dashboard'
+import { AppliedPage } from './pages/applied'
+import { City3DPage } from './pages/city3dPage'
 import { SosButton } from './components/sos-button'
 import { useMatch } from './matchData'
 // the home page loads immediately; every other page loads on demand
@@ -119,7 +121,7 @@ function Router() {
     '': <HomeRoute />, language: <LanguagePage />, sources: <SourcesPage />, privacy: <PrivacyPage />, 'open-data': <OpenDataPage />,
     login: <LoginPage />, register: <RegisterPage />, forgot: <ForgotPage />, 'reset-password': <ResetPasswordPage />,
     'choose-role': <ChooseRolePage />,
-    seek: <SeekPage />, hire: <HirePage />, post: <PostPage />, board: <BoardPage />, member: <MemberPage />, notifications: <NotificationsPage />, me: <MePage />, prepare: <PreparePage />, settings: <SettingsPage />, help: <HelpPage />, backoffice: <BackofficePage />, case: <CasePage />, terms: <TermsPage />, safety: <SafetyPage />, calendar: <CalendarPage />, analytics: <AnalyticsPage />, ask: <AskPage />, contract: <ContractPage />, sos: <SosPage />, 'case-demo': <CaseDemoPage />, chat: <ChatPage />, chats: <ChatsPage />, profile: <ProfilePage />, // matching prototype
+    seek: <SeekPage />, hire: <HirePage />, post: <PostPage />, board: <BoardPage />, member: <MemberPage />, notifications: <NotificationsPage />, me: <MePage />, prepare: <PreparePage />, settings: <SettingsPage />, help: <HelpPage />, backoffice: <BackofficePage />, case: <CasePage />, terms: <TermsPage />, safety: <SafetyPage />, calendar: <CalendarPage />, analytics: <AnalyticsPage />, ask: <AskPage />, contract: <ContractPage />, sos: <SosPage />, 'case-demo': <CaseDemoPage />, chat: <ChatPage />, chats: <ChatsPage />, profile: <ProfilePage />, applied: <AppliedPage />, city3d: <City3DPage />, // matching prototype
   }
   return <Shell route={r}>{r in pages ? pages[r] : <div className="card text-center"><h1 className="h1">{t('err.notFound')}</h1><button className="btn-primary mt-4" onClick={() => go('')}>{t('err.home')}</button></div>}</Shell>
 }

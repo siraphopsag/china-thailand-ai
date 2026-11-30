@@ -36,6 +36,7 @@ export function ChatPage() {
   const { st, mode, now, endForContact } = useMatch()
   const { user } = useAuth()
   const nameOf = useApplicantName()
+  const N = useNames()
   const accId = useSearchParam('acc')
   // a message prepared on the contract check waits in the typing box (the person sends it)
   const [draft] = useState(() => peekChatDraft(accId))
@@ -89,7 +90,7 @@ export function ChatPage() {
           {switcher}
           <span className="text-xs text-muted">{t('ch.asNote')}</span></div>)}
       <div className="grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-4 items-start">
-        <Conversation key={side} draft={draft} full={full} onInterview={() => setFull(false)} onShare={() => { setFull(false); setTimeout(() => document.getElementById('ch-share')?.scrollIntoView({ block: 'start' }), 60) }} sub={`${position} · ${company}`} switcher={switcher} msgs={msgs} side={side} other={other} loading={remote && !loaded} introId={intro?.id} closed={closed} strikes={strikesOf(chat, side)} reported={reports.done} onReport={reports.report}
+        <Conversation key={side} draft={draft} full={full} onInterview={() => setFull(false)} onShare={() => { setFull(false); setTimeout(() => document.getElementById('ch-share')?.scrollIntoView({ block: 'start' }), 60) }} sub={`${position} · ${company}`} postTo={demo ? undefined : `post?id=${p!.id}`} postLine={[position, company, !demo && p!.salary ? N.money(p!.salary) : null].filter(Boolean).join(' · ')} otherTo={demo ? undefined : side === 'seeker' ? `profile?id=${encodeURIComponent(p!.employerId)}&k=e` : `profile?id=${encodeURIComponent(a!.seekerId)}&k=s`} switcher={switcher} msgs={msgs} side={side} other={other} loading={remote && !loaded} introId={intro?.id} closed={closed} strikes={strikesOf(chat, side)} reported={reports.done} onReport={reports.report}
           onSend={(input) => { const r = newMessage(chat, side, input, newId(), at); if (r.ok) save({ ...chat, ...r.value }); return r.ok ? r.masked : null }} />
         <div className="space-y-4 min-w-0">
           <InterviewBox chat={chat} side={side} at={at} nowLocal={localStamp(now)} onSave={(c) => save({ ...chat, ...c })} />
@@ -105,7 +106,7 @@ export function ChatPage() {
  * covers the screen like a messaging app — a bar with back, the other side and "interview"; the messages scroll on their own
  * (the page behind does not move); the phrases on one swipeable line; the box to type at the bottom. Larger screens: a card.
  */
-function Conversation({ draft, full, onInterview, onShare, sub, switcher, msgs, side, other, onSend, loading, introId, closed, strikes, reported, onReport }: { draft?: string; full: boolean; onInterview: () => void; onShare: () => void; sub: string; switcher: ReactNode; msgs: ChatMsg[]; side: Side; other: string; onSend: (i: { text?: string; phrase?: string }) => boolean | null; loading?: boolean; introId?: string; closed: Side | null; strikes: number; reported: Set<string>; onReport: (id: string, body: string, kinds: string[]) => Promise<boolean> }) {
+function Conversation({ draft, full, onInterview, onShare, sub, switcher, msgs, side, other, onSend, loading, introId, closed, strikes, reported, onReport, postTo, otherTo, postLine }: { /** the post this chat is about and the other side's page (owner, 30 Nov 2026: "I could not find the post again") */ postTo?: string; otherTo?: string; postLine?: string; draft?: string; full: boolean; onInterview: () => void; onShare: () => void; sub: string; switcher: ReactNode; msgs: ChatMsg[]; side: Side; other: string; onSend: (i: { text?: string; phrase?: string }) => boolean | null; loading?: boolean; introId?: string; closed: Side | null; strikes: number; reported: Set<string>; onReport: (id: string, body: string, kinds: string[]) => Promise<boolean> }) {
   const { t } = useI18n()
   const N = useNames()
   const [text, setText] = useState(draft ?? '')
@@ -125,11 +126,13 @@ function Conversation({ draft, full, onInterview, onShare, sub, switcher, msgs, 
       <div className="shrink-0 border-b border-line flex items-center gap-2 px-2 md:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:pt-3 ch-bar">
         <NavLink to="chats" className="md:hidden w-10 h-10 grid place-items-center rounded-full hover:bg-surface3 shrink-0" aria-label={t('ch.allChats')}><Icon name="left" size={20} /></NavLink>
         <div className="min-w-0 flex-1">
-          <h2 id="ch-h" className="h2 flex items-center gap-2 min-w-0"><Icon name="users" size={18} className="text-primary shrink-0 hidden md:block" /><span className="truncate">{t('ch.with', { n: other })}</span></h2>
+          <h2 id="ch-h" className="h2 flex items-center gap-2 min-w-0"><Icon name="users" size={18} className="text-primary shrink-0 hidden md:block" />{otherTo ? <NavLink to={otherTo} className="truncate hover:underline underline-offset-4" title={t('pf.profileOf', { n: other })}>{t('ch.with', { n: other })}</NavLink> : <span className="truncate">{t('ch.with', { n: other })}</span>}</h2>
           <p className="md:hidden text-xs text-muted truncate">{sub}</p>
         </div>
         <button type="button" className="md:hidden btn-ghost text-sm !min-h-[40px] !px-3 shrink-0" onClick={onInterview}><Icon name="calendar" size={16} />{t('ch.interviewBtn')}</button>
       </div>
+      {/* the job this chat is about, one tap away (like Marketplace) */}
+      {postTo && <NavLink to={postTo} className="ch-post shrink-0"><span className="ch-post-ic" aria-hidden><Icon name="posts" size={15} /></span><span className="min-w-0 flex-1"><span className="block text-[0.6875rem] text-muted">{t('ch2.post')}</span><span className="block text-sm font-semibold truncate">{postLine}</span></span><span className="text-xs font-semibold text-primary shrink-0">{t('pf.viewPost')}</span><Icon name="right" size={15} className="text-muted shrink-0" /></NavLink>}
       {switcher && <div className="md:hidden shrink-0 px-3 py-2 border-b border-line flex items-center gap-2 ch-bar"><span className="text-xs font-medium">{t('ch.as')}</span>{switcher}</div>}
       <ol ref={list} className="ch-list flex-1 min-h-0 md:min-h-[16rem] md:max-h-[26rem] overflow-y-auto px-4 py-3 space-y-2" aria-live="polite">
         <li className="md:hidden text-xs text-muted text-center px-2 pb-1 flex items-start justify-center gap-1.5"><Icon name="info" size={13} className="mt-0.5 shrink-0" />{t('ch.safe')}</li>

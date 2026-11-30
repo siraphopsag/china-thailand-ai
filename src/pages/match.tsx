@@ -721,9 +721,8 @@ export function MePage() {
   if (gate) return <Page title={t('m.profile.title')}>{gate}</Page>
   return (
     <Page title={t('m.profile.title')}>
-      {/* how others see me, with the photo buttons (owner, 28 Nov 2026) — the details are edited in the cards below */}
-      <MyProfile />
-      <div className="grid lg:grid-cols-2 gap-4 items-start">
+      {/* how others see me, like Facebook (owner, 30 Nov 2026): the cover and tabs; the cards that change it are the "Edit profile" tab */}
+      <MyProfile edit={st.role ? <div className="grid lg:grid-cols-2 gap-3 items-start">
       <div className="space-y-4">
       <section className="glass-card p-4 space-y-2">
         <p><span className="text-muted">{t('m.profile.role')}:</span> <b>{st.role ? t(st.role === 'seeker' ? 'm.role.seeker' : 'm.role.employer') : t('m.profile.none')}</b></p>
@@ -740,7 +739,8 @@ export function MePage() {
       {st.role === 'seeker' && <WorkCard />}
       {st.role === 'seeker' && <SeekerVerifyCard />}
       {st.role === 'seeker' && <VerifyOverview side="seek" />}
-      </div>
+      </div> : undefined} />
+      {!st.role && <><section className="glass-card p-4 space-y-2"><p>{t('m.profile.none')}</p><NavLink to="choose-role" className="btn-ghost inline-flex">{t('m.profile.change')}</NavLink></section><AccountSection /></>}
     </Page>
   )
 }

@@ -30,7 +30,7 @@ describe('profile photos', () => {
     expect(src('./App.tsx')).toContain('profile: <ProfilePage />')
     const post = src('./pages/post.tsx')
     expect(src('./pages/postView.tsx')).toContain("to={mine ? 'profile?id=me' : `profile?id=${encodeURIComponent(p.employerId)}&k=e`}"); expect(post).toContain('to={`profile?id=${encodeURIComponent(a.seekerId)}&k=s`}')
-    expect(src('./pages/match.tsx')).toContain('<MyProfile />')
+    expect(src('./pages/match.tsx')).toContain('<MyProfile edit={') // the edit cards are its "Edit profile" tab (owner, 30 Nov 2026: like Facebook)
   })
   it('every new word exists in three languages', () => {
     for (const [k, v] of Object.entries(messages).filter(([k]) => k.startsWith('pv.') || k.startsWith('pf.'))) {
