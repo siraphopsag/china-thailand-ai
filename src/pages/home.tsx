@@ -2,6 +2,8 @@ import { NavLink } from '../store'
 import { Disclaimer } from '../components/ui'
 import { Icon, type IconName } from '../components/icons'
 import { BRAND, BRAND_CONCEPTS } from '../brand'
+import { Glow } from '../components/backdrop'
+import { BackgroundPaths } from '../components/ui/background-paths'
 import { useI18n } from '../i18n'
 import { minMonthlyWage } from '../domain/match/minwage'
 
@@ -53,18 +55,17 @@ export function Journey() {
   )
 }
 
-/** the cover (owner, 30 Nov 2026: "where did the cover go?" — it stays on top for everyone, signed in or not). Owner, 1 Dec 2026:
- * "the site should not look so much like AI" — no gradient headline, glowing moving lines, light pools or spinning ring; a plain
- * panel with a confident headline, the second line in the brand colour, and one solid button. */
+/** the cover (owner, 30 Nov 2026: "where did the cover go?" — it stays on top for everyone, signed in or not) */
 export function Hero() {
   const { t } = useI18n()
   return (
-    <section className="hero-shell hero-plain relative isolate overflow-hidden rounded-2xl border border-line px-5 pt-10 pb-9 sm:px-10 md:pt-16 md:pb-12 text-center" aria-labelledby="hero-h">
+    <section className="hero-shell relative isolate overflow-hidden rounded-3xl border border-line px-5 pt-14 pb-10 sm:px-10 md:pt-20 md:pb-14 text-center" aria-labelledby="hero-h">
+      <Glow />
       <div className="relative z-[1] max-w-4xl mx-auto">
-        <p className="hero-eyebrow" lang="en">{BRAND.title}</p>
+        <p className="inline-flex items-center gap-2 rounded-full glass px-3.5 py-1.5 text-xs sm:text-sm font-medium" lang="en"><Icon name="globe" size={15} className="text-primary" />{BRAND.title}</p>
         {/* size follows the screen width, so the longer English headline keeps about the same number of lines as Thai and Chinese */}
         <h1 id="hero-h" className="hero-title mt-4 font-bold text-ink">
-          <span className="block">{t('m.hero.h1a')}</span><span className="block text-primary pb-1">{t('m.hero.h1b')}</span>
+          <span className="block">{t('m.hero.h1a')}</span><span className="block text-gradient pb-1">{t('m.hero.h1b')}</span>
         </h1>
         <p className="mt-5 text-base sm:text-lg text-ink max-w-2xl mx-auto">{t('m.hero.sub')}</p>
         <div className="mt-8 flex justify-center">
@@ -72,6 +73,8 @@ export function Hero() {
         </div>
         <p className="mt-4 text-xs text-muted">{t('m.proto')}</p>
       </div>
+      {/* the moving lines sit behind the content (z-index); their on/off switch is in Settings */}
+      <BackgroundPaths />
     </section>
   )
 }

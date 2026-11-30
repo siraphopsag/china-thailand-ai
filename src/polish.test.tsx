@@ -59,7 +59,7 @@ describe('Background Paths in the home hero (still lines + moving light: A runs 
     expect(html).toMatch(/style="--d:\d+s;--delay:-[\d.]+s"/)
     expect(html).not.toContain('framer') // no new library
     const intake = src('./pages/home.tsx')
-    expect(intake).not.toContain('<BackgroundPaths />') // owner, 1 Dec 2026: off the cover ("not so much like AI"); the component stays for later
+    expect(intake.indexOf('<BackgroundPaths />')).toBeGreaterThan(intake.indexOf("t('m.proto')")) // placed after the content, drawn behind it
     expect(intake).not.toContain('RetroGrid')
   })
   it('A: each light runs one way in a seamless loop (dash pattern repeats every 1), no reversing, no flicker', () => {

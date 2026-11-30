@@ -1450,24 +1450,12 @@ body:has(.pa-bar) a[href="/sos"].fixed { bottom: calc(10.25rem + env(safe-area-i
 }
 
 /* ── less "AI" (owner, 1 Dec 2026, looking as an art director: "the site should not look so much like AI") ──
-   1 the cover: a plain panel, a confident headline (second line in the brand colour), a small label, one solid button — no gradient
-     text, moving glowing lines, light pools, dot texture or spinning ring.
+   (the owner then kept the cover, its moving lines, the light behind the page, the 3D banner and the menu colours: "too plain")
    2 icons: flat, one brand colour on a quiet square; colour is kept for meaning only (the emergency button stays red).
    3 the sparkle "AI" icon is a plain document-scan icon (icons.tsx).
    4 buttons and tabs are softly rounded rectangles, not capsules everywhere; cards a little less round. */
-body::before { background-image: radial-gradient(1100px 560px at 50% -18%, rgb(var(--primary) / .07), transparent 70%); background-size: auto }
-.hero-plain { background: rgb(var(--surface)); box-shadow: var(--elev-hi), var(--elev-2) }
-:root[data-theme='dark'] .hero-plain { border: 1px solid transparent; background: linear-gradient(180deg, rgb(var(--surface)), rgb(var(--surface2))) padding-box, var(--rim) border-box; box-shadow: 0 20px 40px -26px rgb(0 0 0 / .9) }
-.hero-eyebrow { display: inline-block; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--muted)); padding-bottom: .3rem; border-bottom: 2px solid rgb(var(--primary)) }
-.cta-ring { padding: 0 } .cta-ring::before, .cta-ring::after { display: none }
-.cta-core { border-radius: .75rem; background: rgb(var(--primary)); color: rgb(var(--onprimary)); box-shadow: none }
-.cta-core:hover { box-shadow: none; filter: brightness(1.06) }
 .dash-tile-ic, .dash-next-ic, .dash-small-ic, .ios-ic, .cat-ic, .dk-stat-ic { border: 0; border-radius: .7rem; box-shadow: none; color: rgb(var(--primary)); background: rgb(var(--primary) / .1) }
 :root[data-theme='dark'] .dash-tile-ic, :root[data-theme='dark'] .dash-next-ic, :root[data-theme='dark'] .dash-small-ic, :root[data-theme='dark'] .ios-ic,
 :root[data-theme='dark'] .cat-ic { border: 0; color: rgb(var(--primary)); background: rgb(var(--surface3)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06) }
 .dash-small.is-sos .dash-small-ic, :root[data-theme='dark'] .dash-small.is-sos .dash-small-ic { color: rgb(var(--danger-fg)); background: rgb(var(--danger-bg)); box-shadow: none }
-.dash-3d, :root[data-theme='dark'] .dash-3d { color: rgb(var(--ink)); border: 1px solid rgb(var(--line)); background: rgb(var(--surface)); box-shadow: inset 4px 0 0 rgb(var(--primary)) }
-.dash-3d-ic { color: rgb(var(--primary)); background: rgb(var(--primary) / .1); box-shadow: none }
-.mn-bead, :root[data-theme='dark'] .mn-bead { color: rgb(var(--onprimary)); background: rgb(var(--primary)); box-shadow: 0 6px 14px -6px rgb(var(--primary) / .6) }
-.mn-label, :root[data-theme='dark'] .mn-label { color: rgb(var(--primary)) }
-.mn-glow { display: none }
+
