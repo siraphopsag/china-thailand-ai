@@ -4,12 +4,12 @@ import { useAuth } from '../auth'
 import { useMatch } from '../matchData'
 import { MY_EMPLOYER } from '../domain/match/types'
 import { Icon, type IconName } from '../components/icons'
-import { Journey, Landing } from './home'
+import { Hero, Journey, Landing } from './home'
 
 /**
  * The signed-in home (owner, 30 Nov 2026, with LINE MAN and LINE as the reference: "too big, I don't know where to look"):
  * one "next step" row, a 2 × 3 grid of services (title, one short line, a coloured icon), a row of small shortcuts, and the
- * explanation of the three systems folded away. Visitors who have not chosen a role still get the Landing.
+ * explanation of the three systems folded away, under the cover. Visitors who have not chosen a role still get the Landing.
  */
 type Tile = { to: string; icon: IconName; cat: string; t: string; d: string }
 type Next = { to: string; icon: IconName; t: string; d: string; n?: number }
@@ -18,7 +18,8 @@ export function HomeRoute() {
   const { status } = useAuth()
   const { st } = useMatch()
   if (status === 'signedOut' || status === 'loading' || !st.role) return <Landing />
-  return <Dashboard />
+  // signed in: the cover first, then the services right under it
+  return <div className="space-y-5 max-w-5xl mx-auto"><Hero /><Dashboard /></div>
 }
 
 export function Dashboard() {
@@ -59,7 +60,7 @@ export function Dashboard() {
     : [{ to: 'me', icon: 'profile', t: 's.me' }, { to: 'member', icon: 'crown', t: 's.member' }, { to: 'calendar', icon: 'calendar', t: 's.calendar' }, { to: 'help', icon: 'help', t: 's.help' }]
 
   return (
-    <div className="dash max-w-3xl mx-auto space-y-4">
+    <div className="dash max-w-5xl mx-auto space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-lg font-bold leading-tight min-w-0 truncate">{t('dash.hi')}{user?.name ? `, ${user.name}` : ''}</h1>
         <NavLink to="choose-role" className="dash-role shrink-0"><Icon name={seeker ? 'user' : 'business'} size={13} />{t(seeker ? 'dash.as.seeker' : 'dash.as.employer')}<span className="text-muted">· {t('dash.switch')}</span></NavLink>

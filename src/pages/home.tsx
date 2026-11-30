@@ -55,27 +55,35 @@ export function Journey() {
   )
 }
 
+/** the cover (owner, 30 Nov 2026: "where did the cover go?" — it stays on top for everyone, signed in or not) */
+export function Hero() {
+  const { t } = useI18n()
+  return (
+    <section className="hero-shell relative isolate overflow-hidden rounded-3xl border border-line px-5 pt-14 pb-10 sm:px-10 md:pt-20 md:pb-14 text-center" aria-labelledby="hero-h">
+      <Glow />
+      <div className="relative z-[1] max-w-4xl mx-auto">
+        <p className="inline-flex items-center gap-2 rounded-full glass px-3.5 py-1.5 text-xs sm:text-sm font-medium" lang="en"><Icon name="globe" size={15} className="text-primary" />{BRAND.title}</p>
+        {/* size follows the screen width, so the longer English headline keeps about the same number of lines as Thai and Chinese */}
+        <h1 id="hero-h" className="hero-title mt-4 font-bold text-ink">
+          <span className="block">{t('m.hero.h1a')}</span><span className="block text-gradient pb-1">{t('m.hero.h1b')}</span>
+        </h1>
+        <p className="mt-5 text-base sm:text-lg text-ink max-w-2xl mx-auto">{t('m.hero.sub')}</p>
+        <div className="mt-8 flex justify-center">
+          <span className="cta-ring"><NavLink to="choose-role" className="cta-core text-base">{t('hero.cta')}<Icon name="next" size={18} /></NavLink></span>
+        </div>
+        <p className="mt-4 text-xs text-muted">{t('m.proto')}</p>
+      </div>
+      {/* the moving lines sit behind the content (z-index); their on/off switch is in Settings */}
+      <BackgroundPaths />
+    </section>
+  )
+}
+
 export function Landing() {
   const { t } = useI18n()
   return (
     <div className="space-y-14 max-w-5xl mx-auto">
-      <section className="hero-shell relative isolate overflow-hidden rounded-3xl border border-line px-5 pt-14 pb-10 sm:px-10 md:pt-20 md:pb-14 text-center" aria-labelledby="hero-h">
-        <Glow />
-        <div className="relative z-[1] max-w-4xl mx-auto">
-          <p className="inline-flex items-center gap-2 rounded-full glass px-3.5 py-1.5 text-xs sm:text-sm font-medium" lang="en"><Icon name="globe" size={15} className="text-primary" />{BRAND.title}</p>
-          {/* size follows the screen width, so the longer English headline keeps about the same number of lines as Thai and Chinese */}
-          <h1 id="hero-h" className="hero-title mt-4 font-bold text-ink">
-            <span className="block">{t('m.hero.h1a')}</span><span className="block text-gradient pb-1">{t('m.hero.h1b')}</span>
-          </h1>
-          <p className="mt-5 text-base sm:text-lg text-ink max-w-2xl mx-auto">{t('m.hero.sub')}</p>
-          <div className="mt-8 flex justify-center">
-            <span className="cta-ring"><NavLink to="choose-role" className="cta-core text-base">{t('hero.cta')}<Icon name="next" size={18} /></NavLink></span>
-          </div>
-          <p className="mt-4 text-xs text-muted">{t('m.proto')}</p>
-        </div>
-        {/* the moving lines sit behind the content (z-index); their on/off switch is in Settings */}
-        <BackgroundPaths />
-      </section>
+      <Hero />
       {/* owner, Nov 2026: the middle of the lobby is the full journey (front → middle → end); the C.A.L.L. letters stay */}
       <Journey />
       <div className="space-y-14">
