@@ -120,9 +120,11 @@ export function BoardPage() {
       <DemoTools />
       {seeker && pinsOpen && <section id="bd-pins" className="shrink-0 fit:max-h-[40%] fit:overflow-y-auto" aria-label={t('m.board.myPins')}><PinList /></section>}
 
-      {cards && (<>
+      {cards && (<div className="bd-wide">
         {/* the filters and the special posts scroll away with the cards, on every screen (owner, 28 Nov 2026: what stayed on top
-            left the posts very little room, and on phones the list slid under it) */}
+            left the posts very little room, and on phones the list slid under it). Computer (owner, 30 Nov 2026: "use the space"):
+            the filters stand in a column on the left, all of them open, the cards fill the rest. */}
+        <aside className="bd-side space-y-3" aria-label={t('m.board.search')}>
         <div className="space-y-3">
         {/* one row of pill filters with the count (owner's reference) */}
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -131,7 +133,7 @@ export function BoardPage() {
               <div className={SEG_HALVES} role="group" aria-label={t('m.bd.scope')}>
                 {(['all', 'mine'] as const).map((s) => <button key={s} type="button" aria-pressed={scope === s} onClick={() => setScope(s)} className={`${pill(scope === s)} justify-center`}>{t(s === 'all' ? 'm.bd.scope.all' : 'm.bd.scope.mine')}</button>)}
               </div>)}
-            <div className={SEG_WRAP} role="group" aria-label={t('m.board.levels')}>
+            <div className={`bd-levels ${SEG_WRAP}`} role="group" aria-label={t('m.board.levels')}>
               <button type="button" aria-pressed={tab === 'all'} onClick={() => setTab('all')} className={ring(tab === 'all')}>{t('m.bd.all')}</button>
               {LEVELS.map((l) => <button key={l} type="button" aria-pressed={tab === l} onClick={() => setTab(l)} className={ring(tab === l)} title={t('m.lv.ring', { n: l })}><ReachRings level={l} />{t(`m.lv.${l}` as never)}<span className="text-xs opacity-75">{perLevel(l)}</span></button>)}
             </div>
@@ -143,7 +145,7 @@ export function BoardPage() {
         <form role="search" className="shrink-0 flex flex-wrap items-center gap-2" onSubmit={(e) => e.preventDefault()} aria-label={t('m.board.search')}>
           <label className="block flex-1 min-w-[160px]"><span className="sr-only">{t('m.board.search')}</span>
             <span className="relative block"><Icon name="search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" /><input type="search" className="input pl-9 !rounded-full" value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder={t('m.board.searchHint')} /></span></label>
-          <button type="button" className="btn-ghost text-sm !rounded-full" aria-expanded={more} aria-controls="bd-more" onClick={() => setMore((x) => !x)}><Icon name="filter" size={15} /><span className="sr-only sm:not-sr-only">{t(more ? 'm.bd.fewer' : 'm.bd.more')}</span></button>
+          <button type="button" className="bd-morebtn btn-ghost text-sm !rounded-full" aria-expanded={more} aria-controls="bd-more" onClick={() => setMore((x) => !x)}><Icon name="filter" size={15} /><span className="sr-only sm:not-sr-only">{t(more ? 'm.bd.fewer' : 'm.bd.more')}</span></button>
           <SortToggle order={order} onChange={setOrder} className="!rounded-full" />
         </form>
         </div>
@@ -158,6 +160,8 @@ export function BoardPage() {
             </div></div>
           {filtering && <div className="sm:col-span-2 lg:col-span-4"><button type="button" className="btn-ghost text-sm" onClick={() => setF(NO_FILTER)}><Icon name="close" size={15} />{t('m.board.clear')}</button></div>}
         </div>
+        </aside>
+        <div className="bd-main space-y-3 min-w-0">
 
         {/* v2 (owner, Nov 2026): special posts from government agencies, verified companies and law firms, labelled, at most 3 */}
         <SponsoredStrip />
@@ -165,7 +169,8 @@ export function BoardPage() {
             action={items.length ? t('m.board.clearAll') : t(seeker ? 'm.pin.go' : 'm.emp.post')} onAction={() => { setF(NO_FILTER); setTab('all'); setScope('all') }} /> : (
           <CardGrid shown={shown} fit={fit} gridRef={gridRef} reset={`${scope}|${tab}|${order}|${JSON.stringify(f)}`} label={t(seeker ? 'm.board.shop' : 'm.bd.listEmployer')}
             card={({ post, level }) => <BoardCard key={post.id} post={post} level={level} reached={!seeker} applied={mineApplied.has(post.id)} viewer={st.role!} onOpen={() => setOpen(post.id)} />} />)}
-      </>)}
+        </div>
+      </div>)}
 
       {/* the map on the left (as large as on the pin and post pages), the market on the right; phones: the map above */}
       {!cards && (

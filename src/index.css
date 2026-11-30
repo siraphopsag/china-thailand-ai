@@ -1290,3 +1290,49 @@ a.ios-row:focus-visible, button.ios-row:focus-visible { outline: 3px solid rgb(v
 /* dark: bordered rows inside a card (choices, list rows) sit one level deeper than the card, so the layers read at a glance.
    Zero specificity: a row's own background or hover colour still wins. */
 :where(:root[data-theme='dark'] .card .rounded-xl.border-line, :root[data-theme='dark'] .card .rounded-lg.border-line) { background: rgb(12 14 21 / .42); border-color: rgb(255 255 255 / .08) }
+
+/* ── the signed-in home on a computer / iPad (owner, 30 Nov 2026: "use the space on a computer") ── */
+.dk-map { position: relative; border-radius: 1.25rem; overflow: hidden; min-height: 340px; box-shadow: var(--elev-hi), var(--elev-2), 0 0 0 1px rgb(var(--line) / var(--card-ring)) }
+.dk-map > :first-child { height: 100%; border-radius: 0 }
+.dk-map-head { position: absolute; top: .75rem; left: .75rem; z-index: 5; max-width: min(60%, 22rem); padding: .5rem .75rem; border-radius: 1rem; pointer-events: none;
+  background: rgb(var(--surface) / .82); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 0 0 1px rgb(var(--line) / .6) }
+.dk-float { position: absolute; left: .75rem; bottom: .75rem; z-index: 5; display: flex; flex-direction: column; gap: .4rem; width: min(19rem, 60%) }
+.dk-pill { display: flex; align-items: center; gap: .55rem; padding: .45rem .6rem; border-radius: 9999px;
+  background: rgb(var(--surface) / .86); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 0 0 1px rgb(var(--line) / .6), 0 10px 24px -16px rgb(0 0 0 / .6); transition: transform .15s ease }
+.dk-pill:hover { transform: translateX(2px) }
+.dk-pill .min-w-0 { flex: 1 1 auto }
+.dk-dot { width: .6rem; height: .6rem; border-radius: 9999px; flex-shrink: 0; background: rgb(var(--pin-post)); box-shadow: 0 0 0 3px rgb(var(--pin-post) / .25) }
+.dk-chip { flex-shrink: 0; font-size: .6875rem; font-weight: 600; padding: .1rem .5rem; border-radius: 9999px; background: rgb(var(--brand)); color: rgb(var(--brandfg)) }
+.dk-stat { display: flex; flex-direction: column; justify-content: space-between; gap: .35rem; min-height: 84px; padding: .6rem .7rem; border-radius: 1rem; background: rgb(var(--surface2)); box-shadow: inset 0 0 0 1px rgb(var(--line) / .7); transition: box-shadow .15s ease }
+.dk-stat:hover { box-shadow: inset 0 0 0 1px rgb(var(--cat, var(--primary)) / .6) }
+.dk-num { font-size: 1.75rem; font-weight: 300; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums }
+.dk-steps { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px }
+.dk-steps > li { height: 10px; border-radius: 9999px; background: rgb(var(--surface3)) }
+.dk-steps > li.is-done { background: rgb(var(--primary)) }
+.dk-steps > li.is-now { background: linear-gradient(90deg, rgb(var(--primary)), rgb(var(--primary) / .35)) }
+.dk-row { display: flex; align-items: center; gap: .6rem; padding: .4rem .5rem; border-radius: .9rem; transition: background-color .15s ease }
+.dk-row:hover { background: rgb(var(--surface3) / .6) }
+:root[data-theme='dark'] .dk-stat { background: rgb(12 14 21 / .42); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07) }
+.dk-pill:focus-visible, .dk-stat:focus-visible, .dk-row:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: 2px }
+/* the board on a computer (owner, 30 Nov 2026: "use the space"): filters in a column on the left, all open; the cards on the right */
+.bd-wide { display: flex; flex-direction: column; gap: .75rem }
+@media (min-width: 1024px) {
+  .bd-wide { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); gap: 1rem; align-items: start }
+  .bd-side { position: sticky; top: 5rem; padding: .85rem; border-radius: 1.25rem; background: linear-gradient(180deg, rgb(var(--surface)), rgb(var(--surface2))); box-shadow: var(--elev-hi), var(--elev-2), 0 0 0 1px rgb(var(--line) / var(--card-ring)) }
+  :root[data-theme='dark'] .bd-side { border: 1px solid transparent; background: linear-gradient(180deg, rgb(var(--surface)), rgb(var(--surface2))) padding-box, var(--rim) border-box; box-shadow: 0 22px 44px -24px rgb(0 0 0 / .95) }
+  .bd-side > div > div:first-child, .bd-side > div > div:first-child > div { flex-direction: column; align-items: stretch; width: 100% }
+  .bd-side .bd-levels { display: flex; flex-direction: column; align-items: stretch; border: 0; background: none; padding: 0; border-radius: 0 }
+  .bd-side .bd-levels > button { justify-content: flex-start; width: 100%; min-height: 34px }
+  .bd-side form[role="search"] { flex-direction: column; align-items: stretch }
+  .bd-side form[role="search"] > label { min-width: 0 }
+  .bd-side .bd-morebtn { display: none }
+  .bd-side #bd-more { display: grid; grid-template-columns: 1fr; gap: .6rem; padding: .75rem 0 0; margin: 0; border-top: 1px solid rgb(var(--line)); border-radius: 0; background: none; box-shadow: none }
+  .bd-side #bd-more > * { grid-column: auto }
+}
+/* profiles on a computer, like Facebook (owner, 30 Nov 2026: "use the space"): the intro in a column on the left, the tabs on the right */
+.pf-side { display: none }
+@media (min-width: 1024px) {
+  .pf-wide { display: grid; grid-template-columns: 22rem minmax(0, 1fr); gap: 1rem; align-items: start }
+  .pf-side { display: block; position: sticky; top: 5rem }
+}

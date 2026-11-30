@@ -157,17 +157,19 @@ export function CompanyProfile({ owner, employerId, name, b, posts, extra = [], 
   const places = [...new Set(posts.map((p) => N.place(p.country, p.province)))]
   const { media } = useMedia(owner)
   const [tab, setTab] = useState<string | undefined>(undefined)
-  const tabs: ProfileTab[] = [
-    { k: 'jobs', label: t('pf.t.jobs'), n: posts.length, panel: <JobRows posts={posts} /> },
-    { k: 'about', label: t('pf.t.about'), panel: <>
-      <section className="card" aria-label={t('pv.about')}>
+  const facts = (
         <ul className="divide-y divide-line">
           {b.about ? <Fact icon="info"><p className="whitespace-pre-wrap">{b.about}</p></Fact> : <Fact icon="info"><p className="text-muted">{t('pv.about.none')}</p></Fact>}
           {b.industry && <Fact icon="store">{N.industry(b.industry)}</Fact>}
           {places.length > 0 && <Fact icon="pin">{t('pv.hiresIn')}: {places.join(' · ')}</Fact>}
           {b.size && <Fact icon="users">{t('pe.b.people', { n: b.size })}</Fact>}
           {b.since && <Fact icon="calendar">{t('pe.b.sinceN', { y: b.since })}</Fact>}
-        </ul>
+        </ul>)
+  const tabs: ProfileTab[] = [
+    { k: 'jobs', label: t('pf.t.jobs'), n: posts.length, panel: <JobRows posts={posts} /> },
+    { k: 'about', label: t('pf.t.about'), panel: <>
+      <section className="card" aria-label={t('pv.about')}>
+        {facts}
       </section>
       {posts.length > 0 && (
         <section className="card space-y-2" aria-labelledby="pv-where-h">
@@ -187,7 +189,10 @@ export function CompanyProfile({ owner, employerId, name, b, posts, extra = [], 
           {b.size && <span className="chip bg-surface3 border-line">{t('pe.b.people', { n: b.size })}</span>}{b.since && <span className="chip bg-surface3 border-line">{t('pe.b.sinceN', { y: b.since })}</span>}</>}
         actions={<>{posts.length > 0 && <button type="button" className="btn-soft text-sm" onClick={() => setTab('jobs')}><Icon name="posts" size={15} />{t('pv.jobs.n', { n: posts.length })}</button>}
           <EditButton edit={edit} onTab={setTab} /></>} />
-      <ProfileTabs tabs={tabs} start={start} tab={tab} onTab={setTab} />
+      <div className="pf-wide">
+        <aside className="pf-side" aria-label={t('pv.about')}><section className="card"><h2 className="h2 mb-1">{t('pf.t.about')}</h2>{facts}</section></aside>
+        <div className="min-w-0"><ProfileTabs tabs={tabs} start={start} tab={tab} onTab={setTab} /></div>
+      </div>
     </div>
   )
 }
@@ -200,11 +205,12 @@ export function PersonProfile({ owner, seekerId, name, w, sub, skills, extra = [
   const years = totalYears(w)
   const { media } = useMedia(owner)
   const [tab, setTab] = useState<string | undefined>(undefined)
-  const tabs: ProfileTab[] = [
-    { k: 'about', label: t('pf.t.about'), panel: <section className="card space-y-2" aria-label={t('pv.intro')}>
+  const intro = <>
       {w.showcase ? <p className="text-sm whitespace-pre-wrap">{w.showcase}</p> : <p className="text-sm text-muted">{t('pv.intro.none')}</p>}
       {skills && skills.length > 0 && <div className="flex flex-wrap gap-1.5 pt-1">{skills.map((k) => <span key={k} className="chip bg-brand text-brandfg border-primary text-xs">{N.skill(k as never)}</span>)}</div>}
-    </section> },
+    </>
+  const tabs: ProfileTab[] = [
+    { k: 'about', label: t('pf.t.about'), panel: <section className="card space-y-2" aria-label={t('pv.intro')}>{intro}</section> },
     { k: 'history', label: t('pf.t.history'), n: w.jobs.length, panel: <section className="card" aria-label={t('pv.history')}>
       {!w.jobs.length ? <p className="text-sm text-muted">{t('pv.history.none')}</p> : (
         <ol className="pv-timeline">{w.jobs.map((j, i) => (
@@ -220,7 +226,10 @@ export function PersonProfile({ owner, seekerId, name, w, sub, skills, extra = [
         badges={<><SeekerBadge seekerId={seekerId} />{s && <span className="chip bg-surface3 border-line"><Icon name="star" size={13} className="er-gold" />{s.n < MIN_REVIEWS ? t('sd.new') : s.avg.toFixed(1)} · {t('er.count', { n: s.n })}</span>}
           {years > 0 && <span className="chip bg-surface3 border-line"><Icon name="employment" size={13} />{t('pv.years', { n: years })}</span>}</>}
         actions={<EditButton edit={edit} onTab={setTab} />} />
-      <ProfileTabs tabs={tabs} start={start} tab={tab} onTab={setTab} />
+      <div className="pf-wide">
+        <aside className="pf-side" aria-label={t('pv.intro')}><section className="card space-y-2"><h2 className="h2">{t('pf.t.about')}</h2>{intro}</section></aside>
+        <div className="min-w-0"><ProfileTabs tabs={tabs} start={start} tab={tab} onTab={setTab} /></div>
+      </div>
     </div>
   )
 }

@@ -198,9 +198,9 @@ export function ContractPage() {
   const started = !!w.source
   // the four steps of the middle system appear once the contract has been checked; on the check itself they come after the answer,
   // so a phone shows the answer first
-  const stepNav = (
+  const stepList = (cols: string) => (
   <nav aria-label={t('mid.steps')} className="mid-steps">
-        <ol className="grid grid-cols-2 md:grid-cols-4 gap-2">{STEPS.map((s, i) => (
+        <ol className={cols}>{STEPS.map((s, i) => (
           <li key={s}><button type="button" aria-current={step === s ? 'step' : undefined} onClick={() => setStep(s)} className={`mid-step mid-${state[s]} ${step === s ? 'mid-on' : ''}`}>
             <span className="mid-num">{state[s] === 'done' ? <Icon name="check" size={16} /> : state[s] === 'warn' ? <Icon name="warn" size={15} /> : i + 1}</span>
             <span className="min-w-0 text-left"><span className="block text-sm font-semibold leading-tight">{t(`mid.${s}` as never)}</span>
@@ -209,11 +209,15 @@ export function ContractPage() {
           </button></li>))}</ol>
   </nav>
   )
+  // phone: the steps as a 2 × 2 grid in the flow; computer (owner, 30 Nov 2026: "use the space"): a column on the left, beside the work
+  const stepNav = <div className="lg:hidden">{stepList('grid grid-cols-2 md:grid-cols-4 gap-2')}</div>
 
   return (
     <Page title={t('c2.title')} sub={t('c3.sub')}>
       {remote && doc.problem && <Warn>{t(doc.problem === 'dbOld' ? 'sh.dbOld' : 'sh.network')}</Warn>}
       {remote && !doc.problem && <p className="text-xs text-muted flex items-center gap-1.5" role="status"><Icon name={doc.data ? 'users' : 'clock'} size={13} />{t(doc.data ? 'sh.contract.shared' : 'c.loading')}</p>}
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:items-start">
+      <aside className="space-y-3 sm:space-y-4 lg:sticky lg:top-20 min-w-0">
       {/* which job the contract is for, with the post's details folded away */}
       <section className="card space-y-2" aria-labelledby="c2-post">
         <label className="block space-y-1 text-sm"><span id="c2-post" className="font-medium">{t('c3.job')}</span>
@@ -232,10 +236,12 @@ export function ContractPage() {
           </dl>
         </details>
       </section>
-
-      {started && step !== 'check' && stepNav}
+      {started && <div className="hidden lg:block">{stepList('grid grid-cols-1 gap-2')}</div>}
+      <p className="text-xs text-muted hidden lg:block">{t('c2.note')}</p>
+      </aside>
 
       <div className="space-y-4 min-w-0">
+        {started && step !== 'check' && stepNav}
         {step === 'check' && (!started
           ? <StartCard country={post.country} reading={reading} onRead={(src, pages, text) => void readContract(src, pages, text)}
               onDraft={() => begin('draft', draftFromPost(post))} onSample={() => begin('sample', riskyDraft(post))} onManual={() => begin('manual', draftFromPost(post))} />
@@ -271,7 +277,8 @@ export function ContractPage() {
         </div>}
         {started && <button type="button" className="btn-ghost text-sm" onClick={restart}><Icon name="renew" size={15} />{t('mid.restart')}</button>}
       </div>
-      <p className="text-xs text-muted">{t('c2.note')}</p>
+      </div>
+      <p className="text-xs text-muted lg:hidden">{t('c2.note')}</p>
     </Page>
   )
 }

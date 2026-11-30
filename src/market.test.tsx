@@ -79,7 +79,7 @@ describe('3–4. the board: a small allowance chip, the card/map switch before t
   })
   it('the map view hides the levels, search and filters, and puts the map left (as on the pin page) with the market right', () => {
     const b = src('./pages/board.tsx')
-    const cardsOnly = b.slice(b.indexOf('{cards && (<>'), b.indexOf('{!cards && ('))
+    const cardsOnly = b.slice(b.indexOf('{cards && (<div className="bd-wide">'), b.indexOf('{!cards && ('))
     for (const s of ["aria-label={t('m.board.levels')}", 'role="search"', 'id="bd-more"']) expect(cardsOnly, s).toContain(s)
     const mapView = b.slice(b.indexOf('{!cards && ('))
     expect(mapView).toContain('<MapLayout map={'); expect(mapView).toContain('<GeoMap className={MAP_SIZE}'); expect(mapView).toContain('<MarketPanel m={mk}')

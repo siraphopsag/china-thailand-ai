@@ -63,7 +63,8 @@ export function SettingsPage() {
         <p className="text-xs text-muted hidden sm:block">{t('st2.preview.d')}</p>
       </section>
 
-      <div className="grid lg:grid-cols-2 gap-3 items-start">
+      {/* computer (owner, 30 Nov 2026: "use the space"): three columns from a wide screen — the look, smoothness and data, more */}
+      <div className="grid lg:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
         <section aria-labelledby="st-look">
           <h2 id="st-look" className="ios-h">{t('st2.g.look')}</h2>
           <div className="ios-group">
@@ -96,7 +97,8 @@ export function SettingsPage() {
           <p className="ios-foot">{t('st2.foot.look')}</p>
         </section>
 
-        <div className="space-y-3">
+        <div className="space-y-3 xl:contents">
+          <div className="space-y-3">
           <section aria-labelledby="st-smooth">
             <h2 id="st-smooth" className="ios-h">{t('st2.g.smooth')}</h2>
             <div className="ios-group">
@@ -125,6 +127,7 @@ export function SettingsPage() {
               <p role="status" className="ios-foot font-medium">{done && t('m.settings.resetDone')}</p>
             </section>
           )}
+          </div>
 
           <section aria-labelledby="st-more">
             <h2 id="st-more" className="ios-h">{t('st2.g.more')}</h2>
