@@ -16,10 +16,11 @@ const APP_NAME: Record<MapApp, string> = { google: 'Google Maps', apple: 'Apple 
 export function MapButtons({ country, at, name, go = true }: { country: Country; at: Point | null; name: string; go?: boolean }) {
   const { t } = useI18n()
   return (
-    <div className="flex flex-wrap gap-2">{mapLinks(country, at, name).map((l) => (
-      <span key={l.app} className="inline-flex flex-wrap gap-2">
-        <a href={l.open} target="_blank" rel="noopener noreferrer" className="btn-ghost text-sm"><Icon name="external" size={15} />{t('mp.open', { app: APP_NAME[l.app] })}</a>
-        {go && at && <a href={l.go} target="_blank" rel="noopener noreferrer" className="btn-soft text-sm"><Icon name="plane" size={15} />{t('mp.go', { app: APP_NAME[l.app] })}</a>}
+    // small pills with the app's name (owner, 30 Nov 2026: two big buttons under every job took the screen); the full words are the label
+    <div className="flex flex-wrap gap-1.5">{mapLinks(country, at, name).map((l) => (
+      <span key={l.app} className="inline-flex flex-wrap gap-1.5">
+        <a href={l.open} target="_blank" rel="noopener noreferrer" className="map-pill" aria-label={t('mp.open', { app: APP_NAME[l.app] })}><Icon name="external" size={12} />{APP_NAME[l.app]}</a>
+        {go && at && <a href={l.go} target="_blank" rel="noopener noreferrer" className="map-pill is-go" aria-label={t('mp.go', { app: APP_NAME[l.app] })}><Icon name="plane" size={12} />{t('mp.go', { app: APP_NAME[l.app] })}</a>}
       </span>))}</div>
   )
 }

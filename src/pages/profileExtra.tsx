@@ -33,8 +33,8 @@ export function BusinessCard() {
       <h2 id="pe-b-h" className="h2 flex items-center gap-2"><Icon name="business" size={18} className="text-primary" />{t('pe.b.h')}</h2>
       <p className="text-xs text-muted">{t('pe.b.d')}</p>
       {sync && <Warn>{t(sync === 'dbOld' ? 'sh.dbOld' : 'sh.network')}</Warn>}
-      <div className="grid sm:grid-cols-3 gap-2 text-sm">
-        <label className="space-y-1"><span className="font-medium">{t('pe.b.industry')}</span>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm">
+        <label className="space-y-1 col-span-2 sm:col-span-1"><span className="font-medium">{t('pe.b.industry')}</span>
           <select className="input w-full" value={cur.industry} onChange={(e) => set({ industry: e.target.value as Industry | '' })}><option value="">—</option>{INDUSTRIES.map((i) => <option key={i} value={i}>{N.industry(i)}</option>)}</select></label>
         <label className="space-y-1"><span className="font-medium">{t('pe.b.size')}</span>
           <select className="input w-full" value={cur.size} onChange={(e) => set({ size: e.target.value as Size | '' })}><option value="">—</option>{SIZES.map((s) => <option key={s} value={s}>{t('pe.b.people', { n: s })}</option>)}</select></label>
@@ -42,7 +42,7 @@ export function BusinessCard() {
           <input className="input w-full" inputMode="numeric" maxLength={4} value={cur.since ?? ''} onChange={(e) => { const n = Number(e.target.value); set({ since: e.target.value && Number.isInteger(n) ? n : null }) }} placeholder="2015" /></label>
       </div>
       <label className="block space-y-1 text-sm"><span className="font-medium">{t('pe.b.about')}</span>
-        <textarea className="input w-full min-h-[80px]" maxLength={MAX_ABOUT} value={cur.about} onChange={(e) => set({ about: e.target.value })} placeholder={t('pe.b.aboutHint')} /></label>
+        <textarea className="input w-full min-h-[64px]" maxLength={MAX_ABOUT} value={cur.about} onChange={(e) => set({ about: e.target.value })} placeholder={t('pe.b.aboutHint')} /></label>
       <div className="flex flex-wrap items-center justify-between gap-2"><Saved problem={err} done={done} />
         <button type="button" className="btn-primary ml-auto" disabled={!b} onClick={() => void submit()}>{t('pe.save')}</button></div>
     </section>

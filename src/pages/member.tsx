@@ -77,20 +77,20 @@ export function MemberPage() {
   return (
     <Page title={t('m.plan.title')} sub={t('m.plan.sub')}>
       <Toast msg={msg} />
-      <div className="grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 items-start">
-        <div className="space-y-4">
+      <div className="grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 items-start">
+        <div className="space-y-3">
           {/* where I stand: free or member, until when, and the allowance used this cycle */}
-          <section className={`mb-hero space-y-4 ${active ? '' : 'is-free'}`} aria-labelledby="mb-now">
+          <section className={`mb-hero space-y-2.5 ${active ? '' : 'is-free'}`} aria-labelledby="mb-now">
             <div className="flex items-center gap-3">
-              <span className={`grid place-items-center w-12 h-12 rounded-2xl shrink-0 ${active ? 'bg-white/20' : 'bg-primary text-white'}`} aria-hidden><Icon name="crown" size={24} /></span>
+              <span className={`grid place-items-center w-10 h-10 rounded-xl shrink-0 ${active ? 'bg-white/20' : 'bg-primary text-white'}`} aria-hidden><Icon name="crown" size={20} /></span>
               <div className="min-w-0">
-                <p className="text-sm opacity-80" id="mb-now">{t('m.plan.status')}</p>
-                <p className="text-2xl font-bold leading-tight">{active ? t('mb.member') : t('mb.free')}</p>
+                <p className="text-xs opacity-80" id="mb-now">{t('m.plan.status')}</p>
+                <p className="text-lg font-bold leading-tight">{active ? t('mb.member') : t('mb.free')}</p>
               </div>
               {daysLeft !== null && <span className="ml-auto shrink-0 rounded-full px-3 py-1 text-xs font-semibold bg-white/20">{t('mb.left', { n: daysLeft })}</span>}
             </div>
             <p className="text-sm">{active ? (st.memberUntil ? t('mb.until', { d: N.day(st.memberUntil) }) : t('m.plan.member')) : t('mb.free.d')}</p>
-            <div className="mb-usage space-y-3">
+            <div className="mb-usage space-y-2">
               <p className="text-xs font-semibold opacity-80">{t('mb.usage')}</p>
               {showPosts && <QuotaBar q={postQuota(st, limitNow)} kind="post" />}
               {showPins && <QuotaBar q={pinQuota(st, limitNow)} kind="pin" />}
@@ -99,8 +99,8 @@ export function MemberPage() {
 
           {/* free and member side by side */}
           <section className="card !p-0 overflow-hidden" aria-labelledby="mb-cmp">
-            <h2 id="mb-cmp" className="h2 px-5 pt-5 pb-2">{t('mb.cmp')}</h2>
-            <div className="px-2 pb-3 overflow-x-auto">
+            <h2 id="mb-cmp" className="h2 px-3.5 pt-3 pb-1">{t('mb.cmp')}</h2>
+            <div className="px-1.5 pb-2 overflow-x-auto">
               <table className="mb-table">
                 <thead><tr><th scope="col">{t('mb.cmp.what')}</th><th scope="col">{t('mb.free')}</th><th scope="col" className="is-mem"><span className="inline-flex items-center gap-1"><Icon name="crown" size={13} />{t('mb.member')}</span></th></tr></thead>
                 <tbody>{rows.map(([k, a, b]) => <tr key={k}><th scope="row" className="font-medium">{k}</th><td>{a}</td><td className="is-mem">{b}</td></tr>)}</tbody>
@@ -109,33 +109,33 @@ export function MemberPage() {
           </section>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           {/* pick a plan, then one button */}
-          <section className="space-y-3" aria-labelledby="mb-pick">
+          <section className="space-y-2" aria-labelledby="mb-pick">
             <h2 id="mb-pick" className="h2">{t('mb.pick')}</h2>
-            <div role="radiogroup" aria-labelledby="mb-pick" className="grid sm:grid-cols-3 gap-3">{PLANS.map((p) => {
+            <div role="radiogroup" aria-labelledby="mb-pick" className="grid grid-cols-3 gap-2">{PLANS.map((p) => {
               const perMonth = Math.round(p.price / p.months), save = Math.round((1 - p.price / (monthly * p.months)) * 100), best = p.id === 'y1'
               return (
                 <button key={p.id} type="button" role="radio" aria-checked={plan === p.id} onClick={() => setPlan(p.id)} className="mb-plan">
-                  <span className="flex items-center justify-between gap-2"><b className="text-lg">{planName(p.id)}</b><span className="mb-radio" aria-hidden /></span>
-                  {best && <span className="chip rar rar-1 self-start"><Icon name="star" size={11} className="fill-current" />{t('m.plan.best')}</span>}
-                  <span className="flex flex-wrap items-baseline gap-x-2"><span className="price-was text-muted"><span className="sr-only">{t('m.pk.priceSr')} </span>{t('m.plan.price', { n: fmt(p.price, lang) })}</span><span className="text-xl font-bold text-ok-fg">{t('m.plan.free')}</span></span>
-                  {p.months > 1 && <span className="text-xs text-muted">{t('m.plan.perMonth', { n: fmt(perMonth, lang) })}{save >= 5 ? ` · ${t('m.plan.save', { n: save })}` : ''}</span>}
+                  <span className="flex items-start justify-between gap-1"><b className="text-[0.875rem] leading-tight">{planName(p.id)}</b><span className="mb-radio" aria-hidden /></span>
+                  {best && <span className="chip rar rar-1 self-start !text-[0.625rem] !px-1.5"><Icon name="star" size={10} className="fill-current" />{t('m.plan.best')}</span>}
+                  <span className="flex flex-col"><span className="price-was text-muted text-xs"><span className="sr-only">{t('m.pk.priceSr')} </span>{t('m.plan.price', { n: fmt(p.price, lang) })}</span><span className="text-sm font-bold text-ok-fg leading-tight">{t('m.plan.free')}</span></span>
+                  {p.months > 1 && <span className="text-[0.6875rem] text-muted leading-tight">{t('m.plan.perMonth', { n: fmt(perMonth, lang) })}{save >= 5 ? ` · ${t('m.plan.save', { n: save })}` : ''}</span>}
                 </button>)
             })}</div>
-            <button type="button" className="btn-primary w-full justify-center !min-h-[52px] text-base" disabled={!can || busy} onClick={join}>
-              <Icon name="crown" size={18} />{t(active ? 'mb.extend' : 'mb.join', { p: planName(plan) })}
+            <button type="button" className="btn-primary w-full justify-center !min-h-[42px]" disabled={!can || busy} onClick={join}>
+              <Icon name="crown" size={16} />{t(active ? 'mb.extend' : 'mb.join', { p: planName(plan) })}
             </button>
             <p className="text-xs text-muted">{t('m.pk.note')}</p>
           </section>
 
-          <section className="space-y-2.5" aria-labelledby="mb-faq">
+          <section className="space-y-2" aria-labelledby="mb-faq">
             <h2 id="mb-faq" className="h2">{t('mb.faq')}</h2>
-            {(['cancel', 'again', 'price', 'remind'] as const).map((k) => (
+            <div className="hp-list">{(['cancel', 'again', 'price', 'remind'] as const).map((k) => (
               <details key={k} className="hp-qa">
-                <summary><span className="cat-ic" aria-hidden><Icon name="help" size={15} /></span><span className="min-w-0">{t(`mb.q.${k}`)}</span><Icon name="down" size={18} className="hp-chev" /></summary>
+                <summary><span className="cat-ic" aria-hidden><Icon name="help" size={13} /></span><span className="min-w-0">{t(`mb.q.${k}`)}</span><Icon name="down" size={16} className="hp-chev" /></summary>
                 <p>{t(`mb.a.${k}`)}</p>
-              </details>))}
+              </details>))}</div>
           </section>
         </div>
       </div>

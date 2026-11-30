@@ -62,11 +62,12 @@ export function AftercarePanel({ c, caseKey, seekerId, employerId, country, prov
         <p className="text-xs text-muted mt-1">{t(view === 'seeker' ? 'ac.sub.seeker' : 'ac.sub.employer')}</p></div>
       {problem && <Warn>{t(problem === 'dbOld' ? 'sh.dbOld' : 'sh.network')}</Warn>}
       {/* the three check-ins as a timeline (not for the employer: even a missed check-in is the worker's business) */}
-      {view === 'seeker' && <ol className="grid grid-cols-3 sm:grid-cols-5 gap-2" aria-label={t('ac.timeline')}>{states.map((s) => (
+      {view === 'seeker' && <ol className="grid grid-cols-5 gap-1 sm:gap-2" aria-label={t('ac.timeline')}>{states.map((s) => (
         <li key={s.day} className={`ac-node ac-${s.state}`}>
           <span className="ac-dot">{s.state === 'done' ? <Icon name="check" size={15} /> : s.state === 'missed' ? <Icon name="warn" size={14} /> : s.day}</span>
-          <span className="block text-sm font-semibold">{t(`ac.day.${s.day}` as never)}</span>
-          <span className="block text-[0.6875rem] opacity-80">{N.day(s.due)} · {t(`ac.st.${s.state}` as never)}</span>
+          <span className="block text-[0.6875rem] sm:text-sm font-semibold leading-tight">{t(`ac.day.${s.day}` as never)}</span>
+          {/* phones (owner, 30 Nov 2026): five in a row; the date and state go to screen readers and the title */}
+          <span className="sr-only sm:not-sr-only sm:block text-[0.6875rem] opacity-80">{N.day(s.due)} · {t(`ac.st.${s.state}` as never)}</span>
         </li>))}</ol>}
 
       {view === 'seeker' ? (<>

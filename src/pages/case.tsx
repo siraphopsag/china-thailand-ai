@@ -321,7 +321,6 @@ export function CaseLink({ c }: { c: Case }) {
 /* ================= employer verification ================= */
 /** the code is good for 5 minutes and 5 tries; then a new one is needed */
 const CODE_LIFE_MS = 5 * 60_000, CODE_TRIES = 5
-const pick = (on: boolean) => `min-h-[38px] px-4 rounded-lg border ${on ? 'border-primary bg-brand text-brandfg font-semibold' : 'border-control hover:bg-surface3'}`
 /**
  * An employer gets verified as a company (registration number) or — without one — as a private person (owner, Oct 2026,
  * option ก): a mobile number confirmed with a one-time code, then the agency approves. Only the last 4 digits leave the browser.
@@ -393,10 +392,13 @@ export function VerifyCard() {
       {form ? (
         <div className="space-y-3">
           {editing && <Warn>{t('m.vf.changeNote')}</Warn>}
-          <fieldset><legend className="label">{t('m.vf.kind')}</legend><div className="flex flex-wrap gap-2">{(['company', 'person'] as const).map((k) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => choose(k)} className={`${pick(kind === k)} flex items-center gap-2`}><Icon name={k === 'company' ? 'business' : 'user'} size={16} />{t(k === 'company' ? 'm.vf.kind.company' : 'm.vf.kind.person')}</button>))}</div></fieldset>
-          <fieldset><legend className="label">{t(kind === 'person' ? 'm.vf.country.person' : 'm.vf.country')}</legend><div className="flex gap-2">{(['TH', 'CN'] as const).map((k) => (
-            <button key={k} type="button" aria-pressed={country === k} onClick={() => { setCountry(k); setErr(''); setSent(null) }} className={pick(country === k)}>{tk('country', k)}</button>))}</div></fieldset>
+          {/* owner, 30 Nov 2026 (like LINE): the two choices as segmented switches on one row */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 items-end">
+          <fieldset className="min-w-0"><legend className="label">{t('m.vf.kind')}</legend><div className="segc is-full">{(['company', 'person'] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => choose(k)}><Icon name={k === 'company' ? 'business' : 'user'} size={14} />{t(k === 'company' ? 'm.vf.kind.company' : 'm.vf.kind.person')}</button>))}</div></fieldset>
+          <fieldset><legend className="label">{t(kind === 'person' ? 'm.vf.country.person' : 'm.vf.country')}</legend><div className="segc">{(['TH', 'CN'] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={country === k} onClick={() => { setCountry(k); setErr(''); setSent(null) }}>{tk('country', k)}</button>))}</div></fieldset>
+          </div>
           {kind === 'company' ? (
             <form className="space-y-3" onSubmit={submitCompany} noValidate>
               <div><label className="block"><span className="label">{t('m.vf.reg')}</span>

@@ -1059,8 +1059,8 @@ html[data-lite] .bg-paths.is-on .bg-flow path { animation: none !important }
 .mid-warn .mid-num { background: rgb(var(--danger-fg)); color: rgb(var(--danger-bg)) }
 
 /* ---------- v2: the end system on the case page — check-in timeline, review stars, credibility meter ---------- */
-.ac-node { position: relative; border: 1px solid rgb(var(--line)); border-radius: 1rem; padding: .6rem .5rem .55rem; text-align: center; background: rgb(var(--surface)) }
-.ac-dot { width: 2rem; height: 2rem; margin: 0 auto .3rem; border-radius: 9999px; display: grid; place-items: center; font-weight: 800; background: rgb(var(--surface3)); color: rgb(var(--ink)) }
+.ac-node { position: relative; border: 1px solid rgb(var(--line)); border-radius: .75rem; padding: .4rem .2rem .35rem; text-align: center; background: rgb(var(--surface)) }
+.ac-dot { width: 1.6rem; height: 1.6rem; margin: 0 auto .2rem; font-size: .8125rem; border-radius: 9999px; display: grid; place-items: center; font-weight: 800; background: rgb(var(--surface3)); color: rgb(var(--ink)) }
 .ac-done { border-color: rgb(var(--ok-line)) } .ac-done .ac-dot { background: rgb(var(--ok-fg)); color: rgb(var(--ok-bg)) }
 .ac-open { border-color: rgb(var(--primary)); box-shadow: 0 0 0 2px rgb(var(--primary) / .3) } .ac-open .ac-dot { background: rgb(var(--primary)); color: rgb(var(--onprimary)) }
 .ac-missed { border-color: rgb(var(--danger-line)); background: rgb(var(--danger-bg)); color: rgb(var(--danger-fg)) } .ac-missed .ac-dot { background: rgb(var(--danger-fg)); color: rgb(var(--danger-bg)) }
@@ -1163,26 +1163,26 @@ a.ios-row:focus-visible, button.ios-row:focus-visible { outline: 3px solid rgb(v
 .hp-contact .ios-group { box-shadow: 0 0 0 1px rgb(var(--line)) }
 
 /* Membership: a status card, a free–member table and plan cards to pick from */
-.mb-hero { border-radius: 1.5rem; padding: 1.25rem; color: #fff; background: radial-gradient(120% 140% at 100% 0%, rgb(255 255 255 / .18), transparent 55%), linear-gradient(135deg, rgb(var(--primary)), rgb(var(--cat-lang))); box-shadow: 0 18px 40px -22px rgb(var(--primary) / .8) }
+.mb-hero { border-radius: 1rem; padding: .85rem; color: #fff; background: radial-gradient(120% 140% at 100% 0%, rgb(255 255 255 / .18), transparent 55%), linear-gradient(135deg, rgb(var(--primary)), rgb(var(--cat-lang))); box-shadow: 0 18px 40px -22px rgb(var(--primary) / .8) }
 .mb-hero.is-free { color: rgb(var(--ink)); background: linear-gradient(135deg, rgb(var(--primary) / .14), rgb(var(--primary) / .04)); box-shadow: var(--card-ring) }
-.mb-usage { border-radius: 1rem; padding: .85rem 1rem; background: rgb(255 255 255 / .14) }
+.mb-usage { border-radius: .75rem; padding: .6rem .75rem; background: rgb(255 255 255 / .14) }
 .mb-hero.is-free .mb-usage { background: rgb(var(--surface)) }
 .mb-hero:not(.is-free) .mb-usage .text-muted { color: rgb(255 255 255 / .82) }
 .mb-hero:not(.is-free) .mb-usage .bg-surface3 { background: rgb(255 255 255 / .25) }
 .mb-hero:not(.is-free) .mb-usage .bg-primary { background: #fff }
-.mb-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: calc(14px * var(--fs)) }
-.mb-table th, .mb-table td { padding: .75rem .9rem; text-align: left; vertical-align: middle }
+.mb-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: calc(13px * var(--fs)) }
+.mb-table th, .mb-table td { padding: .45rem .6rem; text-align: left; vertical-align: middle }
 .mb-table thead th { font-size: calc(12.5px * var(--fs)); color: rgb(var(--muted)); font-weight: 600 }
 .mb-table tbody tr + tr > * { border-top: 1px solid rgb(var(--line)) }
 .mb-table .is-mem { background: rgb(var(--primary) / .08); font-weight: 600 }
 .mb-table thead .is-mem { color: rgb(var(--primary)); border-radius: .8rem .8rem 0 0 }
 .mb-table tbody tr:last-child .is-mem { border-radius: 0 0 .8rem .8rem }
-.mb-plan { position: relative; display: flex; flex-direction: column; gap: .35rem; padding: 1rem; border-radius: 1.1rem; background: rgb(var(--surface)); box-shadow: 0 0 0 1px rgb(var(--line)); cursor: pointer; text-align: left; transition: box-shadow .15s ease, transform .15s ease }
+.mb-plan { position: relative; display: flex; flex-direction: column; gap: .25rem; padding: .55rem .6rem; border-radius: .8rem; background: rgb(var(--surface)); box-shadow: 0 0 0 1px rgb(var(--line)); cursor: pointer; text-align: left; transition: box-shadow .15s ease, transform .15s ease }
 .mb-plan[aria-checked="true"] { box-shadow: 0 0 0 2px rgb(var(--primary)), 0 10px 24px -16px rgb(var(--primary) / .9) }
 .mb-plan:focus-visible { outline: 3px solid rgb(var(--ink)); outline-offset: 2px }
 .mb-plan:active { transform: scale(.99) }
-.mb-radio { width: 22px; height: 22px; border-radius: 9999px; box-shadow: inset 0 0 0 2px rgb(var(--control-line)); flex-shrink: 0 }
-.mb-plan[aria-checked="true"] .mb-radio { box-shadow: inset 0 0 0 7px rgb(var(--primary)) }
+.mb-radio { width: 16px; height: 16px; border-radius: 9999px; box-shadow: inset 0 0 0 2px rgb(var(--control-line)); flex-shrink: 0 }
+.mb-plan[aria-checked="true"] .mb-radio { box-shadow: inset 0 0 0 5px rgb(var(--primary)) }
 
 /* the signed-in home (owner, 30 Nov 2026: like LINE MAN — a next-step row, a grid of service tiles, small shortcuts) */
 .dash-role { display: inline-flex; align-items: center; gap: .3rem; min-height: 28px; padding: 0 .6rem; border-radius: 9999px; font-size: .75rem; font-weight: 600; border: 1px solid rgb(var(--line)); background: rgb(var(--surface)) }
@@ -1201,3 +1201,13 @@ a.ios-row:focus-visible, button.ios-row:focus-visible { outline: 3px solid rgb(v
 .dash-about > summary::-webkit-details-marker { display: none }
 .dash-about[open] .dash-about-chev { transform: rotate(180deg) }
 .dash-next:focus-visible, .dash-tile:focus-visible, .dash-small:focus-visible, .dash-role:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: 2px }
+/* "open in a map app": small pills (owner, 30 Nov 2026) */
+.map-pill { display: inline-flex; align-items: center; gap: .3rem; min-height: 28px; padding: 0 .6rem; border-radius: 9999px; font-size: .75rem; font-weight: 500; border: 1px solid rgb(var(--control-line)); background: rgb(var(--surface)); color: rgb(var(--ink)); white-space: nowrap }
+.map-pill:hover { background: rgb(var(--surface3)) }
+.map-pill.is-go { border-color: rgb(var(--primary) / .45); background: rgb(var(--brand)); color: rgb(var(--brandfg)); font-weight: 600 }
+.map-pill:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: 2px }
+/* the parts of a post as pills (owner, 30 Nov 2026) */
+.pw-part { display: inline-flex; align-items: center; gap: .3rem; min-height: 28px; padding: 0 .55rem; border-radius: 9999px; font-size: .75rem; white-space: nowrap; border: 1px solid rgb(var(--line)); text-align: left }
+.pw-part.is-todo { border-color: rgb(var(--primary) / .55); color: rgb(var(--brandfg)); background: rgb(var(--brand)); font-weight: 600 }
+.pw-part.is-done { color: rgb(var(--muted)) } .pw-part.is-done svg { color: rgb(var(--ok-fg)) }
+.pw-part:hover { filter: brightness(1.05) } .pw-part:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: 2px }

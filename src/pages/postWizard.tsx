@@ -96,11 +96,12 @@ export function Completeness({ need, onGo }: { need: Partial<Record<PostStep, bo
       <div className="h-2 rounded-full bg-surface3 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={req.length} aria-valuenow={done} aria-label={t('pw.full.h')}>
         <div className="h-full rounded-full bg-ok-fg transition-all" style={{ width: `${Math.round((done / req.length) * 100)}%` }} /></div>
       {/* short computer screens (a 1440×820 laptop): the list goes in two columns and the note hides, so the step still fits without scrolling */}
-      <ul className="text-sm space-y-0.5 [@media(max-height:900px)]:grid [@media(max-height:900px)]:grid-cols-2 [@media(max-height:900px)]:gap-x-1 [@media(max-height:900px)]:space-y-0">{req.map((k) => (
-        <li key={k}><button type="button" onClick={() => onGo(k)} className="w-full min-h-[32px] flex items-center gap-2 rounded-lg px-1.5 hover:bg-surface3 text-left">
-          <Icon name={need[k] ? 'square' : 'squareCheck'} size={16} className={need[k] ? 'text-muted' : 'text-ok-fg'} />
-          <span className={need[k] ? '' : 'text-muted'}>{t(STEP_META[k].title as never)}</span>
-          {need[k] && <span className="ml-auto text-xs text-primary">{t('pw.full.go')}</span>}
+      {/* owner, 30 Nov 2026: the two-column list broke "go fill in" over two lines — now one pill per part; a part still to fill is
+          outlined in the brand colour and opens its step */}
+      <ul className="flex flex-wrap gap-1.5">{req.map((k) => (
+        <li key={k}><button type="button" onClick={() => onGo(k)} className={`pw-part ${need[k] ? 'is-todo' : 'is-done'}`} aria-label={need[k] ? `${t(STEP_META[k].title as never)} · ${t('pw.full.go')}` : undefined}>
+          <Icon name={need[k] ? 'square' : 'squareCheck'} size={13} />
+          <span>{t(STEP_META[k].title as never)}</span>
         </button></li>))}</ul>
       <p className="text-xs text-muted [@media(max-height:900px)]:hidden">{done === req.length ? t('pw.full.ok') : t('pw.full.why')}</p>
     </section>
