@@ -1439,3 +1439,12 @@ body:has(.pa-bar) a[href="/sos"].fixed { bottom: calc(10.25rem + env(safe-area-i
   .mn-svg { filter: drop-shadow(0 6px 10px rgb(0 0 0 / .35)) }
   .mn-glow { display: none }
 }
+/* iPhone, opened inside LINE (owner, 1 Dec 2026): that in-app browser stutters most with blur over moving content and with a
+   sideways snapping strip inside the page (the featured posts on the board) — the vertical swipe catches on it. On touch screens
+   the menu is a solid capsule, and sideways strips scroll freely without snapping and never hold the page's own scroll. */
+@media (pointer: coarse) {
+  .mn-blur { backdrop-filter: none; -webkit-backdrop-filter: none }
+  .mn-plate { fill: rgb(var(--surface2)) }
+  .snap-x { scroll-snap-type: none; overscroll-behavior-x: contain; touch-action: pan-x pan-y }
+  .overflow-x-auto { overscroll-behavior-x: contain }
+}
