@@ -1426,3 +1426,16 @@ body:has(.pa-bar) a[href="/sos"].fixed { bottom: calc(10.25rem + env(safe-area-i
 .mn-h li:last-child .mn-label { left: auto; right: 2px; transform: none }
 .mn-h li:first-child .mn-label { left: 2px; transform: none }
 @media (max-width: 399px) { .dash-tile-ic { width: 2.25rem; height: 2.25rem } .dash-tile { padding-right: .55rem } }
+/* ── phones and tablets scroll smoothly (owner, 1 Dec 2026: "the board still stutters"): the page's work while scrolling was nil, so
+   the cost is drawing — blur behind the header, the menu and the glass cards is redrawn on every scroll step, and very soft wide
+   shadows are costly to draw as cards come in. On touch screens: no blur behind the cards, a lighter blur behind the header and
+   the menu, and tighter shadows. The look stays the same at a glance. */
+.glass-card { backdrop-filter: none; -webkit-backdrop-filter: none; background: linear-gradient(180deg, rgb(var(--glass-tint) / .94), rgb(var(--glass-tint) / .9)) }
+@media (pointer: coarse) {
+  header.sticky { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgb(var(--header) / .97) !important }
+  .mn-blur { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px) }
+  .dk-pill, .dk-map-head, .pa-bar { backdrop-filter: none; -webkit-backdrop-filter: none }
+  :where(:root[data-theme='dark']) .card, :root[data-theme='dark'] .dash-tile, :root[data-theme='dark'] .dash-next, :root[data-theme='dark'] .dk-card { box-shadow: 0 6px 14px -8px rgb(0 0 0 / .7) }
+  .mn-svg { filter: drop-shadow(0 6px 10px rgb(0 0 0 / .35)) }
+  .mn-glow { display: none }
+}
