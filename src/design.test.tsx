@@ -267,7 +267,7 @@ describe('round 3 (owner, Oct 2026): fit the computer screen, compact phones, st
   it('compact like LINE MAN, IG and LINE (owner, 30 Nov 2026): 15 px body, 16 px page edges, tight cards and controls, pills that wrap', () => {
     // QA, Oct 2026: a share of the visitor's own text size (15 px at the default 16 px), so a larger setting still works
     expect(css).toContain('@media (max-width: 639px) { html { font-size: calc(93.75% * var(--fs)) }') // 15 px (owner, 30 Nov 2026: "the boxes are far too big for real use"), times the text size from Settings
-    expect(css).toContain('.card { @apply border border-transparent rounded-2xl p-3.5 sm:p-4') // compact inside, no hard border (owner, 30 Nov 2026)
+    expect(css).toContain('.card { @apply border border-transparent rounded-[1.25rem] p-3.5 sm:p-4') // compact inside, no hard border (owner, 30 Nov 2026)
     expect(css).toMatch(/\.btn \{ @apply [^}]*min-h-\[36px\]/); expect(css).toMatch(/\.input \{ @apply [^}]*min-h-\[38px\]/)
     expect(src('./pages/board.tsx')).toContain("const SEG_WRAP = 'flex flex-wrap items-center gap-1.5") // phones: the rings wrap, nothing cut off (28 Nov 2026)
   })
