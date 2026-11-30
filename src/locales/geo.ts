@@ -9,7 +9,7 @@ export const geo = {
   'geo.capital': ['เมืองหลวง', '首都', 'Capital'],
   'geo.introGo': ['ดูแผนที่', '查看地图', 'Show the map'],
   'geo.zoomIn': ['ซูมเข้า', '放大', 'Zoom in'],
-  'geo.open': ['แตะเพื่อเลื่อนดูแผนที่', '点按以移动查看地图', 'Tap to move the map'],
+  'geo.open': ['แตะเพื่อเลื่อนดูแผนที่', '点击后可拖动查看地图', 'Tap to move the map'],
   'geo.close': ['ปิดแผนที่', '关闭地图', 'Close the map'],
   'geo.zoomOut': ['ซูมออก', '缩小', 'Zoom out'],
   'geo.resetView': ['กลับมุมมองเดิม', '恢复视图', 'Reset view'],

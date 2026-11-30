@@ -40,14 +40,14 @@ export const contract31 = {
   'c3.err.fail': ['อ่านไม่สำเร็จ ({why}) ลองอีกครั้ง หรือกรอกเอง', '读取失败（{why}），请重试或自己填写', 'Could not read it ({why}): try again or fill it in yourself'],
   'c3.manual': ['กรอกเอง', '自己填写', 'Fill it in myself'],
   'c3.demoRead': ['โหมดสาธิต: ไม่ได้ส่งให้ AI จริง ระบบแสดงผลอ่านตัวอย่าง', '演示模式：没有真的发给 AI，这里显示的是示例结果', 'Demo mode: nothing was sent to the AI; this is a sample reading'],
-  'c3.demo.quote': ['ลูกจ้างลาออกก่อนครบ 1 ปี ต้องจ่ายค่าปรับ 1 เดือน', '员工未满 1 年辞职须支付 1 个月工资的罚款', 'A worker who leaves before 1 year pays a fine of 1 month'],
+  'c3.demo.quote': ['ลูกจ้างลาออกก่อนครบ 1 ปี ต้องจ่ายค่าปรับ 1 เดือน', '员工未满 1 年辞职须支付 1 个月工资的罚款', 'A worker who leaves before 1 year pays a fine of 1 month’s pay'],
   'c3.demo.plain': ['ถ้าคุณอยากลาออกก่อน 1 ปี จะถูกหักเงินเดือนทั้งเดือน', '如果您 1 年内想辞职，会被扣掉一整个月的工资', 'If you want to leave before 1 year, a whole month of pay is taken'],
   'c3.demo.ask': ['รบกวนตัดข้อค่าปรับเมื่อลาออกก่อน 1 ปีออก ขอบคุณ', '请删除未满 1 年辞职须交罚款的条款，谢谢。', 'Please remove the fine for leaving before 1 year. Thank you.'],
 
   /* the answer */
   'c3.v.stop': ['ยังไม่ควรเซ็น', '暂时不要签', 'Do not sign yet'],
   'c3.v.stop.d': ['มี {n} เรื่องที่ต้องให้นายจ้างแก้ก่อน', '有 {n} 处必须先请雇主修改', '{n} thing(s) the employer must fix first'],
-  'c3.v.ask': ['เกือบพร้อม', '差不多可以了', 'Nearly ready'],
+  'c3.v.ask': ['เกือบพร้อม', '基本可以签', 'Nearly ready'],
   'c3.v.ask.d': ['มี {n} เรื่องที่ควรถามนายจ้างให้ชัดก่อนเซ็น', '有 {n} 处签字前最好问清楚', '{n} thing(s) to ask the employer before signing'],
   'c3.v.ok': ['เซ็นได้', '可以签', 'Safe to sign'],
   'c3.v.ok.d': ['สัญญาตรงกับประกาศ และไม่พบข้อที่ผิดกฎหมาย', '合同与招聘信息一致，没有发现违法条款', 'The contract matches the post and nothing illegal was found'],

@@ -5,7 +5,7 @@ import type { Msg } from './common.js'
 
 export const finish30 = {
   /* e-mail confirmation */
-  'em.resend': ['ส่งอีเมลยืนยันอีกครั้ง', '重新发送确认邮件', 'Send the confirmation e-mail again'],
+  'em.resend': ['ส่งอีเมลยืนยันอีกครั้ง', '重新发送确认邮件', 'Send the confirmation email again'],
   'em.resent': ['ส่งอีเมลยืนยันแล้ว ดูในกล่องจดหมาย (และจดหมายขยะ)', '确认邮件已发送，请查看收件箱（及垃圾邮件）', 'Sent — check your inbox (and spam)'],
 
   /* the AI reads a received message with risk signals */
@@ -19,7 +19,7 @@ export const finish30 = {
   'tidr.pick': ['เลือกรูปบัตร', '选择证件照片', 'Choose the card photo'],
   'tidr.pending': ['ส่งรูปแล้ว รอทีมตรวจ', '已发送，等待团队核查', 'Sent — waiting for the team'],
   'tidr.approved': ['ทีมตรวจรูปบัตรแล้ว: ผ่าน (ลบรูปแล้ว)', '团队已核查证件：通过（照片已删除）', 'Checked by the team: passed (photo deleted)'],
-  'tidr.rejected': ['ทีมตรวจรูปบัตรแล้ว: ไม่ผ่าน ส่งรูปใหม่ได้ (ลบรูปเดิมแล้ว)', '团队已核查证件：未通过，可重新发送（原照片已删除）', 'Checked by the team: not passed — you can send a new photo (the old one was deleted)'],
+  'tidr.rejected': ['ทีมตรวจรูปบัตรแล้ว: ไม่ผ่าน ส่งรูปใหม่ได้ (ลบรูปเดิมแล้ว)', '团队已核查证件：未通过，可重新发送（原照片已删除）', 'Checked by the team: did not pass — you can send a new photo (the old one was deleted)'],
   'tidr.fail': ['ส่งรูปไม่ได้ ลองอีกครั้ง (ต้องรัน SQL 0031 ก่อน)', '发送失败，请重试（需先运行 SQL 0031）', 'Could not send; try again (SQL 0031 must be run first)'],
   'tidr.demo': ['ในเวอร์ชันสาธิต รูปไม่ถูกส่งไปไหน', '演示版中照片不会发送到任何地方', 'In the demo the photo is not sent anywhere'],
   'tidr.adm.h': ['รูปบัตรประชาชนรอตรวจ', '待核查的身份证照片', 'Thai ID card photos to check'],
@@ -27,7 +27,7 @@ export const finish30 = {
   'tidr.adm.none': ['ไม่มีรูปบัตรรอตรวจ', '暂无待核查的证件照片', 'No card photos to check'],
   'tidr.adm.last4': ['4 ตัวท้ายที่กรอก: {n}', '填写的后 4 位：{n}', 'Last 4 typed: {n}'],
   'tidr.adm.ok': ['ผ่าน', '通过', 'Pass'],
-  'tidr.adm.no': ['ไม่ผ่าน', '不通过', 'Not pass'],
+  'tidr.adm.no': ['ไม่ผ่าน', '不通过', 'Fail'],
 
   /* the agency's own channel for the team's letter */
   'ag.channel': ['ช่องทางทางการของหน่วยงาน', '机构官方渠道', 'The agency’s official channel'],

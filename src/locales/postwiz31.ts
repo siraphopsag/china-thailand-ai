@@ -20,7 +20,7 @@ export const postwiz31 = {
   'pw.lead.contract': ['วันเริ่มงาน ระยะสัญญา และช่วงทดลองงาน', '入职日期、合同期限和试用期', 'Start date, contract length and probation'],
   'pw.lead.place': ['ไม่บังคับ แต่ช่วยให้ผู้หางานตัดสินใจได้ง่ายขึ้น', '选填，但能帮助求职者更容易做决定', 'Optional, but it helps job seekers decide'],
   'pw.lead.review': ['ดูตัวอย่างประกาศ เลือกว่าใครสมัครได้ แล้วโพสต์', '查看预览，选择谁可以申请，然后发布', 'Look at the preview, choose who may apply, then post'],
-  'pw.preview.h': ['ผู้หางานจะเห็นแบบนี้', '求职者会看到这样', 'Job seekers will see this'],
+  'pw.preview.h': ['ผู้หางานจะเห็นแบบนี้', '求职者将看到以下内容', 'Job seekers will see this'],
   'pw.preview.position': ['ชื่อตำแหน่ง', '职位名称', 'Position'],
   'pw.preview.pay': ['เงินเดือน', '月薪', 'Pay'],
   'pw.preview.hours': ['เวลาทำงาน', '工作时间', 'Hours'],

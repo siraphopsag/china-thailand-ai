@@ -6,7 +6,7 @@ export const standing29 = {
   /* stars */
   'sd.new': ['ใหม่', '新', 'New'],
   'sd.newN': ['ใหม่ · {n} รีวิว', '新 · {n} 条评价', 'New · {n} reviews'],
-  'sd.newHint': ['จะแสดงคะแนนเฉลี่ยเมื่อมีครบ 3 รีวิว', '满 3 条评价后显示平均分', 'The average shows from 3 reviews on'],
+  'sd.newHint': ['จะแสดงคะแนนเฉลี่ยเมื่อมีครบ 3 รีวิว', '满 3 条评价后显示平均分', 'The average shows once there are 3 reviews'],
   'sd.blind': ['ดาวมาจากคนที่ทำงานด้วยกันจริงเท่านั้น และแสดงเมื่อทั้งสองฝ่ายรีวิวแล้ว หรือหลังผ่านไป 14 วัน', '星级只来自真正共事过的人，双方都评价后或 14 天后才显示', 'Stars come only from people who really worked together, and show once both sides have reviewed, or after 14 days'],
 
   /* my standing */
@@ -18,11 +18,11 @@ export const standing29 = {
   'sd.warn.none': ['ยังไม่มีใบเตือน', '暂无警告', 'No warnings'],
   'sd.warn.d': ['ใบเตือนแยกจากดาว ครบ 3 ใบใน 180 วัน ทีมงานจะตรวจบัญชี และอาจระงับบัญชีได้ ไม่มีการระงับอัตโนมัติ', '警告与星级分开计算。180 天内满 3 次，团队会审核账号并可能暂停，系统不会自动暂停', 'Warnings are separate from stars. With 3 in 180 days the team reviews the account and may suspend it; nothing is suspended automatically.'],
   'sd.k.chat_contact': ['ส่งช่องทางติดต่อในแชตจนถูกยกเลิกการจับคู่', '在聊天中发送联系方式导致匹配被取消', 'Contact details in the chat ended a match'],
-  'sd.k.post_cancelled': ['ประกาศถูกยกเลิก (แชตผิดกฎครบ 3 การจับคู่)', '招聘被取消（3 次匹配因聊天违规结束）', 'A post was cancelled (3 matches ended by chat violations)'],
-  'sd.k.post_removed': ['ทีมงานลบประกาศ', '团队删除了招聘', 'The team removed a post'],
+  'sd.k.post_cancelled': ['ประกาศถูกยกเลิก (แชตผิดกฎครบ 3 การจับคู่)', '招聘信息被取消（3 次匹配因聊天违规结束）', 'A post was cancelled (3 matches ended by chat violations)'],
+  'sd.k.post_removed': ['ทีมงานลบประกาศ', '团队删除了招聘信息', 'The team removed a post'],
   'sd.k.chat_illegal': ['ทีมงานยืนยันว่าข้อความในแชตผิดกฎหมาย', '团队确认聊天内容违法', 'The team confirmed a chat message as illegal'],
   'sd.review': ['บัญชีนี้อยู่ในรายการที่ทีมงานกำลังตรวจ คุณชี้แจงได้ด้านล่าง', '此账号正在团队审核名单中，您可以在下方说明', 'This account is on the team’s review list. You can explain below.'],
-  'sd.suspended': ['บัญชีถูกระงับ ลงประกาศ ปักหมุด และสมัครงานไม่ได้ ติดต่อทีมงานได้ด้วยคำชี้แจงด้านล่าง', '账号已被暂停，无法发布、标记或申请。可通过下方说明联系团队', 'This account is suspended: no posting, pinning or applying. Reach the team with an explanation below.'],
+  'sd.suspended': ['บัญชีถูกระงับ ลงประกาศ ปักหมุด และสมัครงานไม่ได้ ติดต่อทีมงานได้ด้วยคำชี้แจงด้านล่าง', '账号已被暂停，无法发布、标记或申请。可通过下方说明联系团队', 'This account is suspended: no posting, pinning or applying. Send the team an explanation below.'],
   'sd.appeal': ['ชี้แจงต่อทีมงาน', '向团队说明', 'Explain to the team'],
   'sd.appeal.d': ['ถ้าคิดว่าได้ดาวต่ำหรือใบเตือนไม่เป็นธรรม เล่าให้ทีมงานฟัง (10–500 ตัวอักษร ห้ามใส่เบอร์ อีเมล หรือลิงก์)', '如认为星级或警告不公平，请告诉团队（10–500 字，勿填电话、邮箱或链接）', 'If you think a low rating or a warning is unfair, tell the team (10–500 characters, no phone, email or link).'],
   'sd.appeal.send': ['ส่งคำชี้แจง', '提交说明', 'Send'],
@@ -34,12 +34,12 @@ export const standing29 = {
 
   /* posts */
   'sd.cancelled': ['ยกเลิกแล้ว', '已取消', 'Cancelled'],
-  'sd.cancelled.d': ['ประกาศนี้ถูกยกเลิก เพราะแชตผิดกฎจนจบการจับคู่ครบ 3 ครั้ง ทีมงานคืนประกาศให้ได้ถ้าตรวจแล้วไม่มีปัญหา', '由于聊天违规导致 3 次匹配结束，此招聘已被取消。团队审核无问题后可恢复', 'This post was cancelled because chat violations ended 3 matches. The team can bring it back if all is well.'],
+  'sd.cancelled.d': ['ประกาศนี้ถูกยกเลิก เพราะแชตผิดกฎจนจบการจับคู่ครบ 3 ครั้ง ทีมงานคืนประกาศให้ได้ถ้าตรวจแล้วไม่มีปัญหา', '由于聊天违规导致 3 次匹配结束，此招聘信息已被取消。团队审核无问题后可恢复', 'This post was cancelled because chat violations ended 3 matches. The team can bring it back if all is well.'],
 
   /* chat */
   'sd.risk': ['ระวัง: ข้อความนี้อาจผิดกฎหมาย', '注意：此消息可能违法', 'Careful: this message may be illegal'],
   'sd.risk.passport': ['ขอเก็บหรือยึดพาสปอร์ต/บัตร', '要求保管或扣押护照/证件', 'Keeping your passport or ID'],
-  'sd.risk.fee': ['เรียกเงิน ค่าหัวคิว เงินประกัน หรือหนี้', '收取中介费、押金或债务', 'Asking for fees, a deposit or a debt'],
+  'sd.risk.fee': ['เรียกเงิน ค่าหัวคิว เงินประกัน หรือหนี้', '索要中介费、押金或让人背债', 'Asking for fees, a deposit or a debt'],
   'sd.risk.confine': ['ห้ามออกจากที่พักหรือที่ทำงาน', '不准离开住处或工作场所', 'Not letting you leave'],
   'sd.risk.scam': ['งานสแกมเมอร์ พนันออนไลน์ หรือหลอกลวง', '诈骗、网络赌博类工作', 'Scam or online-gambling work'],
   'sd.risk.threat': ['ข่มขู่หรือบังคับ', '威胁或强迫', 'Threats or force'],
@@ -58,7 +58,7 @@ export const standing29 = {
   'sd.adm.suspend': ['ระงับบัญชี', '暂停账号', 'Suspend'],
   'sd.adm.restore': ['คืนสถานะบัญชี', '恢复账号', 'Restore'],
   'sd.adm.suspended': ['ถูกระงับอยู่', '已暂停', 'Suspended'],
-  'sd.adm.suspend.confirm': ['ระงับบัญชีนี้ไหม? ลงประกาศ ปักหมุด และสมัครงานไม่ได้ ประกาศของบัญชีนี้จะถูกซ่อน บัญชียังอยู่ในรายการนี้ และกด "คืนสถานะบัญชี" ได้ทุกเมื่อ', '要暂停此账号吗？将无法发布、标记或申请，其招聘信息会被隐藏。账号仍留在此列表中，可随时点"恢复账号"。', 'Suspend this account? It cannot post, pin or apply, and its posts are hidden. It stays on this list and can be restored at any time.'],
+  'sd.adm.suspend.confirm': ['ระงับบัญชีนี้ไหม? ลงประกาศ ปักหมุด และสมัครงานไม่ได้ ประกาศของบัญชีนี้จะถูกซ่อน บัญชียังอยู่ในรายการนี้ และกด "คืนสถานะบัญชี" ได้ทุกเมื่อ', '要暂停此账号吗？将无法发布、标记或申请，其招聘信息会被隐藏。账号仍留在此列表中，可随时点“恢复账号”。', 'Suspend this account? It cannot post, pin or apply, and its posts are hidden. It stays on this list and can be restored at any time.'],
   'sd.adm.restore.confirm': ['คืนสถานะบัญชีนี้ไหม? ใช้งานได้ตามปกติ และประกาศที่ซ่อนเพราะการระงับจะกลับมา (ยกเว้นประกาศที่รอทีมตรวจ ถูกยกเลิก หรือมีรายงานค้าง)', '要恢复此账号吗？将恢复正常使用，因暂停而隐藏的招聘信息会重新显示（待审核、已取消或仍有举报的除外）。', 'Restore this account? It works as usual again, and posts hidden by the suspension come back (except those held for review, cancelled or still reported).'],
   'sd.adm.reports': ['ข้อความแชตที่ถูกรายงาน', '被举报的聊天消息', 'Reported chat messages'],
   'sd.adm.reports.none': ['ยังไม่มีข้อความที่ถูกรายงาน', '暂无被举报的消息', 'No reported messages'],

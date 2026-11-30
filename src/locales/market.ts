@@ -7,7 +7,7 @@ import type { Msg } from './common.js'
 export const market = {
   // ---------- 1. the tick after the employer's name (friends read "Verified" as "the employees are verified")
   'm.vf.tick.company': ['บริษัทนี้ยืนยันตัวตนกับระบบแล้ว', '该公司已通过平台认证', 'This company is verified'],
-  'm.vf.tick.person': ['นายจ้างบุคคลธรรมดา ยืนยันตัวตนด้วยเบอร์มือถือแล้ว', '个人雇主，已通过手机号认证', 'A private employer, verified by mobile number'],
+  'm.vf.tick.person': ['นายจ้างบุคคลธรรมดา ยืนยันตัวตนด้วยเบอร์มือถือแล้ว', '个人雇主，已通过手机号认证', 'An individual employer, verified by mobile number'],
 
   // ---------- option ก: the release levels shown as reach rings — who can see a post, never how good it is
   'm.lv.ring': ['กลุ่มที่ {n} จาก 5', '第 {n} 圈（共 5 圈）', 'Ring {n} of 5'],
@@ -20,10 +20,10 @@ export const market = {
   // ---------- 6. verifying an employer: a company or a private person
   'm.vf.kind': ['คุณเป็นนายจ้างแบบไหน', '您是哪类雇主？', 'What kind of employer are you?'],
   'm.vf.kind.company': ['บริษัท / นิติบุคคล', '公司／法人', 'A company'],
-  'm.vf.kind.person': ['บุคคลธรรมดา', '个人', 'A private person'],
+  'm.vf.kind.person': ['บุคคลธรรมดา', '个人', 'An individual'],
   'm.vf.lead.person': ['ไม่มีเลขทะเบียนบริษัทก็ยืนยันได้: ยืนยันเบอร์มือถือด้วยรหัสครั้งเดียว แล้วผู้ดูแลระบบ (ทำหน้าที่แทนหน่วยงานในต้นแบบ) จะตรวจและอนุมัติ ประกาศของนายจ้างบุคคลธรรมดาที่ยืนยันแล้วเผยแพร่ได้ถึงวงที่ 3',
     '没有企业注册号也能认证：用一次性验证码确认手机号码，再由管理员（在原型中扮演机构的角色）审核批准。已认证的个人雇主，招聘信息最多发布到第 3 圈。',
-    'No company number? Confirm a mobile number with a one-time code; an administrator (playing the agency in the prototype) then checks and approves it. A verified private employer’s posts reach ring 3 at most.'],
+    'No company number? Confirm a mobile number with a one-time code; an administrator (playing the C.A.L.L. team in the prototype) then checks and approves it. A verified individual employer’s posts reach ring 3 at most.'],
   'm.vf.country.person': ['ประเทศของเบอร์มือถือ', '手机号所属国家', 'Country of the mobile number'],
   'm.vf.phone': ['เบอร์มือถือ', '手机号码', 'Mobile number'],
   'm.vf.phone.hint.TH': ['เบอร์มือถือไทย 10 หลัก เช่น 08x-xxx-xxxx', '泰国手机号 10 位，例如 08x-xxx-xxxx', 'Thai mobile, 10 digits, e.g. 08x-xxx-xxxx'],
@@ -37,13 +37,13 @@ export const market = {
   'm.vf.codeOld': ['รหัสหมดอายุหรือกรอกผิดหลายครั้งแล้ว — ขอรหัสใหม่', '验证码已过期或错误次数过多——请重新获取', 'The code has expired or was entered wrongly too many times — get a new one'],
   'm.err.phone': ['เบอร์มือถือไม่ถูกต้อง — ตรวจจำนวนหลักและประเทศอีกครั้ง', '手机号码不正确——请检查位数和国家', 'That mobile number is not valid — check the digits and the country'],
   'm.err.code': ['รหัสไม่ถูกต้อง ลองอีกครั้ง', '验证码不正确，请重试', 'Wrong code — try again'],
-  'm.vf.verified.person': ['ยืนยันตัวบุคคลแล้ว', '已完成个人认证', 'Verified as a private person'],
-  'm.vf.asPerson': ['บุคคลธรรมดา · มือถือ ••••{d}', '个人 · 手机 ••••{d}', 'Private person · mobile ••••{d}'],
+  'm.vf.verified.person': ['ยืนยันตัวบุคคลแล้ว', '已完成个人认证', 'Verified as an individual'],
+  'm.vf.asPerson': ['บุคคลธรรมดา · มือถือ ••••{d}', '个人 · 手机 ••••{d}', 'Individual · mobile ••••{d}'],
   'm.vf.toCompanyBtn': ['เปลี่ยนวิธียืนยัน', '更改认证方式', 'Change how I am verified'],
   'm.vf.toCompany': ['มีบริษัทแล้ว? ยืนยันด้วยเลขทะเบียน ประกาศจะไปถึงทั่วประเทศและต่างประเทศ', '已有公司？用注册号认证即可开放第 4–5 圈', 'Have a company? Verify its number to open rings 4–5'],
-  'm.vf.capNote.person': ['คุณยืนยันแบบบุคคลธรรมดา ประกาศจึงเผยแพร่ได้ถึงวงที่ 3 — ยืนยันด้วยเลขทะเบียนบริษัทเพื่อเปิดวงที่ 4–5', '您以个人身份认证，招聘信息最多发布到第 3 圈——用企业注册号认证可开放第 4–5 圈', 'You are verified as a private person, so the post reaches ring 3 at most — verify a company number to open rings 4–5'],
-  'm.adm.kind.person': ['บุคคลธรรมดา', '个人', 'Private person'],
-  'm.adm.verifyPerson': ['บุคคลธรรมดา: ในต้นแบบเบอร์มือถือยืนยันด้วยรหัสแล้ว — ถ้าใช้งานจริงควรโทรกลับหรือตรวจผ่าน ThaID ก่อนอนุมัติ', '个人：原型中手机号已通过验证码确认——正式使用时应回电或通过 ThaID 核实后再批准', 'Private persons: in the prototype the mobile number was confirmed with a code — in real use, call back or check through ThaID before approving'],
+  'm.vf.capNote.person': ['คุณยืนยันแบบบุคคลธรรมดา ประกาศจึงเผยแพร่ได้ถึงวงที่ 3 — ยืนยันด้วยเลขทะเบียนบริษัทเพื่อเปิดวงที่ 4–5', '您以个人身份认证，招聘信息最多发布到第 3 圈——用企业注册号认证可开放第 4–5 圈', 'You are verified as an individual, so the post reaches ring 3 at most — verify a company number to open rings 4–5'],
+  'm.adm.kind.person': ['บุคคลธรรมดา', '个人', 'Individual'],
+  'm.adm.verifyPerson': ['บุคคลธรรมดา: ในต้นแบบเบอร์มือถือยืนยันด้วยรหัสแล้ว — ถ้าใช้งานจริงควรโทรกลับหรือตรวจผ่าน ThaID ก่อนอนุมัติ', '个人：原型中手机号已通过验证码确认——正式使用时应回电或通过 ThaID 核实后再批准', 'Individuals: in the prototype the mobile number was confirmed with a code — in real use, call back or check through ThaID before approving'],
 
   // ---------- 3. the board's top row
   'm.qb.chip.pin': ['หมุด {n}/{max}', '标记 {n}/{max}', 'Pins {n}/{max}'],
@@ -92,7 +92,7 @@ export const market = {
   'm.qb.chip.pinU': ['หมุด {n} · ไม่จำกัด', '标记 {n} · 不限', 'Pins {n} · unlimited'],
   'm.qb.chip.postU': ['ประกาศ {n} · ไม่จำกัด', '发布 {n} · 不限', 'Posts {n} · unlimited'],
   'm.adm.tab.sim': ['ข้อมูลจำลอง', '模拟数据', 'Simulated data'],
-  'm.sim.lead': ['สร้างประกาศและหมุดจำลองไว้ทดลองระบบ ทุกรายการมีป้ายเหลือง “ข้อมูลจำลอง” ผู้ใช้จึงแยกออกจากของจริงได้ · ประกาศจำลองเป็นของบัญชีผู้ดูแลระบบ (เล่นเป็นนายจ้างรับผู้สมัครได้) · หมุดจำลองอยู่ได้ 30 วัน หมดแล้วกดสร้างใหม่ได้', '创建模拟招聘信息和标记用于测试系统，每条都有黄色“模拟数据”标签，用户可与真实内容区分 · 模拟招聘信息属于管理员账户（可扮演雇主处理申请）· 模拟标记有效 30 天，过期后可再次创建', 'Make simulated posts and pins to try the system; each carries a yellow “Simulated” label, so people can tell them from real ones · simulated posts belong to the administrator account (you can play the employer and handle applicants) · simulated pins last 30 days — make new ones when they run out'],
+  'm.sim.lead': ['สร้างประกาศและหมุดจำลองไว้ทดลองระบบ ทุกรายการมีป้ายเหลือง “ข้อมูลจำลอง” ผู้ใช้จึงแยกออกจากของจริงได้ · ประกาศจำลองเป็นของบัญชีผู้ดูแลระบบ (เล่นเป็นนายจ้างรับผู้สมัครได้) · หมุดจำลองอยู่ได้ 30 วัน หมดแล้วกดสร้างใหม่ได้', '创建模拟招聘信息和标记用于测试系统，每条都有黄色“模拟数据”标签，用户可与真实内容区分 · 模拟招聘信息属于管理员账号（可扮演雇主处理申请）· 模拟标记有效 30 天，过期后可再次创建', 'Make simulated posts and pins to try the system; each carries a yellow “Simulated” label, so people can tell them from real ones · simulated posts belong to the administrator account (you can play the employer and handle applicants) · simulated pins last 30 days — make new ones when they run out'],
   'm.sim.now': ['ตอนนี้มี: ประกาศจำลอง {p} · หมุดจำลองที่ยังใช้งาน {n}', '当前：模拟招聘信息 {p} · 有效模拟标记 {n}', 'Now: {p} simulated posts · {n} active simulated pins'],
   'm.sim.starter': ['ชุดเริ่มต้น', '起始数据', 'Starter set'],
   'm.sim.starter.d': ['ประกาศ 32 รายการ + หมุด 50 หมุด หลายประเทศ หลายจังหวัด หลายสายงาน จำนวนคนและเวลาโพสต์ต่างกัน', '32 条招聘信息 + 50 个标记，覆盖多个国家、省份和行业，人数和发布时间各不相同', '32 posts + 50 pins across countries, provinces and fields, with different head counts and posting times'],
@@ -124,7 +124,7 @@ export const market = {
   'm.sys.2.p': ['ประกาศไปถึงคนไม่ตรง หรือเงียบหายไม่มีใครเห็น', '招聘信息推送给不合适的人，或无人问津', 'Posts reach the wrong people, or nobody at all'],
   'm.sys.2': ['วงกระจาย: คนที่ตรงที่สุดเห็นก่อน แล้วขยายทีละวงจนถึงนานาชาติ — วงบอกว่าใครเห็นได้ ไม่ใช่คุณภาพของงาน', '扩散圈层：最匹配的人先看到，再逐圈扩大到国际——圈层表示谁能看到，而非工作好坏', 'Reach rings: the best matches see a post first, then it widens ring by ring until it reaches every country — the ring says who can see it, not how good it is'],
   'm.sys.3.p': ['ไม่แน่ใจว่านายจ้างมีตัวตนจริง', '不确定雇主是否真实存在', 'Not sure an employer is real'],
-  'm.sys.3': ['ยืนยันตัวตนนายจ้าง: บริษัทด้วยเลขทะเบียน บุคคลธรรมดาด้วยเบอร์มือถือ ผ่านแล้วมีติ๊กหลังชื่อ', '雇主认证：公司用注册号，个人用手机号，通过后名字旁有认证标记', 'Employer verification: companies by registration number, private persons by mobile number — a tick after the name once approved'],
+  'm.sys.3': ['ยืนยันตัวตนนายจ้าง: บริษัทด้วยเลขทะเบียน บุคคลธรรมดาด้วยเบอร์มือถือ ผ่านแล้วมีติ๊กหลังชื่อ', '雇主认证：公司用注册号，个人用手机号，通过后名字旁显示认证标识', 'Employer verification: companies by registration number, individuals by mobile number — a tick after the name once approved'],
   'm.sys.4.p': ['งานหลอกและมิจฉาชีพ', '虚假招聘与诈骗', 'Fake jobs and scams'],
   'm.sys.4': ['คำเตือนบนประกาศของนายจ้างที่ยังไม่ยืนยัน ปุ่มรายงาน (3 รายงานซ่อนประกาศ) และหน้า “วิธีสังเกตงานหลอก”', '未认证雇主的招聘信息带有警示、举报按钮（3 次举报即隐藏）以及“如何识别虚假招聘”页面', 'Warnings on posts by unverified employers, a report button (3 reports hide a post) and a “spot a fake job” page'],
   'm.sys.5.p': ['ขั้นตอนเอกสารไปทำงานต่างประเทศยุ่งยาก', '出国工作的手续繁琐', 'The paperwork for working abroad is hard'],

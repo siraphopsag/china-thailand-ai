@@ -2,15 +2,15 @@ import type { Msg } from './common.js'
 /** v2 model, part 4 (owner, Nov 2026): the front system — anti-spam, job-seeker verification, special posts, chat and interviews. */
 export const v2d = {
   // ---------- anti-spam on posting
-  'm.err.dupPost': ['ประกาศนี้เหมือนประกาศที่มีอยู่แล้วเกือบทั้งหมด แก้ประกาศเดิมแทนการลงซ้ำ หรือเขียนรายละเอียดของงานนี้ใหม่', '该职位与已有职位几乎相同，请修改原职位而非重复发布，或重新填写本职位的详情', 'This post is almost the same as one already on the board. Edit the existing post instead, or write this job’s own details.'],
-  'm.err.dailyLimit': ['วันนี้ลงประกาศใหม่ครบ 5 ประกาศแล้ว ลงเพิ่มได้พรุ่งนี้', '今天已发布 5 个新职位，明天可继续发布', 'You have published 5 new posts today. You can post more tomorrow.'],
+  'm.err.dupPost': ['ประกาศนี้เหมือนประกาศที่มีอยู่แล้วเกือบทั้งหมด แก้ประกาศเดิมแทนการลงซ้ำ หรือเขียนรายละเอียดของงานนี้ใหม่', '该招聘信息与已有的招聘信息几乎相同，请修改原招聘信息，不要重复发布，或重新填写本职位的详情', 'This post is almost the same as one already on the board. Edit the existing post instead, or write this job’s own details.'],
+  'm.err.dailyLimit': ['วันนี้ลงประกาศใหม่ครบ 5 ประกาศแล้ว ลงเพิ่มได้พรุ่งนี้', '今天已发布 5 条新招聘信息，明天可继续发布', 'You have published 5 new posts today. You can post more tomorrow.'],
   'm.err.scamWords': ['ลงไม่ได้: ประกาศมีงานคาสิโน พนันออนไลน์ หรือแก๊งหลอกลวง ซึ่งผิดกฎหมายและเป็นวิธีหลอกคนไปทำงานข้ามประเทศ', '无法发布：职位涉及赌场、网络赌博或诈骗团伙，属违法行为，也是诱骗跨境务工的常见手法', 'Cannot be posted: the post offers casino, online gambling or scam-compound work, which is illegal and a common way to lure people across the border.'],
-  'm.chk.w.lure': ['ถ้อยคำคล้ายประกาศหลอก เช่น ไม่ต้องมีประสบการณ์แต่รายได้สูง โปรดเขียนงานและค่าจ้างตามจริง', '用语类似虚假招聘，例如“无需经验、高薪”，请如实填写工作内容和薪资', 'The wording looks like a fake job ad (for example "no experience, high pay"). Please describe the work and pay as they really are.'],
+  'm.chk.w.lure': ['ถ้อยคำคล้ายประกาศหลอก เช่น ไม่ต้องมีประสบการณ์แต่รายได้สูง โปรดเขียนงานและค่าจ้างตามจริง', '用语类似虚假招聘，例如“无需经验、高薪”，请如实填写工作内容和薪资', 'The wording looks like a fake job ad (for example “no experience, high pay”). Please describe the work and pay as they really are.'],
   'm.cal.k.interview': ['สัมภาษณ์', '面试', 'Interview'],
 
   // ---------- job-seeker verification
   'sv.h': ['ยืนยันตัวตนผู้หางาน', '求职者身份验证', 'Verify your identity'],
-  'sv.lead': ['สมัครงานได้ทันทีโดยไม่ต้องยืนยัน แต่เคสจะเดินต่อกับทีม C.A.L.L. ได้เมื่อยืนยันครบ 2 ขั้น นายจ้างจะเห็นป้าย "ยืนยันตัวตนแล้ว"', '无需验证即可申请职位，但须完成两步验证，案件才能由 C.A.L.L. 团队继续推进。雇主会看到“已验证身份”标识', 'You can apply without verifying, but your case moves on with the C.A.L.L. team only after both steps. Employers see a "Verified" badge.'],
+  'sv.lead': ['สมัครงานได้ทันทีโดยไม่ต้องยืนยัน แต่เคสจะเดินต่อกับทีม C.A.L.L. ได้เมื่อยืนยันครบ 2 ขั้น นายจ้างจะเห็นป้าย "ยืนยันตัวตนแล้ว"', '无需验证即可申请职位，但须完成两步验证，个案才能由 C.A.L.L. 团队继续推进。雇主会看到“已验证身份”标识', 'You can apply without verifying, but your case moves on with the C.A.L.L. team only after both steps. Employers see a “Verified” badge.'],
   'sv.s1': ['เบอร์มือถือ', '手机号码', 'Mobile number'],
   'sv.s1.done': ['ยืนยันแล้ว ลงท้าย {d}', '已验证，尾号 {d}', 'Verified, ending {d}'],
   'sv.s2': ['พาสปอร์ต', '护照', 'Passport'],
@@ -23,8 +23,8 @@ export const v2d = {
   'sv.badgeNo': ['ยังไม่ยืนยันตัวตน', '尚未验证身份', 'Not verified'],
   'sv.reset': ['ยืนยันใหม่', '重新验证', 'Verify again'],
   'sv.confirm': ['ยืนยันรหัส', '确认验证码', 'Confirm the code'],
-  'sv.needFirst.seeker': ['ยืนยันตัวตนให้ครบก่อน ทีม C.A.L.L. จึงจะรับเคสนี้ได้', '请先完成身份验证，C.A.L.L. 团队才能受理此案件', 'Verify your identity first, so the C.A.L.L. team can take this case.'],
-  'sv.needFirst.team': ['รับเคสไม่ได้จนกว่าผู้หางานจะยืนยันตัวตน', '求职者完成身份验证前无法受理案件', 'The case cannot be taken until the worker is verified.'],
+  'sv.needFirst.seeker': ['ยืนยันตัวตนให้ครบก่อน ทีม C.A.L.L. จึงจะรับเคสนี้ได้', '请先完成身份验证，C.A.L.L. 团队才能受理此个案', 'Verify your identity first, so the C.A.L.L. team can take this case.'],
+  'sv.needFirst.team': ['รับเคสไม่ได้จนกว่าผู้หางานจะยืนยันตัวตน', '求职者完成身份验证前无法受理个案', 'The case cannot be taken until the worker is verified.'],
   'sv.go': ['ไปยืนยันตัวตน', '去验证身份', 'Verify now'],
 
   // ---------- special posts
@@ -49,8 +49,8 @@ export const v2d = {
   'ch.title': ['แชตและนัดสัมภาษณ์', '聊天与面试预约', 'Chat and interview'],
   'ch.open': ['แชต / นัดสัมภาษณ์', '聊天 / 预约面试', 'Chat / interview'],
   'ch.none': ['ไม่พบแชตนี้', '未找到该匹配', 'This match was not found.'],
-  'ch.notYet': ['แชตจะเปิดเมื่อผู้หางานรับข้อเสนองานแล้ว', '求职者接受职位后才能开始聊天', 'The chat opens once the job seeker accepts the offer.'],
-  'ch.safe': ['คุยกันในระบบเพื่อความปลอดภัย เบอร์โทร LINE WeChat อีเมล และลิงก์จะถูกซ่อน ทีม C.A.L.L. ไม่ขอเงินผ่านแชต', '为安全起见请在平台内沟通，电话、LINE、微信、邮箱和链接会被隐藏。C.A.L.L. 团队不会通过聊天收取任何费用', 'Talk inside the platform to stay safe: phone numbers, LINE, WeChat, e-mail and links are hidden. The C.A.L.L. team never asks for money in chat.'],
+  'ch.notYet': ['แชตจะเปิดเมื่อผู้หางานรับข้อเสนองานแล้ว', '求职者接受录用邀请后才能开始聊天', 'The chat opens once the job seeker accepts the offer.'],
+  'ch.safe': ['คุยกันในระบบเพื่อความปลอดภัย เบอร์โทร LINE WeChat อีเมล และลิงก์จะถูกซ่อน ทีม C.A.L.L. ไม่ขอเงินผ่านแชต', '为安全起见请在平台内沟通，电话、LINE、微信、邮箱和链接会被隐藏。C.A.L.L. 团队不会通过聊天收取任何费用', 'Talk inside the platform to stay safe: phone numbers, LINE, WeChat, email and links are hidden. The C.A.L.L. team never asks for money in chat.'],
   'ch.as': ['คุยในฐานะ', '聊天身份', 'Chat as'],
   'ch.asNote': ['ในต้นแบบสลับฝ่ายได้เพื่อสาธิต', '原型中可切换身份进行演示', 'In the prototype you can switch sides for the demo'],
   'ch.side.seeker': ['ผู้หางาน', '求职者', 'Job seeker'],
@@ -75,7 +75,7 @@ export const v2d = {
   'ch.p.askExp': ['ประสบการณ์', '工作经验', 'Experience'],
   'ch.p.askExp.full': ['ช่วยเล่าประสบการณ์ทำงานที่เกี่ยวกับตำแหน่งนี้หน่อย', '请介绍一下与该职位相关的工作经验', 'Please tell us about your experience related to this job.'],
   'ch.p.sendDocs': ['เตรียมเอกสาร', '准备材料', 'Documents'],
-  'ch.p.sendDocs.full': ['กรุณาเตรียมพาสปอร์ตและผลตรวจสุขภาพ แล้วแนบในหน้าเคส', '请准备护照和体检报告，并在案件页面上传', 'Please prepare your passport and health check and attach them on the case page.'],
+  'ch.p.sendDocs.full': ['กรุณาเตรียมพาสปอร์ตและผลตรวจสุขภาพ แล้วแนบในหน้าเคส', '请准备护照和体检报告，并在个案页面上传', 'Please prepare your passport and health check and attach them on the case page.'],
   'ch.p.interviewInvite': ['ชวนสัมภาษณ์', '邀请面试', 'Interview invite'],
   'ch.p.interviewInvite.full': ['เราอยากนัดสัมภาษณ์ กรุณาเลือกเวลาที่สะดวกด้านขวา', '我们想安排面试，请在右侧选择方便的时间', 'We would like an interview. Please choose a time on the right.'],
   'ch.p.thanks': ['ขอบคุณ', '谢谢', 'Thank you'],
@@ -89,7 +89,7 @@ export const v2d = {
   'ch.p.askContract': ['สัญญาจ้าง', '劳动合同', 'Contract'],
   'ch.p.askContract.full': ['ขอดูร่างสัญญาจ้างสองภาษาก่อนตัดสินใจได้ไหม', '决定前可以先看双语合同草稿吗？', 'Can I see the two-language draft contract before I decide?'],
   'ch.iv.h': ['นัดสัมภาษณ์', '预约面试', 'Interview'],
-  'ch.iv.offerD': ['เสนอเวลาได้สูงสุด {n} ช่วง ผู้หางานจะเลือก 1 ช่วง', '最多提供 {n} 个时间段，由求职者选择其一', 'Offer up to {n} times; the job seeker picks one.'],
+  'ch.iv.offerD': ['เสนอเวลาได้สูงสุด {n} ช่วง ผู้หางานจะเลือก 1 ช่วง', '最多提供 {n} 个时间段，由求职者选择其一', 'Offer up to {n} time slots; the job seeker picks one.'],
   'ch.iv.slot': ['ช่วงเวลา {n}', '时间段 {n}', 'Time {n}'],
   'ch.iv.modeL': ['รูปแบบสัมภาษณ์', '面试方式', 'Interview type'],
   'ch.iv.mode.video': ['วิดีโอคอลในระบบ', '平台内视频通话', 'Video call in the platform'],
@@ -101,7 +101,7 @@ export const v2d = {
   'ch.iv.none': ['นายจ้างยังไม่ได้เสนอเวลาสัมภาษณ์', '雇主尚未提供面试时间', 'The employer has not offered interview times yet.'],
   'ch.iv.booked': ['นัดสัมภาษณ์แล้ว', '面试已预约', 'Interview booked'],
   'ch.iv.err.none': ['ใส่อย่างน้อย 1 ช่วงเวลา', '请至少填写一个时间', 'Enter at least one time.'],
-  'ch.iv.err.many': ['เสนอได้ไม่เกิน 3 ช่วง', '最多提供 3 个时间', 'Offer at most 3 times.'],
+  'ch.iv.err.many': ['เสนอได้ไม่เกิน 3 ช่วง', '最多提供 3 个时间', 'Offer at most 3 time slots.'],
   'ch.iv.err.past': ['เวลาที่เสนอต้องเป็นเวลาหลังจากนี้', '所选时间必须在现在之后', 'The times must be later than now.'],
   'ch.iv.err.same': ['มีช่วงเวลาซ้ำกัน', '时间有重复', 'Two times are the same.'],
 } as const satisfies Record<string, Msg>
