@@ -111,7 +111,8 @@ export function PostPage() {
       <PostHero p={p} mine={mine} badges={badges} applyTo={canApply ? 'ap-h' : undefined}
         below={<>
           {/* readers: the rings as one small bar; the post's own employer has them in full beside the applicants */}
-          {!mine && <RingBar stage={stage} level={reach ? reach.level : stage} s={s} posted={posted} groups={s.groups.length} />}
+          {/* readers no longer see the release groups (owner, 1 Dec 2026); the post's employer has them in full beside the applicants */}
+          {!mine && <p className="text-xs text-muted">{posted}</p>}
           {/* real people only: others who have this post open now, and how many are filling in the form (database mode) */}
           <div role="status" aria-live="polite" className="space-y-1 empty:hidden">
             {presence && presence.viewing > 0 && <p className="text-sm font-medium text-primary flex items-center gap-1.5"><Icon name="eye" size={16} />{t('m.live.viewing', { n: presence.viewing })}</p>}

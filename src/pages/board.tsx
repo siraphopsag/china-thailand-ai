@@ -15,7 +15,7 @@ import { MoneyInput } from '../components/money-input'
 import { Drawer } from '../components/drawer'
 import { SaveButton } from '../components/saveButton'
 import { EndlessEnd, useEndless, useFit } from '../components/pager'
-import { DemoBadge, DemoTools, Empty, LevelBadge, MAP_SIZE, ReachRings, MapLayout, Page, PinList, PostFacts, SampleBadge, SampleNote, SortToggle, TranslatedNote, UnverifiedChip, VerifyTick, useGate, useNames, useRel } from './match'
+import { DemoBadge, DemoTools, Empty, LevelBadge, MAP_SIZE, ReachRings, MapLayout, Page, PostFacts, SampleBadge, SampleNote, SortToggle, TranslatedNote, UnverifiedChip, VerifyTick, useGate, useNames, useRel } from './match'
 import { EmployerRating } from './aftercare'
 import { ReportButton } from './safety'
 import { MarketPanel } from './market'
@@ -57,7 +57,6 @@ export function BoardPage() {
   const [mSrc, setMSrc] = useState<'app' | 'open'>('app')
   const ext = useExternal(mSrc === 'open')
   const D = useDates()
-  const [pinsOpen, setPinsOpen] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   const fit = useFit()
   const gridRef = useRef<HTMLDivElement>(null)
@@ -111,7 +110,8 @@ export function BoardPage() {
     <Page title={t('m.board.title')} sub={t(seeker ? 'm.board.subSeeker' : 'm.board.subEmployer2')} fit={!cards} body="flex flex-col gap-3"
       actions={<>
         {/* owner, Oct 2026: the allowance as a small chip (the long bar took the map's room); the card/map switch right before the main button */}
-        <QuotaChip q={q} kind={seeker ? 'pin' : 'post'} open={pinsOpen} onToggle={seeker ? () => setPinsOpen((x) => !x) : undefined} />
+        {/* job seekers: the pin allowance lives on the pin page only (owner, 1 Dec 2026: the chip cluttered the board) */}
+        {!seeker && <QuotaChip q={q} kind="post" open={false} />}
         {!seeker && waiting > 0 && <NavLink to="hire?tab=mine" className="chip bg-warn-bg text-warn-fg border-warn-line min-h-[34px] !px-2.5"><Icon name="users" size={14} />{t('m.bd.waitingChip', { n: waiting })}</NavLink>}
         <div className={SEG} role="group" aria-label={t('m.bd.viewAs')}>
           {(['cards', 'map'] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={pill(view === v)} aria-label={t(v === 'cards' ? 'm.bd.view.cards' : 'm.bd.view.map')}><Icon name={v === 'cards' ? 'overview' : 'globe'} size={15} /><span className="hidden sm:inline">{t(v === 'cards' ? 'm.bd.view.cards' : 'm.bd.view.map')}</span></button>)}
@@ -119,7 +119,6 @@ export function BoardPage() {
         <NavLink to={seeker ? 'seek' : 'hire'} className="btn-primary !rounded-full" aria-label={t(seeker ? 'm.pin.go' : 'm.emp.post')}><Icon name="plus" size={16} /><span className="sm:hidden" aria-hidden>{t(seeker ? 'm.bd.pinShort' : 'm.bd.postShort')}</span><span className="hidden sm:inline">{t(seeker ? 'm.pin.go' : 'm.emp.post')}</span></NavLink>
       </>}>
       <DemoTools />
-      {seeker && pinsOpen && <section id="bd-pins" className="shrink-0 fit:max-h-[40%] fit:overflow-y-auto" aria-label={t('m.board.myPins')}><PinList /></section>}
 
       {cards && (<div className="bd-wide">
         {/* the filters and the special posts scroll away with the cards, on every screen (owner, 28 Nov 2026: what stayed on top
@@ -136,7 +135,7 @@ export function BoardPage() {
               </div>)}
             <div className={`bd-levels ${SEG_WRAP}`} role="group" aria-label={t('m.board.levels')}>
               <button type="button" aria-pressed={tab === 'all'} onClick={() => setTab('all')} className={ring(tab === 'all')}>{t('m.bd.all')}</button>
-              {LEVELS.map((l) => <button key={l} type="button" aria-pressed={tab === l} onClick={() => setTab(l)} className={ring(tab === l)} title={t('m.lv.ring', { n: l })}><ReachRings level={l} />{t(`m.lv.${l}` as never)}<span className="text-xs opacity-75">{perLevel(l)}</span></button>)}
+              {LEVELS.map((l) => <button key={l} type="button" aria-pressed={tab === l} onClick={() => setTab(l)} className={ring(tab === l)} title={t('m.lv.ring', { n: l })}>{t(`m.lv.${l}` as never)}<span className="text-xs opacity-75">{perLevel(l)}</span></button>)}
             </div>
           </div>
           <p className="text-sm text-muted sr-only sm:not-sr-only" role="status">{t('m.board.count', { n: shown.length })}</p>
@@ -306,7 +305,7 @@ function BoardCard({ post, level, reached, applied, viewer, onOpen }: { post: Po
         {fits && <span className="chip bg-primary/15 text-primary border-primary/40 text-[0.6875rem] sm:text-xs font-semibold"><Icon name="target" size={12} />{t('bd.fits')}</span>}
         {fresh && <span className="chip bg-ok-bg text-ok-fg border-ok-line text-[0.6875rem] sm:text-xs font-semibold"><Icon name="star" size={12} />{t('m.pin.new')}</span>}
         <span className={`chip text-[0.6875rem] sm:text-xs ${left === 0 ? 'bg-surface3 text-muted border-line' : left <= 1 ? 'bg-warn-bg text-warn-fg border-warn-line font-semibold' : 'bg-surface3 border-line'}`}><Icon name="users" size={12} />{left === 0 ? t('bd.full', { q: c.reserved }) : t('bd.left', { n: left })}</span>
-        <span className="chip rar rar-1 text-[0.6875rem] sm:text-xs min-w-0" title={ring}><ReachRings level={level} size={11} /><span className="sr-only">{t('m.lv.ring', { n: level })} · {ring}</span><span aria-hidden className="truncate">{t(`m.lv.${level}` as never)}</span></span>
+        {reached && <span className="chip rar rar-1 text-[0.6875rem] sm:text-xs min-w-0" title={ring}><ReachRings level={level} size={11} /><span className="sr-only">{t('m.lv.ring', { n: level })} · {ring}</span><span aria-hidden className="truncate">{t(`m.lv.${level}` as never)}</span></span>}
         {post.sample && <SampleBadge className="text-[0.6875rem] sm:text-xs shrink-0" />}{post.demo && <DemoBadge className="text-[0.6875rem] sm:text-xs shrink-0" />}
       </div>
       <p className="text-xs text-muted flex flex-wrap items-center gap-x-1.5"><Icon name="pin" size={13} />{N.place(post.country, post.province)}<span aria-hidden>·</span>{N.industry(post.industry)}<span aria-hidden>·</span>{ago(post.releasedAt)}</p>

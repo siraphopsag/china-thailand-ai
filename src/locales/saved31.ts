@@ -30,6 +30,16 @@ export const saved31 = {
   'nt.low.d': ['งานใหม่ใกล้พื้นที่ที่ปักหมุดไว้', '你标记地区附近的新职位', 'New jobs near the areas you pinned'],
   'nt.nearPin': ['ใกล้พื้นที่ที่คุณปักหมุดไว้', '在你标记的地区附近', 'Near an area you pinned'],
   'nt.emptyTier': ['ระดับนี้ยังไม่มีการแจ้งเตือน', '这个级别暂无通知', 'Nothing at this level'],
+  'an.csv.shared': ['ส่งไฟล์ {f} ไปที่เมนูแชร์ของเครื่องแล้ว', '已将 {f} 交给设备的分享菜单', 'Handed {f} to the share sheet'],
+  'an.csv.text': ['ข้อมูล CSV', 'CSV 数据', 'The CSV data'],
+  'an.csv.text.d': ['เบราว์เซอร์นี้บันทึกไฟล์ไม่ได้ กดคัดลอก แล้ววางในโน้ต อีเมล หรือ Google Sheets', '此浏览器无法保存文件。请复制后粘贴到备忘录、邮件或 Google 表格', 'This browser cannot save files. Copy it and paste it into a note, an email or Google Sheets'],
+  'an.csv.close': ['ปิด', '关闭', 'Close'],
+  'an.csv.copy': ['คัดลอก', '复制', 'Copy'],
+  'an.csv.copied': ['คัดลอกข้อมูล CSV แล้ว', '已复制 CSV 数据', 'CSV copied'],
+  // the demo tools switch
+  'dt.h': ['สำหรับการนำเสนอ', '用于演示', 'For presenting'],
+  'dt.show': ['แสดงเครื่องมือบัญชีทดลอง', '显示演示工具', 'Show the demo tools'],
+  'dt.show.d': ['แถบเร่งเวลาบนหน้าประกาศงานและหน้าโพสต์ ใช้ตอนสาธิตเท่านั้น', '职位页和帖子页上的加速时间工具，仅用于演示', 'The clock bar on the board and the post page, for demos only'],
   // the apply page
   'pa.by': ['ประกาศโดย', '发布者', 'Posted by'],
   'pa.apply': ['สมัครงานนี้', '申请这个职位', 'Apply for this job'],

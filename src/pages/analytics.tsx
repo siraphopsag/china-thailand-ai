@@ -44,6 +44,7 @@ export function AnalyticsPage() {
   const [problem, setProblem] = useState<'dbOld' | 'network' | null>(null)
   const [table, setTable] = useState(false)
   const [got, setGot] = useState('')
+  const [csvText, setCsvText] = useState<string | null>(null)
   const fit = useFit()
   const today = localDay(new Date(now).toISOString())
   const real = mode === 'remote' && isAdmin
@@ -68,13 +69,25 @@ export function AnalyticsPage() {
   const fmtN = (n: number) => new Intl.NumberFormat(locale(lang)).format(n)
   const dayLabel = (d: string) => new Intl.DateTimeFormat(locale(lang), { day: 'numeric', month: 'short' }).format(new Date(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))))
   const name = (m: Metric) => t(`m.an.m.${m}` as never)
-  const csv = () => {
+  const csv = async () => {
     if (!data) return
+    // A byte-order mark first, so Excel reads it as UTF-8.
+    const rowsN = periods(data, range).cur.length, file = `call-analytics-${range}d.csv`, body = toCsv(periods(data, range).cur)
+    setCsvText(null)
+    // phones (owner, 1 Dec 2026: "the CSV button does not work on my phone"): the phone's share sheet, to save the file to Files or send
+    // it on; where a phone can share neither files nor downloads (in-app browsers), the text itself with a copy button
+    const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+    if (touch) {
+      const f = new File(['﻿' + body], file, { type: 'text/csv' })
+      if (navigator.canShare?.({ files: [f] })) {
+        try { await navigator.share({ files: [f], title: file }); setGot(t('an.csv.shared', { f: file })); return }
+        catch (e) { if ((e as Error)?.name === 'AbortError') return }
+      }
+      setCsvText(body); setGot(''); return
+    }
+    // computers: the file goes quietly to the downloads folder; say so on the page (owner, 1 Dec 2026: "I pressed it and saw nothing")
     const a = document.createElement('a')
-    // the file goes quietly to the downloads folder; say so on the page (owner, 1 Dec 2026: "I pressed it and saw nothing"). A byte-order
-    // mark first, so Excel reads it as UTF-8.
-    const rowsN = periods(data, range).cur.length, file = `call-analytics-${range}d.csv`
-    a.href = URL.createObjectURL(new Blob(['﻿' + toCsv(periods(data, range).cur)], { type: 'text/csv;charset=utf-8' })); a.download = file
+    a.href = URL.createObjectURL(new Blob(['﻿' + body], { type: 'text/csv;charset=utf-8' })); a.download = file
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
     setGot(t('an.csv.done', { f: file, n: rowsN }))
   }
@@ -85,10 +98,18 @@ export function AnalyticsPage() {
         <div className="flex gap-1 rounded-full border border-line p-1 bg-surface" role="group" aria-label={t('m.an.range')}>
           {RANGES.map((r) => <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)} className={`min-h-[34px] px-3 rounded-full text-sm ${range === r ? 'seg-on' : 'hover:bg-surface3'}`}>{t('m.an.days', { n: r })}</button>)}
         </div>
-        <button type="button" className="btn-ghost text-sm !rounded-full" onClick={csv} disabled={!data}><Icon name="download" size={15} />{t('m.an.csv')}</button>
+        <button type="button" className="btn-ghost text-sm !rounded-full" onClick={() => void csv()} disabled={!data}><Icon name="download" size={15} />{t('m.an.csv')}</button>
         <NavLink to="backoffice" className="btn-ghost text-sm !rounded-full"><Icon name="shield" size={15} />{t('m.admin')}</NavLink>
       </>}>
       <p role="status" className="shrink-0 text-sm text-ok-fg flex items-center gap-1.5 empty:hidden">{got && <><Icon name="download" size={15} />{got}</>}</p>
+      {csvText !== null && (
+        <section className="card shrink-0 space-y-2" aria-labelledby="an-csv-h">
+          <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="an-csv-h" className="font-semibold">{t('an.csv.text')}</h2>
+            <span className="flex gap-2"><button type="button" className="btn-primary text-sm" onClick={() => { void navigator.clipboard?.writeText(csvText).then(() => setGot(t('an.csv.copied')), () => {}) }}><Icon name="documents" size={15} />{t('an.csv.copy')}</button>
+              <button type="button" className="btn-ghost text-sm" onClick={() => setCsvText(null)} aria-label={t('an.csv.close')}><Icon name="close" size={15} /></button></span></div>
+          <p className="text-xs text-muted">{t('an.csv.text.d')}</p>
+          <textarea readOnly className="input font-mono text-xs min-h-[160px]" value={csvText} onFocus={(e) => e.currentTarget.select()} aria-labelledby="an-csv-h" />
+        </section>)}
       {sample && <p role="note" className="shrink-0 text-xs text-info-fg bg-info-bg border border-info-line rounded-lg px-3 py-1.5 flex items-center gap-1.5"><Icon name="info" size={14} />{t(problem === 'dbOld' ? 'm.an.sampleDb' : problem === 'network' ? 'm.an.sampleNet' : 'm.an.sample')}</p>}
       {!data ? <p className="text-muted py-10 text-center" role="status">{t('c.loading')}</p> : (() => {
         const { cur, prev } = periods(data, range)

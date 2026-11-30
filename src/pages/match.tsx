@@ -491,6 +491,9 @@ export function ReachRings({ level, size = 14 }: { level: Level; size?: number }
 }
 export function LevelBadge({ level, reached }: { level: Level; reached?: boolean }) {
   const { t } = useI18n()
+  // job seekers do not see the release groups (owner, 1 Dec 2026: "group 5 · abroad" and the rings are the system's inner
+  // workings): only a plain "fits you" when the post matches their pin; employers keep where the post has reached
+  if (!reached) return level === 1 ? <span className="chip bg-primary/15 text-primary border-primary/40 font-semibold"><Icon name="target" size={12} />{t('bd.fits')}</span> : null
   return (
     <span className={`chip rar rar-${level}`}>
       <ReachRings level={level} /><span className="sr-only">{t('m.lv.ring', { n: level })} · </span>
@@ -593,10 +596,20 @@ export function PinList({ onRemove, onNew }: { onRemove?: (id: string) => void; 
 }
 /** a demo account's tools (owner, 27 Nov 2026: the judges try everything alone): move the clock to watch a post reach the
  *  next levels without waiting a day. Folded away, so the page reads as usual. */
+/** the demo tools stay out of sight unless switched on in Settings (owner, 1 Dec 2026: the bar at the top of the board and the post
+ * is for presenting, not for people using the app) */
+const DEMO_TOOLS = 'call.demoTools.v1', DEMO_EVT = 'call-demo-tools'
+export function useDemoToolsOn(): [boolean, (on: boolean) => void] {
+  const read = () => { try { return localStorage.getItem(DEMO_TOOLS) === '1' } catch { return false } }
+  const [on, setOn] = useState(read)
+  useEffect(() => { const f = () => setOn(read()); window.addEventListener(DEMO_EVT, f); return () => window.removeEventListener(DEMO_EVT, f) }, [])
+  return [on, (v: boolean) => { try { localStorage.setItem(DEMO_TOOLS, v ? '1' : '0') } catch { /* storage blocked */ } setOn(v); window.dispatchEvent(new Event(DEMO_EVT)) }]
+}
 export function DemoTools() {
   const { t } = useI18n()
   const { demo, st } = useMatch()
-  if (!demo) return null
+  const [on] = useDemoToolsOn()
+  if (!demo || !on) return null
   return (
     <details className="card-i !py-1 !px-2.5 text-xs shrink-0" open={st.clockHours > 0}>
       <summary className="cursor-pointer font-semibold flex items-center gap-1.5 min-h-[28px]"><Icon name="sim" size={15} className="text-warn-fg" />{t('dm.tools')}</summary>

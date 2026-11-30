@@ -322,12 +322,12 @@ describe('the board (owner, Oct 2026)', () => {
     expect(page).toContain('วิศวกรควบคุมคุณภาพ') // level 1 for my pin (Quality Control Engineer, shown in Thai)
     expect(page).toContain('ผู้ประสานงานคลังสินค้า') // level 5: over a month old, open to everyone
     expect(page).not.toContain('Front Office Manager') // Shanghai: not for me yet
-    // ring 1: the centre of the rings only (the other four faint), then the ring in words for screen readers
-    expect(page).toMatch(/class="chip rar rar-1[^"]*"[^>]*><svg[^>]*><circle[^>]*><\/circle>(<circle[^>]*opacity="0.22"><\/circle>){4}<\/svg><span class="sr-only">/)
+    // job seekers no longer see the rings on the cards (owner, 1 Dec 2026): a level-1 post says it fits instead
+    expect(page).not.toContain('class="chip rar rar-1'); expect(page).toContain(T('bd.fits'))
     expect(page).not.toMatch(/fill-current/) // no stars anywhere on the board
     expect(page).toContain(T('m.sort.new'))
-    // the allowance is a small chip (owner, Oct 2026) that opens my pins
-    expect(page).toContain(T('m.qb.chip.pin', { n: 0, max: 5 })); expect(page).toContain('aria-expanded="false" aria-controls="bd-pins"')
+    // the pin allowance is no longer on the board for job seekers (owner, 1 Dec 2026): it lives on the pin page
+    expect(page).not.toContain(T('m.qb.chip.pin', { n: 0, max: 5 }))
   })
   it('employer: my posts with the level each reached, places and reservations, and my weekly allowance', () => {
     const st = seedState(); st.role = 'employer'

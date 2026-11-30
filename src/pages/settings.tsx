@@ -6,7 +6,7 @@ import { useMatch } from '../matchData'
 import { Icon, type IconName } from '../components/icons'
 import { useConfirm } from '../components/confirm'
 import { motionOff, setMotionOff } from '../components/ui/background-paths'
-import { Page } from './match'
+import { Page, useDemoToolsOn } from './match'
 
 /**
  * Settings in the iPhone style (owner, 29 Nov 2026: "old and plain"; chosen: grouped rows with a coloured icon each, switches
@@ -45,7 +45,8 @@ export function SettingsPage() {
   const { t, lang, setLang } = useI18n()
   const { theme, toggle, accent, setAccent, textSize, setTextSize, liteMode, setLiteMode, lite, liteByAuto } = useTheme()
   const [accentMsg, setAccentMsg] = useState('')
-  const { reset, mode } = useMatch()
+  const { reset, mode, demo } = useMatch()
+  const [demoOn, setDemoOn] = useDemoToolsOn()
   const [done, setDone] = useState(false)
   const [motion, setMotion] = useState(() => !motionOff())
   const [ask, askDialog] = useConfirm()
@@ -114,6 +115,17 @@ export function SettingsPage() {
             <p className="ios-foot">{t('m.settings.lite.d')}</p>
           </section>
 
+          {/* the demo clock and tools, for presenting (owner, 1 Dec 2026): off unless switched on here */}
+          {demo && (
+            <section aria-labelledby="st-demo">
+              <h2 id="st-demo" className="ios-h">{t('dt.h')}</h2>
+              <div className="ios-group">
+                <Row icon="sim" cat="time" id="st-demo-l" label={t('dt.show')} hint={t('dt.show.d')}>
+                  <button type="button" role="switch" className="sw" aria-checked={demoOn} aria-labelledby="st-demo-l" onClick={() => setDemoOn(!demoOn)} />
+                </Row>
+              </div>
+            </section>
+          )}
           {mode === 'local' && (
             <section aria-labelledby="st-data">
               <h2 id="st-data" className="ios-h">{t('st2.g.data')}</h2>
