@@ -239,7 +239,7 @@ describe('round 3 (owner, Oct 2026): fit the computer screen, compact phones, st
         expect(cr(l['control-line'], l[s]), `${a} light control/${s}`).toBeGreaterThanOrEqual(3)
       }
       for (const s of ['page', 'surface', 'surface2', 'surface3'] as const) {
-        expect(cr([160, 164, 178], d[s]), `${a} dark muted/${s}`).toBeGreaterThanOrEqual(4.5)
+        expect(cr([170, 176, 190], d[s]), `${a} dark muted/${s}`).toBeGreaterThanOrEqual(4.5)
         expect(cr(d['control-line'], d[s]), `${a} dark control/${s}`).toBeGreaterThanOrEqual(3)
       }
     }

@@ -32,12 +32,12 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --page: 21 25 31; --surface: 32 38 46; --surface2: 38 45 54; --surface3: 49 57 68; --line: 60 69 81;
-  --control-line: 124 135 150;
-  --ink: 236 240 245; --muted: 160 170 184;
-  --primary: 142 197 245; --onprimary: 13 22 33; --brand: 30 48 66; --brandfg: 190 222 250;
-  --header: 25 30 37; --onheader: 240 241 246;
-  --hero: 30 36 45; --onhero: 240 241 246; --herotile: 40 47 57; --heroline: 70 81 96;
+  --page: 11 12 16; --surface: 52 58 72; --surface2: 38 43 55; --surface3: 58 64 78; --line: 78 85 100;
+  --control-line: 140 146 160;
+  --ink: 242 242 245; --muted: 170 176 190;
+  --primary: 142 197 245; --onprimary: 13 22 33; --brand: 40 54 72; --brandfg: 190 222 250;
+  --header: 15 16 20; --onheader: 240 241 246;
+  --hero: 34 39 50; --onhero: 240 241 246; --herotile: 50 56 70; --heroline: 80 88 104;
   --accent: 251 191 36; --onaccent: 17 19 26;
   --elev-hi: inset 0 1px 0 rgb(255 255 255 / .06);
   --card-ring: .55;
@@ -51,8 +51,8 @@
   --review-bg: 70 40 18; --review-fg: 253 186 116; --review-line: 138 78 30;
   --info-bg: 16 52 78; --info-fg: 125 211 252; --info-line: 30 100 150;
   --globe-border: 203 213 225; --globe-bg: 9 10 13; --globe-ocean: 14 15 20; --globe-land: 48 51 63; --globe-soon: 92 97 116; --globe-active: 129 140 248; --globe-line: 255 255 255; --globe-capital: 239 68 68; --pin-post: 251 191 36; --globe-route: 165 180 252; --globe-side: 55 48 163; --globe-soon-side: 58 61 76; --globe-prov: 165 180 252; --globe-pside: 79 70 229;
-  --grid-line: 160 164 178; --grid-a: .05; --glow-a: 110 160 210; --glow-b: 150 180 210; --glow-k: .12;
-  --grad-a: 225 236 248; --grad-b: 142 197 245; --cta-a: 44 96 146; --cta-b: 34 74 118; --hero-base: 24 29 36; --paths-c: 190 205 222; --paths-sheen: 214 230 248; --paths-a: .55;
+  --grid-line: 160 164 178; --grid-a: .05; --glow-a: 120 140 170; --glow-b: 140 150 170; --glow-k: .08;
+  --grad-a: 225 236 248; --grad-b: 142 197 245; --cta-a: 44 96 146; --cta-b: 34 74 118; --hero-base: 40 46 58; --paths-c: 190 205 222; --paths-sheen: 214 230 248; --paths-a: .55;
 }
 
 /* compact like LINE MAN, IG and LINE (owner, 30 Nov 2026: "the boxes are far too big for real use"): body text 15 px, times the text size from Settings */
@@ -265,7 +265,7 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
   --glass-hover: 255 255 255 / .55; --primary-hi: 99 102 241;
 }
 :root[data-theme='dark'] {
-  --glass-tint: 42 49 59; --glass-a1: .6; --glass-a2: .46; --glass-blur: 22px;
+  --glass-tint: 50 56 70; --glass-a1: .6; --glass-a2: .46; --glass-blur: 22px;
   --glass-rim-hi: .24; --glass-rim-lo: .05; --glass-spec: .14; --glass-edge-a: .14; --glass-ring: 0 0 0 / .55; --glass-shadow: .75;
   --glass-hover: 255 255 255 / .1; --primary-hi: 190 224 252;
 }
@@ -290,7 +290,7 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
 /* glass cards for short reading content (Lobby): a little more opaque than the menu so text stays easy to read (≥ 4.5:1 tested
    in the worst case over the coloured light). Forms and long-reading cards stay solid on purpose. */
 :root, :root[data-theme='light'] { --glass-card-a1: .76; --glass-card-a2: .64; --orb-a: .28 }
-:root[data-theme='dark'] { --glass-card-a1: .66; --glass-card-a2: .56; --orb-a: .2 }
+:root[data-theme='dark'] { --glass-card-a1: .66; --glass-card-a2: .56; --orb-a: .08 }
 .glass-card { position: relative; isolation: isolate; border-radius: 1rem;
   background: linear-gradient(180deg, rgb(var(--glass-tint) / var(--glass-card-a1)), rgb(var(--glass-tint) / var(--glass-card-a2)));
   backdrop-filter: blur(18px) saturate(1.7); -webkit-backdrop-filter: blur(18px) saturate(1.7);
@@ -574,8 +574,8 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
    pair is checked (muted text ≥ 4.5:1 on every surface, control borders ≥ 3:1). Status and level colours never change. */
 :root:not([data-theme='dark']):not([data-accent]) { --page: 230 231 246; --surface2: 242 243 251; --surface3: 220 222 242; --line: 202 205 235; --header: 249 249 254; --hero: 216 217 249; --heroline: 177 179 237; --glass-tint: 247 247 254; --control-line: 104 109 136;
   --glow-a: 99 102 241; --glow-b: 14 165 233; --glow-k: .22; --grad-b: 55 48 163; --hero-base: 242 243 252 }
-:root[data-theme='dark']:not([data-accent]) { --page: 21 25 31; --surface: 32 38 46; --surface2: 38 45 54; --surface3: 49 57 68; --line: 60 69 81; --header: 25 30 37; --hero: 30 36 45; --heroline: 70 81 96; --glass-tint: 42 49 59; --control-line: 124 135 150;
-  --glow-a: 110 160 210; --glow-b: 150 180 210; --glow-k: .12; --grad-b: 142 197 245; --hero-base: 24 29 36 }
+:root[data-theme='dark']:not([data-accent]) { --page: 11 12 16; --surface: 52 58 72; --surface2: 38 43 55; --surface3: 58 64 78; --line: 78 85 100; --header: 15 16 20; --hero: 34 39 50; --heroline: 80 88 104; --glass-tint: 50 56 70; --control-line: 140 146 160;
+  --glow-a: 120 140 170; --glow-b: 140 150 170; --glow-k: .08; --grad-b: 142 197 245; --hero-base: 40 46 58}
 :root:not([data-theme='dark'])[data-accent='forest'] { --page: 224 240 233; --surface2: 238 247 243; --surface3: 212 233 224; --line: 191 222 209; --header: 246 253 249; --hero: 205 232 225; --heroline: 157 208 193; --glass-tint: 244 252 247; --control-line: 97 119 121;
   --glow-a: 22 163 74; --glow-b: 20 184 166; --glow-k: .22; --grad-b: 20 83 45; --hero-base: 239 247 245 }
 :root[data-theme='dark'][data-accent='forest'] { --page: 13 23 20; --surface: 24 32 33; --surface2: 30 42 42; --surface3: 42 58 57; --line: 50 72 69; --header: 17 26 25; --hero: 25 40 43; --heroline: 61 88 94; --glass-tint: 40 56 56; --control-line: 127 148 153;
@@ -1259,23 +1259,27 @@ a.ios-row:focus-visible, button.ios-row:focus-visible { outline: 3px solid rgb(v
   background: radial-gradient(90% 55% at 32% 10%, rgb(255 255 255 / var(--gl-hi)), transparent 65%), linear-gradient(160deg, rgb(var(--cat, var(--primary)) / var(--gl-tint)), rgb(var(--cat, var(--primary)) / var(--gl-tint2)));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(var(--gl-hi) * 1.2)), inset 0 0 0 1px rgb(var(--cat, var(--primary)) / .2), inset 0 -3px 6px rgb(var(--cat, var(--primary)) / .12), 0 8px 16px -12px rgb(var(--cat, var(--primary)) / .9) }
 .dash-small.is-sos .dash-small-ic { --cat: var(--danger-fg) }
-/* dark: glass panels — translucent slate with a lit top rim and a soft light falling on the upper part */
-:where(:root[data-theme='dark']) .card, :root[data-theme='dark'] .dash-tile, :root[data-theme='dark'] .dash-next, :root[data-theme='dark'] .hero-shell {
-  background: radial-gradient(140% 70% at 20% 0%, rgb(255 255 255 / .05), transparent 55%), linear-gradient(180deg, rgb(var(--surface) / .8), rgb(var(--surface2) / .68));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .11), inset 0 -1px 0 rgb(255 255 255 / .03), 0 0 0 1px rgb(255 255 255 / .06), 0 22px 44px -26px rgb(0 0 0 / .9) }
-:root[data-theme='dark'] .dash-tile, :root[data-theme='dark'] .dash-next { border-color: transparent }
-:root[data-theme='dark'] .dash-3d { color: rgb(var(--ink)); border: 1px solid rgb(var(--primary) / .22);
-  background: radial-gradient(120% 140% at 100% 0%, rgb(var(--primary) / .22), transparent 60%), linear-gradient(135deg, rgb(var(--surface2) / .9), rgb(var(--surface) / .8));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 22px 44px -26px rgb(0 0 0 / .9) }
+/* dark, like the iPhone's widgets (owner, 30 Nov 2026: "look at the edge of each box, the roundness and the icons"): blue-grey
+   panels (the weather widget's shade) a little lighter at the top, a thin rim of light that is brightest along the top edge and fades down the sides, plain
+   white line icons on a blue-grey glass squircle (no colour blocks). The emergency button keeps its red. */
+:root[data-theme='dark'] { --rim: linear-gradient(170deg, rgb(255 255 255 / .34), rgb(255 255 255 / .12) 22%, rgb(255 255 255 / .05) 55%, rgb(255 255 255 / .12)) }
+:where(:root[data-theme='dark']) .card, :root[data-theme='dark'] .dash-tile, :root[data-theme='dark'] .dash-next, :root[data-theme='dark'] .hero-shell, :root[data-theme='dark'] .dash-3d {
+  border: 1px solid transparent;
+  background: linear-gradient(180deg, rgb(var(--surface)), rgb(var(--surface2))) padding-box, var(--rim) border-box;
+  box-shadow: 0 20px 40px -24px rgb(0 0 0 / .9) }
+:root[data-theme='dark'] .dash-3d { color: rgb(var(--ink)) }
+:root[data-theme='dark'] .dash-tile-ic, :root[data-theme='dark'] .dash-next-ic, :root[data-theme='dark'] .dash-small-ic, :root[data-theme='dark'] .ios-ic,
+:root[data-theme='dark'] .cat-ic, :root[data-theme='dark'] .dash-3d-ic { color: rgb(var(--ink)); border: 1px solid transparent;
+  background: linear-gradient(180deg, rgb(84 91 108), rgb(60 66 81)) padding-box, var(--rim) border-box; box-shadow: 0 6px 14px -8px rgb(0 0 0 / .8) }
+:root[data-theme='dark'] .dash-small.is-sos .dash-small-ic { color: rgb(var(--danger-fg)); background: linear-gradient(180deg, rgb(110 40 46), rgb(80 28 33)) padding-box, var(--rim) border-box }
 :root[data-theme='dark'] .mn-bead { color: rgb(var(--onprimary)); background: radial-gradient(70% 60% at 35% 25%, rgb(255 255 255 / .45), transparent 60%), rgb(var(--primary));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), inset 0 -3px 6px rgb(0 0 0 / .16), 0 10px 24px -10px rgb(var(--primary) / .8), 0 0 0 1px rgb(0 0 0 / .1) }
 :root[data-theme='dark'] .mn-label { color: rgb(var(--primary)) }
-:root[data-theme='dark'] .mn-glow { background: radial-gradient(closest-side, rgb(var(--primary)), transparent); opacity: .16 }
-/* buttons: a glass drop — light on the top half, a lit rim */
+:root[data-theme='dark'] .mn-glow { background: radial-gradient(closest-side, rgb(var(--primary)), transparent); opacity: .14 }
 :root[data-theme='dark'] .btn-primary { background: radial-gradient(100% 70% at 50% 0%, rgb(255 255 255 / .32), transparent 65%), rgb(var(--primary));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), inset 0 -2px 4px rgb(0 0 0 / .14), 0 10px 22px -12px rgb(var(--primary) / .9) }
-:root[data-theme='dark'] .btn-ghost, :root[data-theme='dark'] .tab:not(.tab-on) { background: linear-gradient(180deg, rgb(255 255 255 / .08), rgb(255 255 255 / .03)), rgb(var(--surface) / .6);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .1) }
+:root[data-theme='dark'] .btn-ghost, :root[data-theme='dark'] .tab:not(.tab-on) { border-color: transparent;
+  background: linear-gradient(180deg, rgb(70 77 93), rgb(52 58 72)) padding-box, var(--rim) border-box; box-shadow: none }
 /* light: the 3D banner stays a coloured band, so its icon is a clear white glass drop */
 :root:not([data-theme='dark']) .dash-3d-ic { color: #fff; background: radial-gradient(90% 55% at 32% 10%, rgb(255 255 255 / .45), transparent 65%), rgb(255 255 255 / .16);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), inset 0 0 0 1px rgb(255 255 255 / .25) }
