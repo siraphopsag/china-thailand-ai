@@ -19,7 +19,7 @@ export function Row({ icon, cat, label, hint, children, stack, id }: { icon: Ico
     <div className={`ios-row ${stack ? 'is-stack' : ''} cat-${cat}`}>
       <span className="ios-ic" aria-hidden><Icon name={icon} size={16} /></span>
       <span className="ios-label" id={id}>{label}{hint && <small>{hint}</small>}</span>
-      {children && <div className={stack ? 'w-full' : 'shrink-0'}>{children}</div>}
+      {children && <div className={stack ? 'w-full' : 'shrink-0 ml-auto'}>{children}</div>}
     </div>
   )
 }
@@ -50,7 +50,6 @@ export function SettingsPage() {
   const [motion, setMotion] = useState(() => !motionOff())
   const [ask, askDialog] = useConfirm()
   const sizeName = (s: (typeof TEXT_SIZES)[number]) => t(`m.settings.text.${s}` as never)
-  const sizeAt = TEXT_SIZES.indexOf(textSize)
   return (
     <Page title={t('m.settings.title')} sub={t('st2.sub')}>
       {/* the preview: a job card drawn with the chosen colour and text size (owner, 29 Nov 2026) */}
@@ -74,15 +73,15 @@ export function SettingsPage() {
             <Row icon={theme === 'dark' ? 'dark' : 'light'} cat="time" label={t('m.settings.theme')}>
               <Seg label={t('m.settings.theme')} value={theme} onPick={(m) => theme !== m && toggle()} options={(['light', 'dark'] as const).map((m) => ({ v: m, text: <><Icon name={m} size={15} />{t(m === 'light' ? 'm.settings.light' : 'm.settings.dark')}</> }))} />
             </Row>
-            {/* text size (owner, 27 Nov 2026): five steps on a slider between a small and a large letter */}
+            {/* text size (owner, 30 Nov 2026: "a slider feels like it does not move — we only have a few steps"): five buttons in a row,
+                each a letter at that size with its name; tap one to pick it. The letters use fixed pixels so the row never changes size. */}
             <Row icon="edit" cat="doc" label={t('m.settings.text')} hint={t('st2.size.now', { s: sizeName(textSize) })} stack>
-              <div className="flex items-center gap-3">
-                <span aria-hidden className="font-bold leading-none" style={{ fontSize: `${14 * TEXT_SCALE[TEXT_SIZES[0]]}px` }}>{t('st2.size.small')}</span>
-                <input type="range" className="size-range" min={0} max={TEXT_SIZES.length - 1} step={1} value={sizeAt} aria-label={t('m.settings.text')}
-                  aria-valuetext={sizeName(textSize)} onChange={(e) => setTextSize(TEXT_SIZES[Number(e.target.value)])} />
-                <span aria-hidden className="font-bold leading-none" style={{ fontSize: `${14 * TEXT_SCALE[TEXT_SIZES[TEXT_SIZES.length - 1]]}px` }}>{t('st2.size.small')}</span>
-              </div>
-              <p className="text-xs text-muted mt-1">{t('m.settings.text.d')}</p>
+              <div role="group" aria-label={t('m.settings.text')} className="size-pick">{TEXT_SIZES.map((s) => (
+                <button key={s} type="button" aria-pressed={textSize === s} aria-label={sizeName(s)} onClick={() => setTextSize(s)}>
+                  <span aria-hidden className="size-pick-a" style={{ fontSize: `${16 * TEXT_SCALE[s]}px` }}>{t('st2.size.small')}</span>
+                  <span aria-hidden className="size-pick-n">{sizeName(s)}</span>
+                </button>))}</div>
+              <p className="text-xs text-muted mt-1.5">{t('m.settings.text.d')}</p>
             </Row>
             {/* accent colour (owner, Oct 2026): round swatches; the name is the button's label and is said after a change */}
             <Row icon="wand" cat="people" label={t('m.settings.accent')} hint={t('st2.accent.now', { c: t(`m.accent.${accent}` as never) })} stack>

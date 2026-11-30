@@ -28,11 +28,12 @@ function html(node: ReactNode, st: MatchState): string {
 }
 
 describe('Settings in the iPhone style', () => {
-  it('grouped rows with a coloured icon, segmented controls, a 5-step text slider, round swatches, a switch and a preview', () => {
+  it('grouped rows with a coloured icon, segmented controls, five text-size buttons, round swatches, a switch and a preview', () => {
     const h = html(<SettingsPage />, seedState(NOW))
     for (const k of ['st2.g.look', 'st2.g.smooth', 'st2.g.more', 'st2.preview', 'm.settings.lang', 'm.settings.theme', 'm.settings.text', 'm.settings.accent', 'm.settings.motion', 'm.settings.lite']) expect(h, k).toContain(T(k))
     expect(h.match(/class="ios-group"/g)!.length).toBeGreaterThanOrEqual(3)
-    expect(h).toContain(`max="${TEXT_SIZES.length - 1}"`) // five steps
+    expect(h.match(/class="size-pick-a"/g)!.length).toBe(TEXT_SIZES.length) // five buttons, no slider
+    expect(h).not.toContain('type="range"')
     for (const a of ACCENTS) expect(h).toContain(`swc swatch-${a}`)
     expect(h).toContain('role="switch" class="sw"')
     for (const to of ['/help', '/member', '/privacy', '/terms']) expect(h).toContain(`href="${to}"`)

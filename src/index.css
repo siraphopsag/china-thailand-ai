@@ -1091,11 +1091,11 @@ html[data-lite] .bg-paths.is-on .bg-flow path { animation: none !important }
 .ios-h { margin: 0 0 .5rem .25rem; font-size: calc(13px * var(--fs)); font-weight: 600; letter-spacing: .02em; color: rgb(var(--muted)) }
 .ios-group { border-radius: 1rem; background: rgb(var(--surface)); box-shadow: var(--card-ring); overflow: hidden }
 /* compact rows like LINE (owner, 30 Nov 2026) */
-.ios-row { display: flex; align-items: center; gap: .7rem; min-height: 48px; padding: .45rem .85rem; position: relative }
+.ios-row { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; row-gap: .45rem; min-height: 48px; padding: .45rem .85rem; position: relative }
 .ios-row + .ios-row::before, .ios-group > li + li > .ios-row::before { content: ''; position: absolute; top: 0; right: 0; left: calc(.85rem + 28px + .7rem); border-top: 1px solid rgb(var(--line)) }
 .ios-row.is-stack { flex-wrap: wrap; row-gap: .6rem }
 .ios-ic { width: 28px; height: 28px; border-radius: .5rem; display: grid; place-items: center; flex-shrink: 0; color: #fff; background: rgb(var(--cat, var(--primary))) }
-.ios-label { flex: 1 1 auto; min-width: 0; font-weight: 500 }
+.ios-label { flex: 1 1 auto; min-width: min(5em, 100%); font-weight: 500 }
 .ios-label small { display: block; font-size: calc(12px * var(--fs)); font-weight: 400; color: rgb(var(--muted)); margin-top: 1px }
 .ios-label small[class*="line-clamp"] { display: -webkit-box }
 .ios-foot { margin: .5rem .25rem 0; font-size: calc(12.5px * var(--fs)); color: rgb(var(--muted)); line-height: 1.5 }
@@ -1116,8 +1116,15 @@ a.ios-row:focus-visible, button.ios-row:focus-visible { outline: 3px solid rgb(v
 .sw[aria-checked="true"] { background: rgb(var(--primary)); box-shadow: none }
 .sw[aria-checked="true"]::after { transform: translateX(18px) }
 .sw:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: 2px }
-/* text size: a 5-step slider between a small and a large letter */
-.size-range { flex: 1 1 auto; accent-color: rgb(var(--primary)); min-height: 32px }
+/* text size: five buttons in a row, each a letter at that size and its name (fixed pixels: the row keeps its size) */
+.size-pick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px }
+.size-pick > button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 58px; padding: 4px 2px 5px;
+  border-radius: 12px; background: rgb(var(--surface2)); box-shadow: inset 0 0 0 1px rgb(var(--line)); color: rgb(var(--ink)); transition: background-color .15s ease, box-shadow .15s ease }
+.size-pick > button[aria-pressed="true"] { background: rgb(var(--primary) / .12); box-shadow: inset 0 0 0 2px rgb(var(--primary)); color: rgb(var(--primary)) }
+.size-pick > button:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: 2px }
+.size-pick > button:active { transform: scale(.96) }
+.size-pick-a { font-weight: 700; line-height: 1 }
+.size-pick-n { font-size: 11px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100% }
 /* colour swatches as circles; the chosen one ringed, with a tick */
 .swc { width: 30px; height: 30px; border-radius: 9999px; display: grid; place-items: center; color: #fff; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); transition: transform .15s ease }
 .swc[aria-pressed="true"] { box-shadow: 0 0 0 2px rgb(var(--surface)), 0 0 0 4px rgb(var(--primary)) }
