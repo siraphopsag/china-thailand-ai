@@ -1336,3 +1336,34 @@ a.ios-row:focus-visible, button.ios-row:focus-visible { outline: 3px solid rgb(v
   .pf-wide { display: grid; grid-template-columns: 22rem minmax(0, 1fr); gap: 1rem; align-items: start }
   .pf-side { display: block; position: sticky; top: 5rem }
 }
+/* home on a computer, round 2 (owner, 1 Dec 2026: "some boxes and icons are too small"): bigger headings, icons and numbers */
+.dk-card { border-radius: 1.25rem; padding: 1.1rem 1.2rem; background: linear-gradient(180deg, rgb(var(--surface)), rgb(var(--surface2))); box-shadow: var(--elev-hi), var(--elev-2), 0 0 0 1px rgb(var(--line) / var(--card-ring)) }
+:root[data-theme='dark'] .dk-card { border: 1px solid transparent; background: linear-gradient(180deg, rgb(var(--surface)), rgb(var(--surface2))) padding-box, var(--rim) border-box; box-shadow: 0 22px 44px -24px rgb(0 0 0 / .95) }
+.dk-h { font-size: 1.125rem; font-weight: 700; line-height: 1.3 }
+.dk-stat { min-height: 112px; padding: .8rem .9rem }
+.dk-stat-ic { width: 2.4rem; height: 2.4rem }
+.dk .dk-num { font-size: 2.5rem }
+.dk-next { padding: 1rem 1.1rem; border-radius: 1.25rem }
+.dk-next .dash-next-ic { width: 3.25rem; height: 3.25rem }
+.dk-tile { min-height: 112px; padding: .9rem 1rem .8rem }
+.dk-tile .dash-tile-ic { width: 3.25rem; height: 3.25rem }
+.dk-small .dash-small-ic { width: 3.25rem; height: 3.25rem }
+.dk-small { gap: .45rem; padding: .5rem .25rem }
+.dk-row { padding: .55rem .6rem }
+.dk-more { display: flex; align-items: center; gap: .5rem; margin-top: .75rem; padding: .7rem .85rem; border-radius: 1rem; font-weight: 600; background: rgb(var(--surface3) / .55); transition: background-color .15s ease }
+.dk-more:hover { background: rgb(var(--surface3)) }
+:root[data-theme='dark'] .dk-more { background: rgb(12 14 21 / .42); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07) }
+/* the case's 9 steps across the width, each named; a line joins the dots */
+.dk-track { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: .25rem }
+.dk-track > li { position: relative; display: flex; flex-direction: column; align-items: center; gap: .45rem; text-align: center }
+.dk-track > li::before { content: ''; position: absolute; top: 1.05rem; left: -50%; right: 50%; height: 3px; border-radius: 3px; background: rgb(var(--surface3)); z-index: 0 }
+.dk-track > li:first-child::before { display: none }
+.dk-track > li.is-done::before, .dk-track > li.is-now::before { background: rgb(var(--primary)) }
+.dk-track-dot { position: relative; z-index: 1; width: 2.1rem; height: 2.1rem; border-radius: 9999px; display: grid; place-items: center; font-size: .8125rem; font-weight: 700;
+  background: rgb(var(--surface3)); color: rgb(var(--muted)); box-shadow: 0 0 0 4px rgb(var(--surface2)) }
+.dk-track > li.is-done .dk-track-dot { background: rgb(var(--primary)); color: rgb(var(--onprimary)) }
+.dk-track > li.is-now .dk-track-dot { background: rgb(var(--surface)); color: rgb(var(--primary)); box-shadow: 0 0 0 4px rgb(var(--surface2)), inset 0 0 0 2px rgb(var(--primary)), 0 0 0 7px rgb(var(--primary) / .25) }
+.dk-track-t { font-size: .8125rem; line-height: 1.25; color: rgb(var(--muted)) }
+.dk-track > li.is-done .dk-track-t { color: rgb(var(--ink)) }
+.dk-track > li.is-now .dk-track-t { color: rgb(var(--primary)); font-weight: 700 }
+.dk-more:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: 2px }

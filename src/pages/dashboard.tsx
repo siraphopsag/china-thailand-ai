@@ -168,68 +168,82 @@ export function DeskDashboard() {
   return (
     <div className="dk space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-bold leading-tight min-w-0 truncate">{t('dash.hi')}{user?.name ? `, ${user.name}` : ''}</h1>
+        <h1 className="text-2xl font-bold leading-tight min-w-0 truncate">{t('dash.hi')}{user?.name ? `, ${user.name}` : ''}</h1>
         <NavLink to="choose-role" className="dash-role shrink-0"><Icon name={seeker ? 'user' : 'business'} size={13} />{t(seeker ? 'dash.as.seeker' : 'dash.as.employer')}<span className="text-muted">· {t('dash.switch')}</span></NavLink>
       </div>
+      {/* owner, 1 Dec 2026: "some boxes and icons are too small, the home still looks odd": bigger icons and numbers, the services as
+          full tiles, the case across the whole width with every step named, no half-empty boxes */}
       <div className="grid grid-cols-2 lg:grid-cols-12 gap-3">
         {/* the map, large, with my jobs / my posts floating over it */}
         <section aria-labelledby="dk-map" className="dk-map col-span-2 lg:col-span-8 lg:row-span-2">
-          <GeoMap className="h-[340px] lg:h-full lg:min-h-[420px]" label={t('dk.map')} country={country} province={province} pins={pins} onPickCountry={(c) => { setCountry(c); setProvince(null) }} onPickProvince={setProvince} />
-          <div className="dk-map-head"><h2 id="dk-map" className="font-semibold leading-tight">{t('dk.map')}</h2><p className="text-xs text-muted">{t(seeker ? 'dk.map.seeker' : 'dk.map.employer')}</p></div>
+          <GeoMap className="h-[360px] lg:h-full lg:min-h-[440px]" label={t('dk.map')} country={country} province={province} pins={pins} onPickCountry={(c) => { setCountry(c); setProvince(null) }} onPickProvince={setProvince} />
+          <div className="dk-map-head"><h2 id="dk-map" className="dk-h leading-tight">{t('dk.map')}</h2><p className="text-sm text-muted">{t(seeker ? 'dk.map.seeker' : 'dk.map.employer')}</p></div>
           {floating.length > 0 ? (
             <ul className="dk-float">{floating.map((x) => (
-              <li key={x.id}><NavLink to={x.to} className="dk-pill"><span className="dk-dot" aria-hidden /><span className="min-w-0"><span className="block font-semibold text-sm leading-tight truncate">{x.t}</span><span className="block text-[0.6875rem] text-muted truncate">{x.d}</span></span><span className="dk-chip">{x.chip}</span></NavLink></li>))}</ul>
+              <li key={x.id}><NavLink to={x.to} className="dk-pill"><span className="dk-dot" aria-hidden /><span className="min-w-0"><span className="block font-semibold leading-tight truncate">{x.t}</span><span className="block text-xs text-muted truncate">{x.d}</span></span><span className="dk-chip">{x.chip}</span></NavLink></li>))}</ul>
           ) : <p className="dk-float dk-pill text-sm text-muted">{t('dk.map.none')}</p>}
         </section>
         {/* overview: four numbers */}
-        <section aria-labelledby="dk-ov" className="card col-span-2 md:col-span-1 lg:col-span-4">
-          <h2 id="dk-ov" className="font-semibold mb-2">{t('dk.overview')}</h2>
-          <ul className="grid grid-cols-2 gap-2">{stats.map((s) => (
+        <section aria-labelledby="dk-ov" className="dk-card col-span-2 md:col-span-1 lg:col-span-4">
+          <h2 id="dk-ov" className="dk-h mb-2.5">{t('dk.overview')}</h2>
+          <ul className="grid grid-cols-2 gap-2.5">{stats.map((s) => (
             <li key={s.k}><NavLink to={s.to} className={`dk-stat ${s.cat}`}>
-              <span className="flex items-center justify-between gap-1"><span className="text-xs text-muted leading-tight">{t(s.k as never)}</span><span className="cat-ic w-7 h-7" aria-hidden><Icon name={s.icon} size={14} /></span></span>
+              <span className="flex items-start justify-between gap-1"><span className="text-sm text-muted leading-tight">{t(s.k as never)}</span><span className="cat-ic dk-stat-ic" aria-hidden><Icon name={s.icon} size={18} /></span></span>
               <span className="dk-num">{s.v}</span>
             </NavLink></li>))}</ul>
         </section>
         {/* the next step */}
         <section aria-label={t('dash.next')} className="col-span-2 md:col-span-1 lg:col-span-4">
-          <NavLink to={next.to} className="dash-next h-full">
-            <span className="dash-next-ic"><Icon name={next.icon} size={20} /></span>
-            <span className="min-w-0 flex-1"><span className="block text-[0.6875rem] font-semibold text-primary">{t('dash.next')}</span>
-              <span className="block font-semibold leading-snug">{t(next.t as never, { n: next.n ?? 0 } as never)}</span>
-              <span className="block text-xs text-muted">{t(next.d as never)}</span></span>
-            <Icon name="right" size={16} className="text-muted shrink-0" />
+          <NavLink to={next.to} className="dash-next dk-next h-full">
+            <span className="dash-next-ic"><Icon name={next.icon} size={24} /></span>
+            <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-primary">{t('dash.next')}</span>
+              <span className="block text-[1.0625rem] font-semibold leading-snug">{t(next.t as never, { n: next.n ?? 0 } as never)}</span>
+              <span className="block text-sm text-muted">{t(next.d as never)}</span></span>
+            <Icon name="right" size={18} className="text-muted shrink-0" />
           </NavLink>
         </section>
-        {/* the case: 9 steps as a bar */}
-        <section aria-labelledby="dk-case" className="card col-span-2 md:col-span-1 lg:col-span-4 flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2"><h2 id="dk-case" className="font-semibold">{t('dk.case')}</h2>{myCase && <span className="chip bg-brand text-brandfg border-primary/30">{now ? t('dk.case.step', { n: done + 1, m: CASE_STEPS.length }) : t('dk.case.done')}</span>}</div>
-          {myCase && casePost ? <>
-            <p className="text-sm"><span className="font-semibold">{casePost.position}</span><span className="text-muted"> · {casePost.company}</span></p>
-            <ol className="dk-steps" aria-label={t('dk.case')}>{CASE_STEPS.map((s, i) => <li key={s} className={myCase.steps[s] ? 'is-done' : s === now ? 'is-now' : ''} title={t(`m.cs.s.${s}` as never)}><span className="sr-only">{i + 1}. {t(`m.cs.s.${s}` as never)}</span></li>)}</ol>
-            {now && <p className="text-xs text-muted"><span className="font-semibold text-ink">{t(`m.cs.s.${now}` as never)}</span> · {t(`m.cs.d.${now}` as never)}</p>}
-            <NavLink to="case" className="btn-ghost text-sm self-start mt-auto">{t('dk.case.open')}<Icon name="right" size={14} /></NavLink>
-          </> : <p className="text-sm text-muted">{t('dk.case.none')}</p>}
+        {/* services: full tiles, and the small shortcuts under them */}
+        <section aria-labelledby="dk-sv" className="dk-card col-span-2 lg:col-span-8">
+          <h2 id="dk-sv" className="dk-h mb-2.5">{t('dk.services')}</h2>
+          <ul className="grid grid-cols-2 xl:grid-cols-3 gap-2.5">{tiles.map((x) => (
+            <li key={x.t + x.to}><NavLink to={x.to} className={`dash-tile dk-tile ${x.cat}`}>
+              <span className="min-w-0"><span className="block font-bold leading-tight">{t(x.t as never)}</span><span className="block text-sm text-muted leading-snug mt-0.5">{t(x.d as never)}</span></span>
+              <span className="dash-tile-ic" aria-hidden><Icon name={x.icon} size={24} /></span>
+            </NavLink></li>))}</ul>
+          <ul className="grid grid-cols-5 gap-2 mt-3 pt-3 border-t border-line">{small.map((x) => (
+            <li key={x.to}><NavLink to={x.to} className={`dash-small dk-small ${x.sos ? 'is-sos' : ''}`}><span className="dash-small-ic" aria-hidden><Icon name={x.icon} size={22} /></span><span className="text-sm leading-tight text-center">{t(x.t as never)}</span></NavLink></li>))}</ul>
         </section>
         {/* the latest chats */}
-        <section aria-labelledby="dk-chats" className="card col-span-2 md:col-span-1 lg:col-span-4">
-          <div className="flex items-center justify-between gap-2 mb-1.5"><h2 id="dk-chats" className="font-semibold">{t('dk.chats')}</h2><NavLink to="chats" className="text-xs text-primary hover:underline">{t('dk.chats.all')}</NavLink></div>
+        <section aria-labelledby="dk-chats" className="dk-card col-span-2 lg:col-span-4 flex flex-col">
+          <div className="flex items-center justify-between gap-2 mb-2"><h2 id="dk-chats" className="dk-h">{t('dk.chats')}</h2><NavLink to="chats" className="text-sm text-primary hover:underline">{t('dk.chats.all')}</NavLink></div>
           {chats.length ? <ul className="space-y-1.5">{chats.map(({ a, p, side }) => (
             <li key={a.id}><NavLink to={`chat?acc=${a.id}`} className="dk-row">
-              <span aria-hidden className={`bd-av ${avatarTone(p.company)} w-9 h-9 rounded-full grid place-items-center font-bold shrink-0`}>{(side === 'seeker' ? p.company : a.seekerName ?? p.position).trim().charAt(0).toUpperCase()}</span>
-              <span className="min-w-0 flex-1"><span className="block font-semibold text-sm truncate">{side === 'seeker' ? p.company : a.seekerName ?? p.position}</span><span className="block text-xs text-muted truncate">{p.position}</span></span>
-              <Icon name="chat" size={15} className="text-muted shrink-0" />
+              <span aria-hidden className={`bd-av ${avatarTone(p.company)} w-11 h-11 rounded-full grid place-items-center text-lg font-bold shrink-0`}>{(side === 'seeker' ? p.company : a.seekerName ?? p.position).trim().charAt(0).toUpperCase()}</span>
+              <span className="min-w-0 flex-1"><span className="block font-semibold truncate">{side === 'seeker' ? p.company : a.seekerName ?? p.position}</span><span className="block text-sm text-muted truncate">{p.position}</span></span>
+              <Icon name="chat" size={18} className="text-muted shrink-0" />
             </NavLink></li>))}</ul> : <p className="text-sm text-muted">{t('dk.chats.none')}</p>}
+          {/* the 3D city fills the column under the chats (owner, 1 Dec 2026: no half-empty boxes) */}
+          <NavLink to="city3d" className="dash-3d mt-auto"><span className="min-w-0"><span className="block font-bold leading-tight">{t('t.city3d')}</span><span className="block text-sm leading-snug mt-0.5 opacity-90">{t('t.city3d.d')}</span></span><span className="dash-3d-ic" aria-hidden><Icon name="business" size={24} /></span></NavLink>
+          <NavLink to="chats" className="dk-more"><Icon name="chat" size={18} />{t('dk.chats.all')}<Icon name="right" size={16} className="ml-auto" /></NavLink>
         </section>
-        {/* services */}
-        <section aria-labelledby="dk-sv" className="card col-span-2 lg:col-span-4">
-          <h2 id="dk-sv" className="font-semibold mb-2">{t('dk.services')}</h2>
-          <ul className="grid grid-cols-3 gap-x-1 gap-y-2">{tiles.map((x) => (
-            <li key={x.t + x.to}><NavLink to={x.to} className={`dash-small ${x.cat}`}><span className="dash-small-ic" aria-hidden><Icon name={x.icon} size={19} /></span><span className="text-xs leading-tight text-center">{t(x.t as never)}</span></NavLink></li>))}</ul>
-          <ul className="grid grid-cols-5 gap-1 mt-2 pt-2 border-t border-line">{small.map((x) => (
-            <li key={x.to}><NavLink to={x.to} className={`dash-small ${x.sos ? 'is-sos' : ''}`}><span className="dash-small-ic !w-9 !h-9" aria-hidden><Icon name={x.icon} size={16} /></span><span className="text-[0.6875rem] leading-tight text-center">{t(x.t as never)}</span></NavLink></li>))}</ul>
+        {/* the case across the width: every step named, done ones ticked */}
+        <section aria-labelledby="dk-case" className="dk-card col-span-2 lg:col-span-12">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="min-w-0"><h2 id="dk-case" className="dk-h">{t('dk.case')}</h2>
+              {myCase && casePost && <p className="text-sm"><span className="font-semibold">{casePost.position}</span><span className="text-muted"> · {casePost.company}</span></p>}</div>
+            {myCase && <div className="flex items-center gap-2"><span className="chip bg-brand text-brandfg border-primary/30">{now ? t('dk.case.step', { n: done + 1, m: CASE_STEPS.length }) : t('dk.case.done')}</span>
+              <NavLink to="case" className="btn-primary text-sm">{t('dk.case.open')}<Icon name="right" size={14} /></NavLink></div>}
+          </div>
+          {myCase ? (
+            <ol className="dk-track" aria-label={t('dk.case')}>{CASE_STEPS.map((s, i) => (
+              <li key={s} className={myCase.steps[s] ? 'is-done' : s === now ? 'is-now' : ''} aria-current={s === now ? 'step' : undefined}>
+                <span className="dk-track-dot" aria-hidden>{myCase.steps[s] ? <Icon name="check" size={14} /> : i + 1}</span>
+                <span className="dk-track-t">{t(`m.cs.s.${s}` as never)}</span>
+              </li>))}</ol>
+          ) : <p className="text-sm text-muted">{t('dk.case.none')}</p>}
+          {now && <p className="text-sm text-muted mt-3"><span className="font-semibold text-ink">{t(`m.cs.s.${now}` as never)}</span> · {t(`m.cs.d.${now}` as never)}</p>}
         </section>
       </div>
-      <NavLink to="city3d" className="dash-3d"><span className="min-w-0"><span className="block font-bold leading-tight">{t('t.city3d')}</span><span className="block text-xs leading-snug mt-0.5 opacity-90">{t('t.city3d.d')}</span></span><span className="dash-3d-ic" aria-hidden><Icon name="business" size={22} /></span></NavLink>
       <details className="dash-about">
         <summary className="dash-next !shadow-none cursor-pointer list-none">
           <span className="dash-next-ic"><Icon name="info" size={18} /></span>
