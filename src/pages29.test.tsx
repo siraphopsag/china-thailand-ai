@@ -46,7 +46,7 @@ describe('Help', () => {
     expect(h).toContain(T('hp.all', { n: 16 }))
     expect(h).toContain(T('hp.a.pins', { pins: PINS_PER_WEEK, mpins: MEMBER_PINS_PER_WEEK })) // the numbers the site uses
     expect(h).toContain(T('hp.a.posts', { posts: FREE_POSTS_PER_WEEK, mposts: MEMBER_POSTS_PER_WEEK }))
-    expect(h.match(/<li class="hp-step">/g)!.length).toBe(5)
+    expect(h.match(/class="hp-step"/g)!.length).toBe(5) // each step is one row that opens its page (owner, 30 Nov 2026: like LINE)
     for (const k of ['hp.p.pdpa', 'hp.p.rights', 'hp.p.device', 'hp.p.ai', 'hp.p.terms']) expect(h, k).toContain(T(k))
     for (const to of ['/privacy', '/terms', '/safety', '/sos']) expect(h).toContain(`href="${to}"`)
     expect(h).toContain('href="tel:1694"'); expect(h).toContain('href="mailto:c.a.l.l.project00@gmail.com"')
@@ -80,5 +80,16 @@ describe('the privacy notice covers the November features (owner, 29 Nov 2026)',
     const auth = require('node:fs').readFileSync('src/auth.tsx', 'utf8') as string
     expect(auth.indexOf('removeMyPhotos(sb, user.id)')).toBeGreaterThan(-1)
     expect(auth.indexOf('removeMyPhotos(sb, user.id)')).toBeLessThan(auth.indexOf("sb.rpc('delete_my_account')")) // photos first
+  })
+})
+
+describe('signed-in home (owner, 30 Nov 2026: like LINE MAN)', () => {
+  it('a next-step row, six service tiles, four shortcuts and the three systems folded away', async () => {
+    const { Dashboard } = await import('./pages/dashboard')
+    const s = html(<Dashboard />, { ...seedState(NOW), role: 'seeker' })
+    expect(s.match(/class="dash-tile /g)!.length).toBe(6); expect(s.match(/class="dash-small[ "]/g)!.length).toBe(4)
+    expect(s).toContain(T('dash.next')); expect(s).toContain('<details class="dash-about">')
+    const e = html(<Dashboard />, { ...seedState(NOW), role: 'employer' })
+    expect(e).toContain(T('t.hire')); expect(e).toContain(T('dash.n.verify'))
   })
 })

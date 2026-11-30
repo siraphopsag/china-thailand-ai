@@ -17,7 +17,7 @@ type Cat = 'pay' | 'time' | 'home' | 'safe' | 'doc' | 'place' | 'people' | 'lang
 export function Row({ icon, cat, label, hint, children, stack, id }: { icon: IconName; cat: Cat; label: ReactNode; hint?: ReactNode; children?: ReactNode; stack?: boolean; id?: string }) {
   return (
     <div className={`ios-row ${stack ? 'is-stack' : ''} cat-${cat}`}>
-      <span className="ios-ic" aria-hidden><Icon name={icon} size={18} /></span>
+      <span className="ios-ic" aria-hidden><Icon name={icon} size={16} /></span>
       <span className="ios-label" id={id}>{label}{hint && <small>{hint}</small>}</span>
       {children && <div className={stack ? 'w-full' : 'shrink-0'}>{children}</div>}
     </div>
@@ -26,9 +26,9 @@ export function Row({ icon, cat, label, hint, children, stack, id }: { icon: Ico
 export function LinkRow({ to, icon, cat, label, hint }: { to: string; icon: IconName; cat: Cat; label: string; hint?: string }) {
   return (
     <NavLink to={to} className={`ios-row cat-${cat}`}>
-      <span className="ios-ic" aria-hidden><Icon name={icon} size={18} /></span>
+      <span className="ios-ic" aria-hidden><Icon name={icon} size={16} /></span>
       <span className="ios-label">{label}{hint && <small>{hint}</small>}</span>
-      <Icon name="next" size={18} className="ios-chev" />
+      <Icon name="right" size={16} className="ios-chev" />
     </NavLink>
   )
 }
@@ -54,22 +54,22 @@ export function SettingsPage() {
   return (
     <Page title={t('m.settings.title')} sub={t('st2.sub')}>
       {/* the preview: a job card drawn with the chosen colour and text size (owner, 29 Nov 2026) */}
-      <section className="st-preview space-y-2" aria-labelledby="st-prev">
-        <h2 id="st-prev" className="text-sm font-semibold text-muted">{t('st2.preview')}</h2>
+      <section className="st-preview space-y-1.5" aria-labelledby="st-prev">
+        <h2 id="st-prev" className="text-xs font-semibold text-muted">{t('st2.preview')}</h2>
         <div className="st-preview-card" aria-hidden>
-          <span className="ios-ic !bg-primary w-11 h-11 rounded-xl"><Icon name="meals" size={20} /></span>
-          <span className="min-w-0 flex-1"><b className="block truncate">{t('st2.preview.job')}</b><span className="block text-sm text-muted">{t('st2.preview.meta')}</span></span>
-          <span className="btn-primary !min-h-[36px] !px-3 text-sm pointer-events-none">{t('st2.preview.btn')}</span>
+          <span className="ios-ic !bg-primary !w-9 !h-9 rounded-lg"><Icon name="meals" size={17} /></span>
+          <span className="min-w-0 flex-1"><b className="block truncate">{t('st2.preview.job')}</b><span className="block text-xs text-muted truncate">{t('st2.preview.meta')}</span></span>
+          <span className="btn-primary !min-h-[30px] !px-2.5 text-xs pointer-events-none">{t('st2.preview.btn')}</span>
         </div>
-        <p className="text-xs text-muted">{t('st2.preview.d')}</p>
+        <p className="text-xs text-muted hidden sm:block">{t('st2.preview.d')}</p>
       </section>
 
-      <div className="grid lg:grid-cols-2 gap-4 items-start">
+      <div className="grid lg:grid-cols-2 gap-3 items-start">
         <section aria-labelledby="st-look">
           <h2 id="st-look" className="ios-h">{t('st2.g.look')}</h2>
           <div className="ios-group">
-            <Row icon="language" cat="lang" label={t('m.settings.lang')} stack>
-              <Seg full label={t('m.settings.lang')} value={lang} onPick={setLang} options={LANGS.map((l) => ({ v: l.id, text: l.label, lang: l.html }))} />
+            <Row icon="language" cat="lang" label={t('m.settings.lang')}>
+              <Seg label={t('m.settings.lang')} value={lang} onPick={setLang} options={LANGS.map((l) => ({ v: l.id, text: l.label, lang: l.html }))} />
             </Row>
             <Row icon={theme === 'dark' ? 'dark' : 'light'} cat="time" label={t('m.settings.theme')}>
               <Seg label={t('m.settings.theme')} value={theme} onPick={(m) => theme !== m && toggle()} options={(['light', 'dark'] as const).map((m) => ({ v: m, text: <><Icon name={m} size={15} />{t(m === 'light' ? 'm.settings.light' : 'm.settings.dark')}</> }))} />
@@ -86,10 +86,10 @@ export function SettingsPage() {
             </Row>
             {/* accent colour (owner, Oct 2026): round swatches; the name is the button's label and is said after a change */}
             <Row icon="wand" cat="people" label={t('m.settings.accent')} hint={t('st2.accent.now', { c: t(`m.accent.${accent}` as never) })} stack>
-              <div role="group" aria-label={t('m.settings.accent')} className="flex flex-wrap gap-3 py-1">{ACCENTS.map((a) => (
+              <div role="group" aria-label={t('m.settings.accent')} className="flex flex-wrap gap-2.5 py-0.5">{ACCENTS.map((a) => (
                 <button key={a} type="button" aria-pressed={accent === a} aria-label={t(`m.accent.${a}` as never)} title={t(`m.accent.${a}` as never)}
                   onClick={() => { setAccent(a); setAccentMsg(t('m.settings.accentDone', { c: t(`m.accent.${a}` as never) })) }}
-                  className={`swc swatch-${a}`}>{accent === a && <Icon name="check" size={18} />}</button>))}</div>
+                  className={`swc swatch-${a}`}>{accent === a && <Icon name="check" size={15} />}</button>))}</div>
               <p className="text-xs text-muted mt-1">{t('m.settings.accent.d')}</p>
               <p role="status" className="sr-only">{accentMsg}</p>
             </Row>
@@ -97,7 +97,7 @@ export function SettingsPage() {
           <p className="ios-foot">{t('st2.foot.look')}</p>
         </section>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           <section aria-labelledby="st-smooth">
             <h2 id="st-smooth" className="ios-h">{t('st2.g.smooth')}</h2>
             <div className="ios-group">

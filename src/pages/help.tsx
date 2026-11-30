@@ -56,75 +56,72 @@ export function HelpPage() {
   return (
     <Page title={t('m.help.title')} sub={t('hp.intro')}>
       {/* search and topics */}
-      <section className="hp-hero space-y-4" aria-label={t('hp.search.label')}>
+      <section className="hp-hero space-y-2.5" aria-label={t('hp.search.label')}>
         <label className="hp-search">
-          <Icon name="search" size={20} className="text-muted shrink-0" />
+          <Icon name="search" size={17} className="text-muted shrink-0" />
           <span className="sr-only">{t('hp.search.label')}</span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('hp.search')} enterKeyHint="search" />
-          {q && <button type="button" onClick={() => setQ('')} className="shrink-0 grid place-items-center w-9 h-9 rounded-full hover:bg-surface3" aria-label={t('hp.clear')}><Icon name="close" size={16} /></button>}
+          {q && <button type="button" onClick={() => setQ('')} className="shrink-0 grid place-items-center w-8 h-8 rounded-full hover:bg-surface3" aria-label={t('hp.clear')}><Icon name="close" size={16} /></button>}
         </label>
         <div role="group" aria-label={t('hp.topics')} className="hp-chips">
           <button type="button" className="hp-chip !pl-3.5" aria-pressed={topic === null} onClick={() => setTopic(null)}>{t('hp.t.all')}</button>
           {TOPICS.map((x) => (
             <button key={x.k} type="button" className={`hp-chip cat-${x.cat}`} aria-pressed={topic === x.k} onClick={() => setTopic(topic === x.k ? null : x.k)}>
-              <span className="cat-ic" aria-hidden><Icon name={x.icon} size={15} /></span>{t(`hp.t.${x.k}` as never)}
+              <span className="cat-ic" aria-hidden><Icon name={x.icon} size={13} /></span>{t(`hp.t.${x.k}` as never)}
             </button>))}
         </div>
       </section>
 
       <div className="grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4 items-start">
         {/* frequently asked questions, folding */}
-        <section aria-labelledby="hp-faq" className="space-y-3">
+        <section aria-labelledby="hp-faq" className="space-y-2">
           <div className="flex items-end justify-between gap-3">
             <h2 id="hp-faq" className="h2">{topic ? t(`hp.t.${topic}` as never) : t('hp.faq')}</h2>
             <p role="status" className="text-sm text-muted">{searching ? t('hp.found', { n: shown.length }) : ''}</p>
           </div>
           {shown.length === 0
             ? <p className="hp-pol text-muted">{t('hp.none')}</p>
-            : <div className="space-y-2.5">{list.map((f) => { const c = catOf(f.topic); return (
+            : <div className="space-y-2"><div className="hp-list">{list.map((f) => { const c = catOf(f.topic); return (
               <details key={f.k} className={`hp-qa cat-${c.cat}`} open={searching && shown.length <= 3}>
-                <summary><span className="cat-ic" aria-hidden><Icon name={c.icon} size={15} /></span><span className="min-w-0">{f.q}</span><Icon name="down" size={18} className="hp-chev" /></summary>
+                <summary><span className="cat-ic" aria-hidden><Icon name={c.icon} size={13} /></span><span className="min-w-0">{f.q}</span><Icon name="down" size={16} className="hp-chev" /></summary>
                 <p>{f.a}</p>
-              </details>) })}
-              {short && shown.length > list.length && <button type="button" className="btn-ghost w-full justify-center" onClick={() => setAll(true)}>{t('hp.all', { n: shown.length })}<Icon name="down" size={16} /></button>}</div>}
+              </details>) })}</div>
+              {short && shown.length > list.length && <button type="button" className="btn-ghost w-full justify-center text-sm" onClick={() => setAll(true)}>{t('hp.all', { n: shown.length })}<Icon name="down" size={16} /></button>}</div>}
         </section>
 
         {/* first steps, by role */}
-        <section aria-labelledby="hp-steps" className="card space-y-3">
+        <section aria-labelledby="hp-steps" className="card space-y-2">
           <h2 id="hp-steps" className="h2">{t('hp.steps')}</h2>
           <div role="group" aria-label={t('hp.as')} className="segc is-full">
             {(['seeker', 'employer'] as const).map((r) => <button key={r} type="button" aria-pressed={as === r} onClick={() => setAs(r)}><Icon name={r === 'seeker' ? 'user' : 'business'} size={15} />{t(`hp.as.${r}`)}</button>)}
           </div>
           <ol className="hp-steps">{STEPS[as].map((s, i) => (
-            <li key={s.k} className="hp-step">
+            <li key={s.k}><NavLink to={s.to} className="hp-step" aria-label={`${i + 1}. ${t(`hp.${s.k}` as never)} · ${t('hp.go')}`}>
               <span className="hp-num" aria-hidden>{i + 1}</span>
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="font-semibold"><span className="sr-only">{i + 1}. </span>{t(`hp.${s.k}` as never)}</p>
-                <p className="text-sm text-muted">{t(`hp.${s.k}.d` as never)}</p>
-                <NavLink to={s.to} className="inline-flex items-center gap-1 text-sm font-semibold text-primary min-h-[32px]">{t('hp.go')}<Icon name="next" size={15} /></NavLink>
-              </div>
-            </li>))}
+              <span className="min-w-0 flex-1"><span className="block font-semibold text-[0.875rem] leading-snug">{t(`hp.${s.k}` as never)}</span>
+                <span className="block text-xs text-muted line-clamp-1">{t(`hp.${s.k}.d` as never)}</span></span>
+              <Icon name="right" size={15} className="text-muted shrink-0" />
+            </NavLink></li>))}
           </ol>
         </section>
       </div>
 
       {/* the app's policies, in short, with links to the full pages (owner, 29 Nov 2026: privacy law such as the PDPA) */}
-      <section aria-labelledby="hp-pol" className="space-y-3">
+      <section aria-labelledby="hp-pol" className="space-y-2">
         <div><h2 id="hp-pol" className="h2">{t('hp.p.h')}</h2><p className="text-sm text-muted mt-0.5">{t('hp.p.sub')}</p></div>
-        <ul className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">{POLICIES.map((p) => (
-          <li key={p.k} className={`hp-pol cat-${p.cat}`}>
-            <span className="flex items-center gap-2.5"><span className="cat-ic w-9 h-9" aria-hidden><Icon name={p.icon} size={17} /></span><b className="leading-snug">{t(`hp.p.${p.k}` as never)}</b></span>
-            <p className="text-sm text-muted leading-relaxed">{t(`hp.p.${p.k}.d` as never)}</p>
-            {p.to && <NavLink to={p.to} className="mt-auto inline-flex items-center gap-1 text-sm font-semibold cat-fg min-h-[32px]">{t('hp.p.more')}<Icon name="next" size={15} /></NavLink>}
-          </li>))}
+        {/* owner, 30 Nov 2026 (like LINE): one list of rows, the summary in two lines, the full page one tap away */}
+        <ul className="ios-group grid lg:grid-cols-2">{POLICIES.map((p) => {
+          const inner = <><span className="ios-ic" aria-hidden><Icon name={p.icon} size={16} /></span><span className="ios-label">{t(`hp.p.${p.k}` as never)}<small className="line-clamp-2">{t(`hp.p.${p.k}.d` as never)}</small></span>{p.to && <Icon name="right" size={16} className="ios-chev" />}</>
+          return <li key={p.k} className="contents">{p.to ? <NavLink to={p.to} className={`ios-row cat-${p.cat}`} aria-label={`${t(`hp.p.${p.k}` as never)} · ${t('hp.p.more')}`}>{inner}</NavLink> : <div className={`ios-row cat-${p.cat}`}>{inner}</div>}</li>
+        })}
         </ul>
         <p className="text-xs text-muted flex items-start gap-1.5"><Icon name="info" size={14} className="mt-0.5 shrink-0" />{t('hp.p.proto')}</p>
       </section>
 
       {/* contact and emergency */}
-      <section aria-labelledby="hp-c" className="hp-contact space-y-3">
-        <h2 id="hp-c" className="h2 flex items-center gap-2"><Icon name="alert" size={20} className="text-danger-fg" />{t('hp.c.h')}</h2>
-        <div className="grid md:grid-cols-2 gap-3">
+      <section aria-labelledby="hp-c" className="hp-contact space-y-2">
+        <h2 id="hp-c" className="h2 flex items-center gap-2"><Icon name="alert" size={18} className="text-danger-fg" />{t('hp.c.h')}</h2>
+        <div className="grid md:grid-cols-2 gap-2">
           <nav className="ios-group" aria-label={t('hp.c.h')}>
             <LinkRow to="sos" icon="alert" cat="safe" label={t('hp.c.sos')} hint={t('hp.c.sos.d')} />
             <LinkRow to="safety" icon="shield" cat="place" label={t('hp.c.safety')} hint={t('hp.c.safety.d')} />
