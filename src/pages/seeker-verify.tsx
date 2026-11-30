@@ -122,9 +122,9 @@ export function SeekerVerifyCard() {
     <section id="seeker-verify" className="card space-y-3" aria-labelledby="sv-h">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="sv-h" className="h2 flex items-center gap-2"><Icon name="personCheck" size={18} className="text-primary" />{t('sv.h')}</h2><LevelChip level={seekerLevel(v)} /></div>
       <p className="text-sm text-muted">{t('sv.lead')}</p>
-      <ol className="grid sm:grid-cols-2 gap-2">
-        <li className={`rounded-xl border p-2.5 text-sm ${v ? 'border-ok-line bg-ok-bg text-ok-fg' : 'border-line'}`}><b>1 · {t('sv.s1')}</b><br />{v ? t('sv.s1.done', { d: v.phone4 }) : t('mid.st.todo')}</li>
-        <li className={`rounded-xl border p-2.5 text-sm ${v?.passport ? 'border-ok-line bg-ok-bg text-ok-fg' : 'border-line'}`}><b>2 · {t('sv.s2')}</b><br />{v?.passport ? t('sv.s2.done', { d: v.passport.last4, e: N.day(v.passport.expiry) }) : t('mid.st.todo')}</li>
+      <ol className="grid grid-cols-2 gap-2">
+        <li className={`rounded-lg border px-2.5 py-1.5 text-[0.8125rem] leading-snug ${v ? 'border-ok-line bg-ok-bg text-ok-fg' : 'border-line'}`}><b>1 · {t('sv.s1')}</b><br />{v ? t('sv.s1.done', { d: v.phone4 }) : t('mid.st.todo')}</li>
+        <li className={`rounded-lg border px-2.5 py-1.5 text-[0.8125rem] leading-snug ${v?.passport ? 'border-ok-line bg-ok-bg text-ok-fg' : 'border-line'}`}><b>2 · {t('sv.s2')}</b><br />{v?.passport ? t('sv.s2.done', { d: v.passport.last4, e: N.day(v.passport.expiry) }) : t('mid.st.todo')}</li>
       </ol>
       {/* a demo account: the phone and the sample passport in one tap (owner, 27 Nov 2026) */}
       {demo && !isVerifiedSeeker(v) && (

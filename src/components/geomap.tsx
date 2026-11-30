@@ -450,7 +450,7 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
   const map = (
     <div ref={box} className={`relative overflow-hidden map-ocean ${open ? 'map-full' : `rounded-2xl border border-line ${className}`} ${moving ? 'is-moving' : ''} ${still ? 'is-still' : ''}`}
       {...(open ? { role: 'dialog', 'aria-modal': true, 'aria-label': label } : {})}>
-      {failed && <p className="absolute inset-0 grid place-items-center p-6 text-center" role="alert">{t('geo.error')}</p>}
+      {failed && <p className="absolute inset-0 grid place-items-center p-4 text-center" role="alert">{t('geo.error')}</p>}
       {!data && !failed && <p className="absolute inset-0 grid place-items-center" role="status"><span className="flex items-center gap-2"><Icon name="globe" size={18} className="animate-pulse text-primary" />{t('geo.loading')}</span></p>}
       {data && (
         <div className="map-tilt map-stage" style={{ transform: `perspective(${perspectiveFor(w)}px) rotateX(${tilt}deg) scale(${scaleFor(tilt)})` }}>

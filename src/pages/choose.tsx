@@ -23,20 +23,21 @@ export function ChooseRolePage() {
   const { t, lang } = useI18n()
   const { setRole, mode } = useMatch()
   return (
-    <div className="max-w-4xl mx-auto space-y-6 py-4">
+    <div className="max-w-4xl mx-auto space-y-4 py-4">
       <div className="text-center">
         <h1 className="h1">{t('m.role.title')}</h1>
         <p className="text-muted mt-1">{t('m.role.sub')}</p>
       </div>
-      <ul className="grid md:grid-cols-2 auto-rows-fr gap-5">{ROLES.map((r) => (
-        <li key={r.role} className={`glass-card role-card role-${r.role} p-6 flex flex-col gap-4`}>
-          <span className="role-drop w-14 h-14" aria-hidden><Icon name={r.icon} size={26} /></span>
-          <div>
-            <h2 id={`role-${r.role}-t`} className="text-2xl font-bold">{t(`m.role.${r.role}`)}{lang !== 'en' && <span className="text-base font-medium text-muted" lang="en"> ({r.en})</span>}</h2>
-            <p id={`role-${r.role}-d`} className="text-muted mt-1">{t(`m.role.${r.role}.d`)}</p>
-          </div>
-          <ul className="space-y-2.5 text-sm">{([1, 2, 3, 4] as const).map((n) => (
-            <li key={n} className="flex items-start gap-2.5"><Icon name="check" size={17} className="role-tick shrink-0 mt-0.5" />{t(`m.role.${r.role}.p${n}`)}</li>))}</ul>
+      <ul className="grid md:grid-cols-2 auto-rows-fr gap-3">{ROLES.map((r) => (
+        <li key={r.role} className={`glass-card role-card role-${r.role} p-3.5 sm:p-4 flex flex-col gap-2.5 sm:gap-3`}>
+          <div className="flex items-center gap-3">
+          <span className="role-drop w-10 h-10 sm:w-12 sm:h-12 shrink-0" aria-hidden><Icon name={r.icon} size={20} /></span>
+          <div className="min-w-0">
+            <h2 id={`role-${r.role}-t`} className="text-lg sm:text-xl font-bold leading-tight">{t(`m.role.${r.role}`)}{lang !== 'en' && <span className="text-sm font-medium text-muted" lang="en"> ({r.en})</span>}</h2>
+            <p id={`role-${r.role}-d`} className="text-muted text-sm">{t(`m.role.${r.role}.d`)}</p>
+          </div></div>
+          <ul className="space-y-1 text-[0.8125rem]">{([1, 2, 3, 4] as const).map((n) => (
+            <li key={n} className="flex items-start gap-2"><Icon name="check" size={15} className="role-tick shrink-0 mt-0.5" />{t(`m.role.${r.role}.p${n}`)}</li>))}</ul>
           <button type="button" className="role-cta mt-auto" aria-describedby={`role-${r.role}-d`} onClick={async () => { if (mode === 'signedOut' || mode === 'loading') { rememberNext(r.to, r.role); go(`login?next=${r.to}`); return } await setRole(r.role); go(r.to) }}>
             {t(`m.role.start.${r.role}`)}<Icon name="next" size={18} className="role-arrow" />
           </button>

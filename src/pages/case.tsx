@@ -321,7 +321,7 @@ export function CaseLink({ c }: { c: Case }) {
 /* ================= employer verification ================= */
 /** the code is good for 5 minutes and 5 tries; then a new one is needed */
 const CODE_LIFE_MS = 5 * 60_000, CODE_TRIES = 5
-const pick = (on: boolean) => `min-h-[44px] px-4 rounded-lg border ${on ? 'border-primary bg-brand text-brandfg font-semibold' : 'border-control hover:bg-surface3'}`
+const pick = (on: boolean) => `min-h-[38px] px-4 rounded-lg border ${on ? 'border-primary bg-brand text-brandfg font-semibold' : 'border-control hover:bg-surface3'}`
 /**
  * An employer gets verified as a company (registration number) or — without one — as a private person (owner, Oct 2026,
  * option ก): a mobile number confirmed with a one-time code, then the agency approves. Only the last 4 digits leave the browser.

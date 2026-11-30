@@ -55,12 +55,13 @@
   --grad-a: 165 180 252; --grad-b: 125 211 252; --cta-a: 79 70 229; --cta-b: 37 99 235; --hero-base: 11 11 18; --paths-c: 255 255 255; --paths-sheen: 224 231 255; --paths-a: 1;
 }
 
-html { scroll-behavior: smooth; --fs: 1; font-size: calc(100% * var(--fs)) }
+/* compact like LINE MAN, IG and LINE (owner, 30 Nov 2026: "the boxes are far too big for real use"): body text 15 px, times the text size from Settings */
+html { scroll-behavior: smooth; --fs: 1; font-size: calc(93.75% * var(--fs)) }
 /* text size from Settings (owner, 27 Nov 2026): rem-based sizes follow the root, fixed ones multiply by --fs */
 html[data-text="sm"] { --fs: .9 } html[data-text="lg"] { --fs: 1.15 } html[data-text="xl"] { --fs: 1.3 } html[data-text="xxl"] { --fs: 1.5 }
 /* grid children may shrink below their content width (prevents horizontal overflow with long Thai/CJK lines) */
 .grid > * { min-width: 0 }
-body { font-family: "Noto Sans Thai","Sarabun","Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif; line-height: 1.65; overflow-wrap: break-word;
+body { font-family: "Noto Sans Thai","Sarabun","Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif; line-height: 1.5; overflow-wrap: break-word;
   background-color: rgb(var(--page)); color: rgb(var(--ink)); transition: background-color .25s ease, color .25s ease;
   /* depth behind everything: soft pools of indigo and sky light across the whole screen (they fade out before any edge, so
      nothing looks cut) and a faint dot texture, fixed while the page scrolls. Glass cards on any page show this light. */
@@ -89,14 +90,14 @@ h1[tabindex="-1"]:focus { outline: none }
 
 @layer components {
   /* raised panel: a lighter top edge, a slight vertical gradient and a two-step shadow */
-  /* owner, 29 Nov 2026 (like the big apps): no hard border, a soft shadow and a faint ring, more room inside */
-  .card { @apply border border-transparent rounded-[1.25rem] p-5 sm:p-6 transition-[border-color,box-shadow,transform] duration-200;
+  /* no hard border, a soft shadow and a faint ring; compact inside (owner, 30 Nov 2026) */
+  .card { @apply border border-transparent rounded-2xl p-3.5 sm:p-4 transition-[border-color,box-shadow,transform] duration-200;
     background: linear-gradient(180deg, rgb(var(--surface)), rgb(var(--surface2))); box-shadow: var(--elev-hi), var(--elev-2), 0 0 0 1px rgb(var(--line) / var(--card-ring)) }
   .card-hover { @apply hover:border-primary/50 hover:-translate-y-0.5; }
   .card-hover:hover { box-shadow: var(--elev-hi), var(--elev-3) }
   /* inset well for secondary content inside a card */
-  .card-i { @apply border border-line/60 rounded-2xl p-3.5; background: rgb(var(--surface3) / .5); box-shadow: inset 0 1px 2px rgb(0 0 0 / .05) }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-transparent px-3.5 sm:px-4 py-2 font-medium leading-[1.375rem] min-h-[40px] transition duration-150 active:scale-[.98] disabled:cursor-not-allowed disabled:active:scale-100 }
+  .card-i { @apply border border-line/60 rounded-xl p-3; background: rgb(var(--surface3) / .5); box-shadow: inset 0 1px 2px rgb(0 0 0 / .05) }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-transparent px-3 sm:px-3.5 py-1.5 font-medium leading-[1.3rem] min-h-[36px] transition duration-150 active:scale-[.98] disabled:cursor-not-allowed disabled:active:scale-100 }
   .btn-primary { @apply btn text-onprimary hover:-translate-y-px; background: linear-gradient(180deg, rgb(255 255 255 / .14), transparent 60%), rgb(var(--primary));
     box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 1px 2px rgb(0 0 0 / .2), 0 8px 20px -10px rgb(var(--primary) / .8) }
   .btn-accent { @apply btn bg-accent text-onaccent hover:opacity-90 font-semibold }
@@ -104,17 +105,17 @@ h1[tabindex="-1"]:focus { outline: none }
   /* the second step of emphasis (QA, Oct 2026): a tinted button for actions repeated on many cards, so each view keeps one solid button */
   .btn-soft { @apply btn font-semibold; background: rgb(var(--brand)); color: rgb(var(--brandfg)); border-color: rgb(var(--primary) / .35) }
   .btn-soft:hover { border-color: rgb(var(--primary)) }
-  .input { @apply w-full rounded-xl border border-control px-3 py-2 min-h-[40px] text-ink placeholder:text-muted focus:border-primary transition-colors;
+  .input { @apply w-full rounded-lg border border-control px-2.5 py-1.5 min-h-[38px] text-ink placeholder:text-muted focus:border-primary transition-colors;
     background: rgb(var(--surface)); box-shadow: inset 0 1px 2px rgb(0 0 0 / .06) }
-  .label { @apply block text-sm font-medium text-muted mb-1 }
-  .h1 { @apply text-2xl sm:text-[1.75rem] lg:text-[2rem] font-bold text-ink tracking-tight leading-tight }
-  .h2 { @apply text-[1.0625rem] sm:text-lg font-semibold text-ink }
+  .label { @apply block text-[0.8125rem] font-medium text-muted mb-0.5 }
+  .h1 { @apply text-xl sm:text-2xl lg:text-[1.625rem] font-bold text-ink tracking-tight leading-tight }
+  .h2 { @apply text-base sm:text-[1.0625rem] font-semibold text-ink }
   /* small all-caps-like section label above a heading */
   .eyebrow { @apply text-xs font-semibold uppercase tracking-wider text-primary }
   .chip { @apply inline-flex items-center gap-1 border rounded-full px-2.5 py-0.5 text-xs font-semibold max-w-full }
-  .tab { @apply px-4 py-2 rounded-lg border border-control bg-surface text-ink whitespace-nowrap min-h-[44px] transition hover:bg-surface3 }
+  .tab { @apply px-3 py-1.5 rounded-lg border border-control bg-surface text-ink whitespace-nowrap min-h-[36px] transition hover:bg-surface3 }
   .tab-on { @apply border-primary; background: rgb(var(--brand)); color: rgb(var(--brandfg)); font-weight: 600 }
-  .ai-panel { @apply rounded-xl border border-line bg-brand text-ink p-4 }
+  .ai-panel { @apply rounded-xl border border-line bg-brand text-ink p-3 }
 }
 
 /* second party in two-colour bars: a stripe pattern, so the parties differ by more than colour (WCAG 1.4.1) */
@@ -313,7 +314,7 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), inset 0 -2px 4px rgb(0 0 0 / .18), 0 10px 22px -10px rgb(var(--role) / .95) }
 .role-drop { display: grid; place-items: center; border-radius: 9999px }
 .role-tick { color: rgb(var(--role)) }
-.role-cta { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 48px; padding: 0 1.15rem; border-radius: 9999px; font-weight: 600; transition: box-shadow .2s ease }
+.role-cta { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 40px; padding: 0 1rem; border-radius: 9999px; font-weight: 600; transition: box-shadow .2s ease }
 /* the whole card is the button's click area */
 .role-cta::after { content: ''; position: absolute; inset: 0; border-radius: 1rem }
 .role-cta:focus-visible { outline: none }
@@ -324,42 +325,42 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
 .role-card:hover .role-arrow, .role-card:has(.role-cta:focus-visible) .role-arrow { transform: translateX(4px) }
 
 /* employer form groups (company / position / terms / more): a thin rule and a small icon heading per group */
-.form-sec { border-top: 1px solid rgb(var(--line)); padding-top: 1rem; min-width: 0 }
-.form-sec > * + * { margin-top: .75rem }
+.form-sec { border-top: 1px solid rgb(var(--line)); padding-top: .75rem; min-width: 0 }
+.form-sec > * + * { margin-top: .6rem }
 .form-sec-h { display: flex; align-items: center; gap: .5rem; font-weight: 600; color: rgb(var(--ink)); padding: 0 }
 .form-sec-h svg { color: rgb(var(--primary)) }
 
 /* folding form groups (owner, 28 Nov 2026): a card per group with an icon, a summary when closed and a turning arrow */
-.fold { border: 1px solid rgb(var(--line) / .7); border-radius: 1.1rem; background: rgb(var(--surface)); min-width: 0; transition: border-color .15s ease, box-shadow .15s ease }
+.fold { border: 1px solid rgb(var(--line) / .7); border-radius: .9rem; background: rgb(var(--surface)); min-width: 0; transition: border-color .15s ease, box-shadow .15s ease }
 .fold-open { border-color: rgb(var(--primary) / .45); box-shadow: 0 10px 28px -20px rgb(var(--primary) / .55) }
-.fold-bar { width: 100%; display: flex; align-items: center; gap: .75rem; min-height: 56px; padding: .65rem .9rem; border-radius: 1rem; text-align: left; color: rgb(var(--ink)) }
+.fold-bar { width: 100%; display: flex; align-items: center; gap: .75rem; min-height: 46px; padding: .4rem .7rem; border-radius: .85rem; text-align: left; color: rgb(var(--ink)) }
 .fold-bar:hover { background: rgb(var(--surface3) / .6) }
 .fold-bar:focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px }
-.fold-ic { width: 2.4rem; height: 2.4rem; flex-shrink: 0; display: grid; place-items: center; border-radius: .8rem; background: rgb(var(--cat, var(--primary)) / .14); color: rgb(var(--cat, var(--primary))) }
+.fold-ic { width: 2rem; height: 2rem; flex-shrink: 0; display: grid; place-items: center; border-radius: .8rem; background: rgb(var(--cat, var(--primary)) / .14); color: rgb(var(--cat, var(--primary))) }
 .fold-chev { color: rgb(var(--muted)); transition: transform .2s ease }
 .fold-open .fold-chev { transform: rotate(180deg) }
 .fold-req { font-size: .6875rem; font-weight: 600; padding: .05rem .45rem; border-radius: 9999px; border: 1px solid rgb(var(--line)); color: rgb(var(--muted)) }
-.fold-body { padding: .25rem .9rem 1rem; display: grid; gap: .9rem; min-width: 0 }
+.fold-body { padding: .15rem .7rem .75rem; display: grid; gap: .65rem; min-width: 0 }
 /* a closed group stays hidden even though its layout class shows it as a grid */
 .fold-body[hidden], .sk-group > [hidden] { display: none !important }
 .fold-final { border-width: 2px; border-color: rgb(var(--warn-line, var(--primary))) }
 .fold-final .fold-ic { background: rgb(var(--warn-bg, var(--brand))); color: rgb(var(--warn-fg, var(--brandfg))) }
 /* a skill group inside the picker: a row that opens its chips */
 .sk-group { border: 1px solid rgb(var(--line)); border-radius: .85rem; min-width: 0 }
-.sk-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 44px; padding: .45rem .75rem; border-radius: .85rem; font-size: .875rem; font-weight: 600; text-align: left }
+.sk-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 38px; padding: .35rem .65rem; border-radius: .75rem; font-size: .8125rem; font-weight: 600; text-align: left }
 .sk-bar:hover { background: rgb(var(--surface3) / .6) }
 .sk-bar:focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px }
 .sk-group[data-open] .fold-chev { transform: rotate(180deg) }
 /* the skill groups (29 Nov 2026): the group is a big button, its skills smaller boxes below */
-.sk-tab { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .15rem; min-height: 60px; padding: .55rem .8rem; border: 2px solid rgb(var(--line)); border-radius: .9rem; background: rgb(var(--surface3) / .55); text-align: left; transition: border-color .15s ease, background-color .15s ease }
+.sk-tab { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .1rem; min-height: 44px; padding: .35rem .6rem; border: 1.5px solid rgb(var(--line)); border-radius: .9rem; background: rgb(var(--surface3) / .55); text-align: left; transition: border-color .15s ease, background-color .15s ease }
 .sk-tab:hover { border-color: rgb(var(--primary) / .5) }
 .sk-tab:focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px }
-.sk-tab-name { font-size: .95rem; font-weight: 700; line-height: 1.25 }
+.sk-tab-name { font-size: .8125rem; font-weight: 700; line-height: 1.25 }
 .sk-tab-on { border-color: rgb(var(--primary)); background: rgb(var(--primary) / .14); color: rgb(var(--primary)) }
 .sk-panel { padding: .6rem; border-radius: .9rem; border: 1px dashed rgb(var(--primary) / .45) }
-.sk-panel .chip-check { min-height: 38px; padding: .35rem .6rem; font-size: .8125rem }
+.sk-panel .chip-check { min-height: 34px; padding: .3rem .55rem; font-size: .8125rem }
 /* short computer screens (a 1440×820 laptop): a little tighter, so each step of the post form fits without scrolling */
-@media (min-width: 1024px) and (max-height: 900px) { .fold-body { gap: .6rem } .sk-tab { min-height: 50px; padding: .4rem .7rem } }
+@media (min-width: 1024px) and (max-height: 900px) { .fold-body { gap: .6rem } .sk-tab { min-height: 40px; padding: .3rem .6rem } }
 @media (prefers-reduced-motion: reduce) { .fold-chev, .fold { transition: none } }
 
 /* the chat on phones (owner, 28 Nov 2026): over the whole screen like a messaging app; only the messages scroll. Plain CSS:
@@ -371,14 +372,14 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
   .ch-list { overscroll-behavior: contain }
 }
 /* profiles (owner, 28 Nov 2026): a cover, a round picture over its edge, camera buttons, a work-history line */
-.pv-cover { position: relative; height: 9rem; overflow: hidden }
-@media (min-width: 640px) { .pv-cover { height: 12rem } }
+.pv-cover { position: relative; height: 6.5rem; overflow: hidden }
+@media (min-width: 640px) { .pv-cover { height: 9rem } }
 .pv-tone-0 { background: linear-gradient(135deg, #6366f1, #22d3ee) } .pv-tone-1 { background: linear-gradient(135deg, #f97316, #facc15) }
 .pv-tone-2 { background: linear-gradient(135deg, #10b981, #3b82f6) } .pv-tone-3 { background: linear-gradient(135deg, #ec4899, #8b5cf6) }
 .pv-tone-4 { background: linear-gradient(135deg, #0ea5e9, #14b8a6) } .pv-tone-5 { background: linear-gradient(135deg, #a855f7, #f43f5e) }
-.pv-avatar { position: relative; width: 6.5rem; height: 6.5rem; margin-top: -3.25rem; flex-shrink: 0; border-radius: 9999px; overflow: hidden; display: grid; place-items: center;
+.pv-avatar { position: relative; width: 5rem; height: 5rem; margin-top: -2.5rem; flex-shrink: 0; border-radius: 9999px; overflow: hidden; display: grid; place-items: center;
   color: #fff; font-size: 2.5rem; font-weight: 800; border: 4px solid rgb(var(--surface)); box-shadow: 0 10px 24px -12px rgb(0 0 0 / .5) }
-@media (min-width: 640px) { .pv-avatar { width: 8rem; height: 8rem; margin-top: -4rem } }
+@media (min-width: 640px) { .pv-avatar { width: 6.5rem; height: 6.5rem; margin-top: -3.25rem } }
 .pv-cam { display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; padding: .35rem .7rem; border-radius: 9999px; cursor: pointer; font-size: .8125rem; font-weight: 600;
   color: #fff; background: rgb(0 0 0 / .6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px) }
 .pv-cam:hover { background: rgb(0 0 0 / .75) }
@@ -407,18 +408,18 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
 .pm-map .leaflet-control-attribution { font-size: 10px }
 
 /* the post page (owner, 28 Nov 2026: like a job site) */
-.pp-cover { height: 5.5rem; overflow: hidden }
-@media (min-width: 640px) { .pp-cover { height: 7.5rem } }
-.pp-logo { width: 4.5rem; height: 4.5rem; margin-top: -2.25rem; flex-shrink: 0; border-radius: 1.1rem; overflow: hidden; display: grid; place-items: center; color: #fff;
+.pp-cover { height: 4rem; overflow: hidden }
+@media (min-width: 640px) { .pp-cover { height: 5.5rem } }
+.pp-logo { width: 3.75rem; height: 3.75rem; margin-top: -1.875rem; flex-shrink: 0; border-radius: 1.1rem; overflow: hidden; display: grid; place-items: center; color: #fff;
   font-size: 1.9rem; font-weight: 800; border: 3px solid rgb(var(--surface)); box-shadow: 0 10px 22px -12px rgb(0 0 0 / .5) }
-@media (min-width: 640px) { .pp-logo { width: 5.5rem; height: 5.5rem; margin-top: -2.75rem } }
+@media (min-width: 640px) { .pp-logo { width: 4.5rem; height: 4.5rem; margin-top: -2.25rem } }
 .pp-logo.pp-logo-sm { width: 3rem; height: 3rem; margin-top: 0; font-size: 1.25rem; border-radius: .85rem; border-width: 0 }
-.pp-tile { display: flex; align-items: center; gap: .75rem; min-width: 0; padding: .9rem 1rem; border-radius: 1.1rem; background: rgb(var(--cat, var(--primary)) / .07); box-shadow: 0 0 0 1px rgb(var(--cat, var(--primary)) / .12) }
-.pp-tile-ic { width: 2.5rem; height: 2.5rem; flex-shrink: 0; display: grid; place-items: center; border-radius: .85rem; background: rgb(var(--cat, var(--primary)) / .15); color: rgb(var(--cat, var(--primary))) }
+.pp-tile { display: flex; align-items: center; gap: .6rem; min-width: 0; padding: .55rem .7rem; border-radius: .85rem; background: rgb(var(--cat, var(--primary)) / .07); box-shadow: 0 0 0 1px rgb(var(--cat, var(--primary)) / .12) }
+.pp-tile-ic { width: 2rem; height: 2rem; flex-shrink: 0; display: grid; place-items: center; border-radius: .85rem; background: rgb(var(--cat, var(--primary)) / .15); color: rgb(var(--cat, var(--primary))) }
 .pp-bar { display: inline-grid; grid-template-columns: repeat(4, 1.6rem); gap: 3px; flex-shrink: 0 }
 .pp-bar > span { height: .5rem; border-radius: 9999px; background: rgb(var(--surface3)) }
 .pp-bar > span.on { background: rgb(var(--primary)) }
-.pp-ben { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; min-height: 5rem; padding: .7rem; border-radius: 1.1rem;
+.pp-ben { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-height: 3.75rem; padding: .5rem; border-radius: .85rem;
   background: rgb(var(--surface3) / .45); color: rgb(var(--muted)) }
 .pp-ben.on { background: rgb(var(--cat, var(--cat-pay)) / .1); color: rgb(var(--cat, var(--cat-pay))) }
 .pp-note { display: flex; align-items: flex-start; gap: .5rem; padding: .55rem .75rem; border-radius: .75rem; font-size: .8125rem;
@@ -449,7 +450,7 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
 .list-pop { background: rgb(var(--surface)); box-shadow: var(--elev-hi), var(--elev-3); scrollbar-width: thin; scrollbar-color: rgb(var(--control-line)) transparent }
 
 /* skill choices: large tappable chips with a visible tick (the checkbox itself stays for keyboards and screen readers) */
-.chip-check { position: relative; display: flex; align-items: center; gap: .6rem; min-height: 44px; height: 100%; line-height: 1.3; padding: .5rem .75rem; border: 1px solid rgb(var(--control-line)); border-radius: .75rem; font-size: .875rem; cursor: pointer; transition: background-color .15s ease }
+.chip-check { position: relative; display: flex; align-items: center; gap: .45rem; min-height: 36px; height: 100%; line-height: 1.3; padding: .35rem .6rem; border: 1px solid rgb(var(--control-line)); border-radius: .65rem; font-size: .8125rem; cursor: pointer; transition: background-color .15s ease }
 /* a chip with something under it (the language level picker) keeps its own height, or the picker spills onto the text below */
 .chip-check.chip-auto { height: auto }
 .chip-check:hover { background: rgb(var(--surface3)) }
@@ -735,13 +736,13 @@ a.prep-strip-warn:hover { filter: brightness(.97) }
 .nav-split { margin-top: .35rem; padding-top: .55rem; border-top: 1px solid rgb(var(--ink) / .12) }
 .viz-tick-sm { font-size: 10px }
 /* board cards after the owner's reference: a clean solid card, centred content, a soft lift on hover */
-.bd-card { background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); border-radius: 1.5rem; box-shadow: var(--elev-hi), var(--elev-1); transition: transform .18s ease, box-shadow .18s ease }
+.bd-card { background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); border-radius: 1rem; box-shadow: var(--elev-hi), var(--elev-1); transition: transform .18s ease, box-shadow .18s ease }
 .bd-card:hover { transform: translateY(-2px); box-shadow: var(--elev-hi), var(--elev-2) }
 @media (prefers-reduced-motion: reduce) { .bd-card, .bd-card:hover { transition: none; transform: none } }
 /* board cards (owner, 27 Nov 2026: they looked alike): the pay stands out, each employer's letter has its own steady colour */
 /* "what to do now" stands out a little from the other cards (owner, 27 Nov 2026) */
 .guide-card { border-color: rgb(var(--primary) / .45); box-shadow: var(--elev-hi), 0 0 0 1px rgb(var(--primary) / .12) }
-.bd-pay { display: flex; align-items: center; gap: .4rem; font-weight: 700; font-size: 1rem; color: rgb(var(--ok-fg)) }
+.bd-pay { display: flex; align-items: center; gap: .35rem; font-weight: 700; font-size: .9375rem; color: rgb(var(--ok-fg)) }
 .bd-pay.is-none { font-weight: 500; font-size: .875rem; color: rgb(var(--muted)) }
 .bd-av { border: 1px solid rgb(var(--av-line)); background: rgb(var(--av-bg)); color: rgb(var(--av-fg)) }
 .bd-av-0 { --av-bg: 224 231 255; --av-fg: 55 48 163; --av-line: 165 180 252 } .bd-av-1 { --av-bg: 204 251 241; --av-fg: 17 94 89; --av-line: 94 234 212 }
@@ -753,8 +754,8 @@ a.prep-strip-warn:hover { filter: brightness(.97) }
 
 /* the height an app page gets on a "fit" screen: the screen minus the header (4rem) and the page padding (2rem) */
 :root { --app-h: calc(100dvh - 6rem - 1px) }
-/* phones: the whole interface one step smaller (rem-based sizes follow) — body text 15 px, small text never under 12 px */
-@media (max-width: 639px) { html { font-size: calc(100% * var(--fs)) } .glass-card.p-5, .card-i.p-5 { padding: 1rem } }
+/* phones: 15 px body like the rest (owner, 30 Nov 2026: compact like LINE MAN, IG and LINE), times the text size from Settings */
+@media (max-width: 639px) { html { font-size: calc(93.75% * var(--fs)) } .glass-card.p-5, .card-i.p-5 { padding: .85rem } }
 /* a sideways-scrolling row without a visible bar (the pills keep their focus ring and can be reached with Tab) */
 .no-scrollbar { scrollbar-width: none } .no-scrollbar::-webkit-scrollbar { display: none }
 /* the capsule always fits between the header and the bottom of the screen (owner, Oct 2026: with many items on a short screen its
@@ -781,10 +782,10 @@ a.prep-strip-warn:hover { filter: brightness(.97) }
 .mn-item:focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px }
 .mn-icon { position: relative; display: grid; place-items: center; transition: opacity .18s ease }
 .mn-h .mn-icon { margin-top: 2px }
-.mn-label { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: calc(11px * min(var(--fs), 1.15)); font-weight: 700; color: var(--hue-l); transition: opacity .2s ease }
+.mn-label { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: calc(11px * min(var(--fs), 1.15)); font-weight: 700; color: var(--hue-l); transition: opacity .2s ease }
 /* the phone bar keeps its height, so its label grows only one step: larger ones ran into the next icon (owner, 27 Nov 2026) */
 :root[data-theme='dark'] .mn-label { color: var(--hue-d) }
-.mn-bead { position: absolute; left: 0; top: 0; width: 46px; height: 46px; border-radius: 9999px; display: grid; place-items: center; color: #111318;
+.mn-bead { position: absolute; left: 0; top: 0; width: 42px; height: 42px; border-radius: 9999px; display: grid; place-items: center; color: #111318;
   background: radial-gradient(70% 60% at 35% 25%, rgb(255 255 255 / .45), transparent 60%), var(--hue);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), inset 0 -3px 6px rgb(0 0 0 / .18), 0 10px 24px -8px var(--hue), 0 0 0 1px rgb(0 0 0 / .08);
   transition: background-color .25s ease, box-shadow .25s ease, opacity .2s ease; cursor: grab; touch-action: none; will-change: transform; z-index: 2 }

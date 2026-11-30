@@ -115,7 +115,7 @@ export function GoogleIdButton({ lang, onBefore, onToken, fallback, alt }: { lan
   return (
     <>
       {state !== 'ready' && fallback}
-      <div ref={box} style={{ colorScheme: 'light' }} className={state === 'ready' ? 'flex justify-center min-h-[44px]' : 'hidden'} aria-hidden={state !== 'ready' || undefined} />
+      <div ref={box} style={{ colorScheme: 'light' }} className={state === 'ready' ? 'flex justify-center min-h-[38px]' : 'hidden'} aria-hidden={state !== 'ready' || undefined} />
       {state === 'ready' && alt}
     </>
   )

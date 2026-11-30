@@ -30,7 +30,7 @@ import { ExternalPanel, externalCounts, useDates, useExternal } from './marketOp
  */
 interface Filter { q: string; country: '' | 'TH' | 'CN'; province: string; skill: '' | Skill; salary: string; currency: Currency }
 const NO_FILTER: Filter = { q: '', country: '', province: '', skill: '', salary: '', currency: 'THB' }
-const pill = (on: boolean) => `min-h-[34px] px-3 sm:px-3.5 rounded-full text-sm inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors ${on ? 'seg-on' : 'text-ink hover:bg-surface3'}`
+const pill = (on: boolean) => `min-h-[30px] px-2.5 sm:px-3 rounded-full text-[0.8125rem] inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors ${on ? 'seg-on' : 'text-ink hover:bg-surface3'}`
 const SEG = 'inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-surface p-1'
 // phones (owner, 28 Nov 2026: the swiped line was cut off and looked unfinished): the rings wrap as separate pills, nothing hidden;
 // the scope is a full-width switch of two halves. Larger screens: one bordered group each, as before.
@@ -111,7 +111,7 @@ export function BoardPage() {
       actions={<>
         {/* owner, Oct 2026: the allowance as a small chip (the long bar took the map's room); the card/map switch right before the main button */}
         <QuotaChip q={q} kind={seeker ? 'pin' : 'post'} open={pinsOpen} onToggle={seeker ? () => setPinsOpen((x) => !x) : undefined} />
-        {!seeker && waiting > 0 && <NavLink to="hire?tab=mine" className="chip bg-warn-bg text-warn-fg border-warn-line min-h-[40px] !px-3"><Icon name="users" size={14} />{t('m.bd.waitingChip', { n: waiting })}</NavLink>}
+        {!seeker && waiting > 0 && <NavLink to="hire?tab=mine" className="chip bg-warn-bg text-warn-fg border-warn-line min-h-[34px] !px-2.5"><Icon name="users" size={14} />{t('m.bd.waitingChip', { n: waiting })}</NavLink>}
         <div className={SEG} role="group" aria-label={t('m.bd.viewAs')}>
           {(['cards', 'map'] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={pill(view === v)} aria-label={t(v === 'cards' ? 'm.bd.view.cards' : 'm.bd.view.map')}><Icon name={v === 'cards' ? 'overview' : 'globe'} size={15} /><span className="hidden sm:inline">{t(v === 'cards' ? 'm.bd.view.cards' : 'm.bd.view.map')}</span></button>)}
         </div>
@@ -203,7 +203,7 @@ function QuotaChip({ q, kind, open, onToggle }: { q: Quota; kind: 'pin' | 'post'
     <span aria-hidden className="quota-ring" style={{ '--p': `${Number.isFinite(q.limit) ? Math.min(100, (q.used / q.limit) * 100) : 0}%` } as React.CSSProperties} />
     <span>{Number.isFinite(q.limit) ? t(kind === 'pin' ? 'm.qb.chip.pin' : 'm.qb.chip.post', { n: q.used, max: q.limit }) : t(kind === 'pin' ? 'm.qb.chip.pinU' : 'm.qb.chip.postU', { n: q.used })}</span><span className="sr-only"> · {note}</span>
   </>)
-  const cls = 'inline-flex items-center gap-2 min-h-[40px] px-3 rounded-full border border-line bg-surface text-sm font-medium whitespace-nowrap'
+  const cls = 'inline-flex items-center gap-1.5 min-h-[34px] px-2.5 rounded-full border border-line bg-surface text-[0.8125rem] font-medium whitespace-nowrap'
   return onToggle
     ? <button type="button" className={`${cls} hover:bg-surface3`} title={note} aria-expanded={open} aria-controls="bd-pins" onClick={onToggle}>{inner}<Icon name={open ? 'up' : 'down'} size={14} /></button>
     : <span className={cls} title={note}>{inner}</span>
@@ -221,7 +221,7 @@ function CardGrid({ shown, fit, gridRef, label, card, reset }: { shown: { post: 
     <div>
       <h2 id="bd-list" className="sr-only">{label}</h2>
       <div ref={gridRef}>
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-4 fit:gap-3 fit:items-start" style={fit ? { gridTemplateColumns: `repeat(${PAGE.cols}, minmax(0, 1fr))` } : undefined} aria-labelledby="bd-list">
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3 fit:gap-2.5 fit:items-start" style={fit ? { gridTemplateColumns: `repeat(${PAGE.cols}, minmax(0, 1fr))` } : undefined} aria-labelledby="bd-list">
           {e.items.map(card)}
         </ul>
         <EndlessEnd e={e} />
@@ -254,24 +254,24 @@ function BoardCard({ post, level, reached, applied, viewer, onOpen }: { post: Po
   const fresh = now - Date.parse(post.releasedAt) < 3 * DAY_MS
   const fits = viewer === 'seeker' && level === 1 && !reached
   return (
-    <li data-fit-item className="bd-card relative p-3.5 sm:p-4 flex flex-col gap-2 text-left min-w-0">
+    <li data-fit-item className="bd-card relative p-3 sm:p-3.5 flex flex-col gap-1.5 text-left min-w-0">
       <div className="flex items-start gap-3 min-w-0">
         <div className="relative shrink-0">
-          <span aria-hidden className={`bd-av ${avatarTone(post.company)} w-11 h-11 sm:w-12 sm:h-12 text-lg rounded-2xl grid place-items-center font-bold`}>{post.company.trim().charAt(0).toUpperCase()}</span>
+          <span aria-hidden className={`bd-av ${avatarTone(post.company)} w-10 h-10 sm:w-11 sm:h-11 text-base rounded-xl grid place-items-center font-bold`}>{post.company.trim().charAt(0).toUpperCase()}</span>
           {/* not verified: a small warning on the letter (verified: the tick after the name) */}
           {!post.verified && <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full grid place-items-center ring-2 ring-[rgb(var(--surface))] bg-warn-bg text-warn-fg" title={t('m.vf.unverified')}>
             <Icon name="warn" size={12} /><span className="sr-only">{t('m.vf.unverified')}</span></span>}
         </div>
         <div className="min-w-0 flex-1">
           {/* the whole card opens the details (the title button stretches over it) */}
-          <h3 className="font-semibold leading-snug text-[0.9375rem] sm:text-base"><button type="button" onClick={onOpen} className="block w-full text-left hover:underline underline-offset-4 after:absolute after:inset-0 after:content-[''] after:rounded-[inherit] focus-visible:outline-none [&:focus-visible]:after:ring-2 [&:focus-visible]:after:ring-primary"><span className="[overflow-wrap:anywhere] line-clamp-2">{post.position}</span></button></h3>
+          <h3 className="font-semibold leading-snug text-[0.9375rem] line-clamp-2"><button type="button" onClick={onOpen} className="block w-full text-left hover:underline underline-offset-4 after:absolute after:inset-0 after:content-[''] after:rounded-[inherit] focus-visible:outline-none [&:focus-visible]:after:ring-2 [&:focus-visible]:after:ring-primary"><span className="[overflow-wrap:anywhere] line-clamp-2">{post.position}</span></button></h3>
           <p className="text-xs sm:text-sm text-muted [overflow-wrap:anywhere] line-clamp-1">{post.company}<VerifyTick post={post} size={13} /></p>
           <EmployerRating employerId={post.employerId} compact />
         </div>
       </div>
       <p className={`bd-pay ${post.salary ? '' : 'is-none'}`}><Icon name="funding" size={16} className="shrink-0" />{post.salary ? N.money(post.salary) : t('bd.noPay')}</p>
-      {post.benefits.length > 0 && <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label={t('m.f.benefits')}>{post.benefits.map((b) => <li key={b} className="inline-flex items-center gap-1"><Icon name={BEN_ICON[b]} size={14} className="text-ok-fg" />{N.benefit(b)}</li>)}</ul>}
-      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+      {post.benefits.length > 0 && <ul className="flex flex-wrap gap-x-2.5 gap-y-1 text-xs text-muted" aria-label={t('m.f.benefits')}>{post.benefits.map((b) => <li key={b} className="inline-flex items-center gap-1" title={N.benefit(b)}><Icon name={BEN_ICON[b]} size={14} className="text-ok-fg" /><span className="sr-only sm:not-sr-only">{N.benefit(b)}</span></li>)}</ul>}
+      <div className="flex flex-nowrap sm:flex-wrap items-center gap-1 sm:gap-1.5 min-w-0 overflow-hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap sm:[&>*]:shrink">
         {fits && <span className="chip bg-primary/15 text-primary border-primary/40 text-[0.6875rem] sm:text-xs font-semibold"><Icon name="target" size={12} />{t('bd.fits')}</span>}
         {fresh && <span className="chip bg-ok-bg text-ok-fg border-ok-line text-[0.6875rem] sm:text-xs font-semibold"><Icon name="star" size={12} />{t('m.pin.new')}</span>}
         <span className={`chip text-[0.6875rem] sm:text-xs ${left === 0 ? 'bg-surface3 text-muted border-line' : left <= 1 ? 'bg-warn-bg text-warn-fg border-warn-line font-semibold' : 'bg-surface3 border-line'}`}><Icon name="users" size={12} />{left === 0 ? t('bd.full', { q: c.reserved }) : t('bd.left', { n: left })}</span>

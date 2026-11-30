@@ -317,7 +317,7 @@ export function ContractPaperView({ papers, compact }: { papers: Papers; compact
         <p className="text-right text-sm">{p.madeAt}</p>
         <p className="text-right text-sm">{p.date}</p>
         <ol className="space-y-2.5 mt-3">{p.clauses.map((c, i) => <li key={c.key} className="text-sm leading-relaxed"><b>{l === 'zh' ? `第${i + 1}条 ` : `ข้อ ${i + 1} `}{c.h}</b><br />{c.text}</li>)}</ol>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-5 mt-6 text-xs">{p.signers.map((g) => (
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 mt-4 text-xs">{p.signers.map((g) => (
           <div key={g.role} className="space-y-1"><div className="border-b border-current h-9 opacity-60" /><p>{p.signWord} ________________</p><p>( {g.name || '________________'} )</p><p className="font-semibold">{g.label}</p><p>{p.dateWord} ____ / ____ / ______</p></div>))}</div>
       </article>
     )

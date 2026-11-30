@@ -132,10 +132,10 @@ export function TranslatedNote({ post }: { post: Pick<Post, 'orig' | 'translated
 }
 export function Page({ title, sub, actions, fit, body, children, bare }: { title: string; sub?: ReactNode; actions?: ReactNode; fit?: boolean; body?: string; children: ReactNode; /** the page draws its own heading (the post page's header card) */ bare?: boolean }) {
   void title
-  if (bare) return <div className="space-y-5 sm:space-y-6">{children}</div>
-  const head = <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 shrink-0"><div className="min-w-0"><h1 className="h1">{title}</h1>{sub && <p className="text-muted text-sm sm:text-base mt-0.5 sm:mt-1 max-w-3xl line-clamp-2 sm:line-clamp-none">{sub}</p>}</div>{actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}</div>
-  if (!fit) return <div className="space-y-5 sm:space-y-6">{head}{children}</div>
-  return <div className="space-y-5 sm:space-y-6 fit:space-y-0 fit:flex fit:flex-col fit:gap-3 fit:h-[var(--app-h)]">{head}<div className={`fit:flex-1 fit:min-h-0 ${body ?? 'space-y-4 fit:space-y-3 fit:overflow-y-auto'}`}>{children}</div></div>
+  if (bare) return <div className="space-y-3 sm:space-y-4">{children}</div>
+  const head = <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 shrink-0"><div className="min-w-0"><h1 className="h1">{title}</h1>{sub && <p className="text-muted text-xs sm:text-sm mt-0.5 max-w-3xl line-clamp-1 sm:line-clamp-2" title={typeof sub === 'string' ? sub : undefined}>{sub}</p>}</div>{actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}</div>
+  if (!fit) return <div className="space-y-3 sm:space-y-4">{head}{children}</div>
+  return <div className="space-y-3 sm:space-y-4 fit:space-y-0 fit:flex fit:flex-col fit:gap-3 fit:h-[var(--app-h)]">{head}<div className={`fit:flex-1 fit:min-h-0 ${body ?? 'space-y-4 fit:space-y-3 fit:overflow-y-auto'}`}>{children}</div></div>
 }
 /**
  * Right after the employer's name (owner, Oct 2026: friends read a "Verified" chip as "the employees are verified"): a blue
@@ -214,7 +214,7 @@ export function Req() {
 /** nothing to show yet: say why and offer the next step, so no page is a dead end */
 export function Empty({ icon, text, to, action, onAction }: { icon: 'bell' | 'pin' | 'posts' | 'chat'; text: string; to?: string; action?: string; onAction?: () => void }) {
   return (
-    <div className="glass-card p-5 flex flex-col items-center text-center gap-3 !py-8">
+    <div className="glass-card p-4 flex flex-col items-center text-center gap-3 !py-8">
       <span className="w-12 h-12 rounded-2xl bg-brand text-brandfg grid place-items-center"><Icon name={icon} size={22} /></span>
       <p className="text-muted max-w-sm">{text}</p>
       {to && action && <NavLink to={to} className="btn-primary">{action}<Icon name="next" size={16} /></NavLink>}
@@ -234,7 +234,7 @@ export function NeedRole({ role }: { role: 'seeker' | 'employer' }) {
   const { t } = useI18n()
   const { st } = useMatch()
   const other = st.role && st.role !== role
-  return <div className="glass-card p-5 space-y-3"><p>{other ? t(role === 'seeker' ? 'm.role.onlySeeker' : 'm.role.onlyEmployer') : t('m.profile.none')}</p><NavLink to="choose-role" className="btn-primary inline-flex">{t(role === 'seeker' ? 'm.role.seeker' : 'm.role.employer')}<Icon name="next" size={16} /></NavLink></div>
+  return <div className="glass-card p-4 space-y-3"><p>{other ? t(role === 'seeker' ? 'm.role.onlySeeker' : 'm.role.onlyEmployer') : t('m.profile.none')}</p><NavLink to="choose-role" className="btn-primary inline-flex">{t(role === 'seeker' ? 'm.role.seeker' : 'm.role.employer')}<Icon name="next" size={16} /></NavLink></div>
 }
 
 /** country buttons + province list, shown next to the map */
@@ -322,12 +322,12 @@ export const Steps = ({ items, at }: { items: string[]; at: number }) => (
     </li>))}</ol>
 )
 /** two columns on large screens: the map stays in view on the left while the steps scroll on the right */
-export const MAP_SIZE = 'h-[260px] sm:h-[360px] lg:h-[calc(100vh-11rem)] lg:min-h-[420px] lg:max-h-[640px] fit:h-auto fit:flex-1 fit:min-h-0 fit:max-h-none'
+export const MAP_SIZE = 'h-[200px] sm:h-[320px] lg:h-[calc(100vh-11rem)] lg:min-h-[420px] lg:max-h-[640px] fit:h-auto fit:flex-1 fit:min-h-0 fit:max-h-none'
 /** above a form: shorter on phones, so the form starts sooner (owner, 29 Nov 2026); a tap opens the map full screen */
-export const MAP_SIZE_FORM = MAP_SIZE.replace('h-[260px]', 'h-[180px]')
+export const MAP_SIZE_FORM = MAP_SIZE.replace('h-[200px]', 'h-[160px]')
 export function MapLayout({ map, children, hideMap }: { map: ReactNode; children: ReactNode; hideMap?: boolean }) {
   return (
-    <div className={`grid ${hideMap ? '' : 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'} gap-5 items-start fit:h-full fit:items-stretch`}>
+    <div className={`grid ${hideMap ? '' : 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'} gap-3 items-start fit:h-full fit:items-stretch`}>
       {!hideMap && <div className="lg:sticky lg:top-20 space-y-2 fit:static fit:flex fit:flex-col fit:min-h-0">{map}</div>}
       <div className="space-y-4 min-w-0 fit:min-h-0 fit:overflow-y-auto fit:pr-1">{children}</div>
     </div>
@@ -598,8 +598,8 @@ export function DemoTools() {
   const { demo, st } = useMatch()
   if (!demo) return null
   return (
-    <details className="card-i text-sm shrink-0" open={st.clockHours > 0}>
-      <summary className="cursor-pointer font-semibold flex items-center gap-1.5 min-h-[32px]"><Icon name="sim" size={15} className="text-warn-fg" />{t('dm.tools')}</summary>
+    <details className="card-i !py-1 !px-2.5 text-xs shrink-0" open={st.clockHours > 0}>
+      <summary className="cursor-pointer font-semibold flex items-center gap-1.5 min-h-[28px]"><Icon name="sim" size={15} className="text-warn-fg" />{t('dm.tools')}</summary>
       <div className="pt-2 space-y-2"><p className="text-muted">{t('dm.tools.lead')}</p><ClockControls /></div>
     </details>
   )
@@ -725,7 +725,7 @@ export function MePage() {
       <MyProfile />
       <div className="grid lg:grid-cols-2 gap-4 items-start">
       <div className="space-y-4">
-      <section className="glass-card p-5 space-y-2">
+      <section className="glass-card p-4 space-y-2">
         <p><span className="text-muted">{t('m.profile.role')}:</span> <b>{st.role ? t(st.role === 'seeker' ? 'm.role.seeker' : 'm.role.employer') : t('m.profile.none')}</b></p>
         {st.role === 'seeker' && st.me.origin && <p className="text-sm">{t('m.seek.from', { p: N.place(st.me.origin.country, st.me.origin.province) })} · {t('m.pin.active', { n: activePins(st.me, limitNow).length })}</p>}
         {st.role === 'employer' && st.myCompany && <p className="text-sm">{t('m.emp.company')}: {st.myCompany}</p>}
@@ -754,7 +754,7 @@ function AccountSection() {
   const [busy, setBusy] = useState(false)
   if (status === 'off' || status === 'loading') return null
   return (
-    <section className="glass-card p-5 space-y-2" aria-labelledby="account-h">
+    <section className="glass-card p-4 space-y-2" aria-labelledby="account-h">
       <h2 id="account-h" className="h2">{t('m.auth.account')}</h2>
       {user ? (<>
         <p className="font-medium">{showName(user.name)} {user.email && <span className="text-sm text-muted">· {user.email}</span>}</p>
@@ -825,7 +825,7 @@ export function PreparePage() {
           ? <h2 className="m-0"><button type="button" className="prep-toggle" aria-expanded={open} aria-controls={`prep-${k}-body`} onClick={() => setOpenTool(open ? null : k)}>
               <span className="min-w-0 flex-1 text-left space-y-0.5"><Over k={k} tone={tone} text={over} /><span className="prep-h block">{h}</span></span>
               <span className="prep-chev" aria-hidden><Icon name={open ? 'up' : 'down'} size={18} /></span></button></h2>
-          : <div className="p-5 pb-3 space-y-1"><Over k={k} tone={tone} text={over} /><h2 className="prep-h">{h}</h2>{extra}</div>}
+          : <div className="p-4 pb-3 space-y-1"><Over k={k} tone={tone} text={over} /><h2 className="prep-h">{h}</h2>{extra}</div>}
         {open && <div id={`prep-${k}-body`} className="flex-1 flex flex-col">{narrow && extra && <div className="px-4 pb-2">{extra}</div>}{body}<div className="px-4 md:px-5 pt-3 pb-4">{more}</div></div>}
         {(open || stripAlways) && strip}
       </li>)
@@ -888,7 +888,7 @@ export function PreparePage() {
         {/* examples: three in a row on computers; one sideways-scrolling line on phones */}
         <div><p className="prep-exlabel sr-only md:not-sr-only text-xs text-muted md:mb-1.5">{t('ai.ask.try')}</p>
           <ul className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4 snap-x md:grid md:grid-cols-3 md:overflow-visible md:mx-0 md:px-0" aria-label={t('ai.ask.try')}>{(['ai.ask.ex1', 'ai.ask.ex2', 'ai.ask.ex3'] as const).map((k) => (
-            <li key={k} className="flex shrink-0 snap-start md:shrink"><button type="button" className="w-full text-left text-sm border border-control px-3 py-2 min-h-[44px] hover:bg-surface3 whitespace-nowrap rounded-full md:whitespace-normal md:rounded-lg" onClick={() => askNow(t(k))}>{t(k)}</button></li>))}</ul></div>
+            <li key={k} className="flex shrink-0 snap-start md:shrink"><button type="button" className="w-full text-left text-sm border border-control px-3 py-2 min-h-[38px] hover:bg-surface3 whitespace-nowrap rounded-full md:whitespace-normal md:rounded-lg" onClick={() => askNow(t(k))}>{t(k)}</button></li>))}</ul></div>
       </section>
       <ul className="grid md:grid-cols-3 gap-2 md:gap-3 items-stretch fit:flex-1 fit:min-h-0 fit:content-start">{order.map((k) => tools[k])}</ul>
     </Page>

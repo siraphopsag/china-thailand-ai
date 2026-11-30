@@ -77,8 +77,8 @@ export function MemberPage() {
   return (
     <Page title={t('m.plan.title')} sub={t('m.plan.sub')}>
       <Toast msg={msg} />
-      <div className="grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 items-start">
-        <div className="space-y-6">
+      <div className="grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 items-start">
+        <div className="space-y-4">
           {/* where I stand: free or member, until when, and the allowance used this cycle */}
           <section className={`mb-hero space-y-4 ${active ? '' : 'is-free'}`} aria-labelledby="mb-now">
             <div className="flex items-center gap-3">
@@ -109,7 +109,7 @@ export function MemberPage() {
           </section>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* pick a plan, then one button */}
           <section className="space-y-3" aria-labelledby="mb-pick">
             <h2 id="mb-pick" className="h2">{t('mb.pick')}</h2>

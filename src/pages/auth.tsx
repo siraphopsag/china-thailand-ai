@@ -165,7 +165,7 @@ export function LoginPage() {
     <AuthShell title={t('m.lg.title')} sub={t('m.lg.sub')}>
       {status === 'off' || online === false ? <Unavailable /> : (<>
         {saved.length > 0 && <div className="rounded-2xl border border-line p-1.5"><p className="px-3 pt-1.5 text-sm font-semibold">{t('ac2.saved')}</p>
-          <AccountList accounts={saved} item="w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 min-h-[44px] hover:bg-surface3 text-sm" title={false} /></div>}
+          <AccountList accounts={saved} item="w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 min-h-[38px] hover:bg-surface3 text-sm" title={false} /></div>}
         <form className="space-y-4" onSubmit={submit} noValidate>
           {/* "username": the browser's password manager offers the accounts it saved (owner, 23 Nov 2026) */}
           <Field id="lg-email" label={t('m.lg.email')} icon="mail" type="email" autoComplete="username" value={email} onChange={setEmail} fe={fe} />
@@ -306,7 +306,7 @@ export function ResetPasswordPage() {
 export function NeedLogin({ here }: { here: string }) {
   const { t } = useI18n()
   return (
-    <div className="glass-card p-6 flex flex-col items-center text-center gap-3 max-w-md mx-auto !py-9">
+    <div className="glass-card p-4 flex flex-col items-center text-center gap-3 max-w-md mx-auto !py-9">
       <span className="w-12 h-12 rounded-2xl bg-brand text-brandfg grid place-items-center"><Icon name="lock" size={22} /></span>
       <h2 className="h2">{t('m.need.title')}</h2>
       <p className="text-muted">{t('m.need.d')}</p>

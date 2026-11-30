@@ -38,7 +38,7 @@ export function SafetyPage() {
           <NavLink to="contract" className="btn-ghost text-sm"><Icon name="documents" size={15} />{t('c2.title')}</NavLink>
         </div>
       </section>
-      <section className="glass-card p-5 space-y-2 text-sm" aria-labelledby="sc-emp">
+      <section className="glass-card p-4 space-y-2 text-sm" aria-labelledby="sc-emp">
         <h2 id="sc-emp" className="h2">{t('m.sc.emp.h')}</h2>
         <p className="text-muted">{t('m.sc.emp.t')}</p>
         <NavLink to="terms" className="text-primary underline underline-offset-4 inline-flex items-center min-h-[24px]">{t('m.tm.title')}</NavLink>

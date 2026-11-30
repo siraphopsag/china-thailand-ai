@@ -11,7 +11,7 @@ describe('text size', () => {
   it('the settings page offers all five', () => { const m = readFileSync('src/pages/settings.tsx', 'utf8'); expect(m).toContain('max={TEXT_SIZES.length - 1}'); expect(m).toContain('setTextSize(TEXT_SIZES[Number(e.target.value)])') })
   it('the root size and fixed sizes follow --fs, and the page restores it before paint', () => {
     const css = readFileSync('src/index.css', 'utf8')
-    expect(css).toContain('font-size: calc(100% * var(--fs))'); expect(css).toContain('html[data-text="xxl"] { --fs: 1.5 }')
+    expect(css).toContain('font-size: calc(93.75% * var(--fs))'); expect(css).toContain('html[data-text="xxl"] { --fs: 1.5 }')
     expect(css).toContain('.g-name { font-size: calc(17px * var(--fs))')
     const init = readFileSync('public/theme-init.js', 'utf8'); expect(init).toContain("localStorage.getItem('cnth-text')"); for (const s of TEXT_SIZES.filter((x) => x !== 'md')) expect(init).toContain("text === '" + s + "'")
   })

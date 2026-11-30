@@ -40,7 +40,7 @@ export function TermOriginal({ x }: { x: Term }) {
 export function LanguagePage() {
   const { t } = useI18n()
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <PageHead title={t('lng.title')} sub={t('lng.sub')} />
       <div className="card"><h2 className="h2">{t('cul.title')}</h2>
         <div className="mt-2"><Warn tone="info">{t('cul.warn')}</Warn></div>
@@ -67,7 +67,7 @@ export function SourcesPage() {
   const [q, setQ] = useState('')
   const list = regulations.filter((r) => (c === 'ALL' || r.country === c) && (regText(r.id, 'title') + regText(r.id, 'auth') + regText(r.id, 'topic')).toLowerCase().includes(q.toLowerCase()))
   return (
-    <div className="space-y-5"><PageHead title={t('src.title')} sub={t('src.sub')} />
+    <div className="space-y-3"><PageHead title={t('src.title')} sub={t('src.sub')} />
       <Warn>{t('src.warn', { v: regulations.filter((r) => r.trust === 'VERIFIED').length, n: regulations.length })}</Warn>
       <div className="card"><Filters c={c} setC={setC} q={q} setQ={setQ} />
         {list.length === 0 ? <p className="text-muted">{t('c.noData')}</p> : <div className="grid md:grid-cols-2 gap-3">{list.map((r) => <div key={r.id}><div className="text-xs font-semibold text-muted mb-1">{regText(r.id, 'topic')}</div><SourceCard id={r.id} /></div>)}</div>}</div>
@@ -81,10 +81,10 @@ const withMail = (s: string) => { const i = s.indexOf(MAIL); return i < 0 ? s : 
 export function PrivacyPage() {
   const { t } = useI18n()
   return (
-    <div className="space-y-5 max-w-3xl"><PageHead title={t('pri.title')} sub={t('pri.sub')} />
+    <div className="space-y-3 max-w-3xl"><PageHead title={t('pri.title')} sub={t('pri.sub')} />
       <DataMap /><VerifyOverview />
       {/* PDPA notice (owner, 10 Oct 2026): each part a heading; the points of a part one per line */}
-      <div className="card space-y-5 text-sm">{PRI.map((k, i) => (
+      <div className="card space-y-3 text-sm">{PRI.map((k, i) => (
         <section key={k} aria-labelledby={`pri-${k}`} className="space-y-1.5">
           <h2 id={`pri-${k}`} className="font-semibold text-base">{i + 1}. {tk('pri', k + '.h')}</h2>
           <ul className="list-disc pl-5 space-y-1 text-muted">{tk('pri', k + '.t').split(' · ').map((x) => <li key={x}>{withMail(x)}</li>)}</ul>

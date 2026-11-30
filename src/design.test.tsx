@@ -94,7 +94,7 @@ describe('B. the board as cards', () => {
   it('after the reference: main button by the title, pill filters with the count, centred cards with two actions and a fill bar, a card/map switch', () => {
     const h = html(<BoardPage />, seeker())
     expect(h).toMatch(/<h1 class="h1">[^<]*<\/h1>.*class="btn-primary !rounded-full"/s)
-    expect(h).toContain('bd-card relative p-3.5 sm:p-4 flex flex-col gap-2 text-left'); expect(h).toContain('class="bd-pay'); expect(h).toContain('bd-av bd-av-') // owner, 27 Nov 2026: the pay first, a steady colour per employer, plain highlights
+    expect(h).toContain('bd-card relative p-3 sm:p-3.5 flex flex-col gap-1.5 text-left'); expect(h).toContain('class="bd-pay'); expect(h).toContain('bd-av bd-av-') // owner, 27 Nov 2026: the pay first, a steady colour per employer, plain highlights
     // QA, Oct 2026: one tinted action per card (the title opens the details); the page's one solid button is "+ Post"
     expect(h).not.toContain(`>${T('m.bd.details')}</button>`); expect(h).toContain('class="btn-soft text-sm'); expect(h).toContain(T('m.bd.apply'))
     expect(h).toContain(T('m.bd.view.cards')); expect(h).toContain(T('m.bd.view.map'))
@@ -264,11 +264,11 @@ describe('round 3 (owner, Oct 2026): fit the computer screen, compact phones, st
     const a = src('./pages/auth.tsx')
     expect(a).toContain('lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'); expect(a).toContain('<div className="grid lg:grid-cols-2 gap-4">')
   })
-  it('phones: 16 px body and 20 px page edges (29 Nov 2026), roomy cards, board cards on their side, pills that scroll sideways', () => {
+  it('compact like LINE MAN, IG and LINE (owner, 30 Nov 2026): 15 px body, 16 px page edges, tight cards and controls, pills that wrap', () => {
     // QA, Oct 2026: a share of the visitor's own text size (15 px at the default 16 px), so a larger setting still works
-    expect(css).toContain('@media (max-width: 639px) { html { font-size: calc(100% * var(--fs)) }') // 16 px like the big apps (owner, 29 Nov 2026), times the text size from Settings
-    expect(css).toContain('.card { @apply border border-transparent rounded-[1.25rem] p-5 sm:p-6') // more room inside, no hard border (owner, 29 Nov 2026)
-    expect(css).toMatch(/\.btn \{ @apply [^}]*min-h-\[40px\]/)
+    expect(css).toContain('@media (max-width: 639px) { html { font-size: calc(93.75% * var(--fs)) }') // 15 px (owner, 30 Nov 2026: "the boxes are far too big for real use"), times the text size from Settings
+    expect(css).toContain('.card { @apply border border-transparent rounded-2xl p-3.5 sm:p-4') // compact inside, no hard border (owner, 30 Nov 2026)
+    expect(css).toMatch(/\.btn \{ @apply [^}]*min-h-\[36px\]/); expect(css).toMatch(/\.input \{ @apply [^}]*min-h-\[38px\]/)
     expect(src('./pages/board.tsx')).toContain("const SEG_WRAP = 'flex flex-wrap items-center gap-1.5") // phones: the rings wrap, nothing cut off (28 Nov 2026)
   })
   it('nothing runs off a short screen: the capsule sits under the header and shrinks, dialogs scroll inside, board cards drop secondary lines', () => {

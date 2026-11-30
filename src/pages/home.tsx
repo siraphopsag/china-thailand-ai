@@ -26,15 +26,15 @@ export function Journey() {
   const { t } = useI18n()
   const th = minMonthlyWage('TH', 'TH-10')
   return (
-    <section aria-labelledby="jr-h" className="space-y-6">
+    <section aria-labelledby="jr-h" className="space-y-4">
       <div className="text-center max-w-3xl mx-auto">
         <p className="inline-flex items-center gap-2 rounded-full glass px-3 py-1 text-xs font-semibold"><Icon name="shield" size={14} className="text-primary" />{t('jr.kicker')}</p>
         <h2 id="jr-h" className="text-2xl sm:text-3xl font-bold mt-3">{t('jr.h')}</h2>
         <p className="text-muted mt-2">{t('jr.sub')}</p>
       </div>
-      <ol className="jr-path relative grid lg:grid-cols-3 gap-5 lg:gap-4">
+      <ol className="jr-path relative grid lg:grid-cols-3 gap-3 lg:gap-4">
         {JOURNEY.map((s, i) => (
-          <li key={s.k} className={`jr-stage jr-${s.k} relative flex flex-col rounded-3xl border p-5 pt-6`}>
+          <li key={s.k} className={`jr-stage jr-${s.k} relative flex flex-col rounded-3xl border p-4 pt-6`}>
             <div className="flex items-center gap-3">
               <span className="jr-node" aria-hidden>{i + 1}</span>
               <div className="min-w-0"><p className="jr-kicker text-xs font-bold uppercase tracking-wider">{t(`jr.${s.k}.k` as never)}</p>
@@ -64,7 +64,7 @@ export function Landing() {
         <div className="relative z-[1] max-w-4xl mx-auto">
           <p className="inline-flex items-center gap-2 rounded-full glass px-3.5 py-1.5 text-xs sm:text-sm font-medium" lang="en"><Icon name="globe" size={15} className="text-primary" />{BRAND.title}</p>
           {/* size follows the screen width, so the longer English headline keeps about the same number of lines as Thai and Chinese */}
-          <h1 id="hero-h" className="hero-title mt-6 font-bold text-ink">
+          <h1 id="hero-h" className="hero-title mt-4 font-bold text-ink">
             <span className="block">{t('m.hero.h1a')}</span><span className="block text-gradient pb-1">{t('m.hero.h1b')}</span>
           </h1>
           <p className="mt-5 text-base sm:text-lg text-ink max-w-2xl mx-auto">{t('m.hero.sub')}</p>

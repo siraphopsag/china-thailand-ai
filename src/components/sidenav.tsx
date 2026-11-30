@@ -103,7 +103,7 @@ export function SideNav({ route }: { route: string }) {
         style={{ bottom: 'calc(max(0.75rem, env(safe-area-inset-bottom)) + 6rem)' }}>
         {more.map((n) => { const on = n.match.includes(route); return (
           <li key={n.key}><NavLink to={n.to} aria-current={on ? 'page' : undefined}
-            className={`nav-item !flex !justify-start gap-3 !rounded-2xl px-3 min-h-[44px] text-sm ${on ? 'nav-on font-semibold' : ''}`}><Icon name={n.icon} size={18} />{t(n.key as never)}</NavLink></li>) })}
+            className={`nav-item !flex !justify-start gap-3 !rounded-2xl px-3 min-h-[38px] text-sm ${on ? 'nav-on font-semibold' : ''}`}><Icon name={n.icon} size={18} />{t(n.key as never)}</NavLink></li>) })}
       </ul>
     </>
   )
@@ -134,7 +134,7 @@ export function LoginButton() {
   if (status === 'off' || (online === false && status !== 'signedIn')) return null
   if (status === 'loading') return <span className="h-10 w-10 rounded-full bg-surface3 animate-pulse" aria-hidden />
   if (status === 'signedIn' && user) {
-    const item = 'w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 min-h-[44px] hover:bg-surface3 text-sm'
+    const item = 'w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 min-h-[38px] hover:bg-surface3 text-sm'
     return (
       <div className="relative">
         <button ref={btn} type="button" aria-label={t('m.auth.menu', { name: user.name })} aria-expanded={menu} aria-controls="account-menu" onClick={() => setMenu((m) => !m)}

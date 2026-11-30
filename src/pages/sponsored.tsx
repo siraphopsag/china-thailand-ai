@@ -29,16 +29,16 @@ export function SponsoredStrip() {
       <div className="flex items-center justify-between gap-2"><h2 id="sp-h" className="text-sm font-semibold flex items-center gap-1.5"><Icon name="star" size={15} className="er-gold" />{t('sp.h')}</h2>
         <button type="button" className="text-xs text-muted underline underline-offset-4 min-h-[24px]" onClick={() => setHide(true)}>{t('sp.hide')}</button></div>
       {/* phones: one row that scrolls sideways (owner, 27 Nov 2026: three tall cards pushed the jobs off the first screen) */}
-      <ul className="flex sm:grid sm:grid-cols-3 gap-2 overflow-x-auto sm:overflow-visible snap-x scroll-px-5 no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0 sm:scroll-px-0">{SPONSORED.slice(0, MAX_SPONSORED).map((s) => (
-        <li key={s.id} className="shrink-0 w-[82%] sm:w-auto snap-start"><NavLink to={s.to} className={`sp-card sp-${s.kind} flex flex-col gap-1 rounded-2xl border p-3 h-full`}>
+      <ul className="flex sm:grid sm:grid-cols-3 gap-2 overflow-x-auto sm:overflow-visible snap-x scroll-px-4 no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 sm:scroll-px-0">{SPONSORED.slice(0, MAX_SPONSORED).map((s) => (
+        <li key={s.id} className="shrink-0 w-[72%] sm:w-auto snap-start"><NavLink to={s.to} className={`sp-card sp-${s.kind} flex flex-col gap-0.5 rounded-xl border p-2.5 h-full`}>
           <span className="flex flex-wrap items-center gap-1.5">
             <span className="sp-badge"><Icon name={ICON[s.kind]} size={12} />{t(`sp.kind.${s.kind}` as never)}</span>
             {isPaid(s.kind) && <span className="chip bg-surface3 border-line text-[0.6875rem]">{t('sp.paid')}</span>}
             <span className="chip bg-surface3 text-muted border-line text-[0.6875rem]">{t('c.sample')}</span>
           </span>
-          <span className="font-semibold text-sm leading-snug">{t(`sp.${s.key}.t` as never)}</span>
+          <span className="font-semibold text-[0.8125rem] leading-snug line-clamp-2">{t(`sp.${s.key}.t` as never)}</span>
           <span className="text-xs text-muted">{t(`sp.${s.key}.org` as never)}</span>
-          <span className="text-xs">{t(`sp.${s.key}.d` as never)}</span>
+          <span className="text-xs line-clamp-1 sm:line-clamp-none">{t(`sp.${s.key}.d` as never)}</span>
         </NavLink></li>))}</ul>
     </section>
   )

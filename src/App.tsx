@@ -83,7 +83,7 @@ function Shell({ route, children }: { route: string; children: ReactNode }) {
       {st.role === 'seeker' && route !== 'sos' && <SosButton />}
       {/* room for the menu capsule: on the left from 768 px, below the content on phones */}
       <div id="page-body" className="flex-1 flex flex-col md:pl-28">
-      <main id="main" tabIndex={-1} className="outline-none flex-1 max-w-6xl fit:max-w-[1400px] w-full mx-auto px-5 sm:px-6 md:px-8 py-5 sm:py-6 pb-32 md:pb-10 fit:py-4"><DemoNotice /><div className="md:hidden"><BackButton route={route} /></div><ErrorBoundary key={route} compact><Suspense fallback={<p className="py-16 text-center text-muted" role="status">{t('c.loading')}</p>}>{children}</Suspense></ErrorBoundary></main>
+      <main id="main" tabIndex={-1} className="outline-none flex-1 max-w-6xl fit:max-w-[1400px] w-full mx-auto px-4 sm:px-5 md:px-6 py-3 sm:py-4 pb-28 md:pb-8 fit:py-3"><DemoNotice /><div className="md:hidden"><BackButton route={route} /></div><ErrorBoundary key={route} compact><Suspense fallback={<p className="py-16 text-center text-muted" role="status">{t('c.loading')}</p>}>{children}</Suspense></ErrorBoundary></main>
       </div>
       {/* the footer band runs to both screen edges; its text keeps clear of the menu capsule */}
       <footer className={`bg-surface border-t border-line text-xs text-muted px-4 md:pl-32 py-6 mb-40 md:mb-0 ${READING.includes(route) ? '' : 'fit:hidden'}`}>

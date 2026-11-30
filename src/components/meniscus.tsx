@@ -81,7 +81,7 @@ export function springStep(s: { u: number; v: number; target: number }) {
   if (Math.abs(s.target - s.u) < 0.25 && Math.abs(s.v) < 0.05) { s.u = s.target; s.v = 0 }
 }
 
-const BEAD = 46, GAP = 8, DC = -1, FILLET = 16
+const BEAD = 42, GAP = 7, DC = -1, FILLET = 15
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 export function Meniscus({ slots, vertical, label, className = '', style, onSelect }: {
@@ -89,7 +89,7 @@ export function Meniscus({ slots, vertical, label, className = '', style, onSele
   /** activate a slot when the bead is dropped on it (navigation is done by the caller) */
   onSelect: (s: Slot) => void
 }) {
-  const head = 24, plate = vertical ? 64 : 60, radius = vertical ? 32 : 30
+  const head = 20, plate = vertical ? 64 : 52, radius = vertical ? 32 : 26
   const box = useRef<HTMLDivElement>(null), svgPath = useRef<SVGPathElement>(null), blur = useRef<HTMLDivElement>(null), bead = useRef<HTMLDivElement>(null)
   const items = useRef<(HTMLLIElement | null)[]>([])
   const [size, setSize] = useState({ w: 0, h: 0 })

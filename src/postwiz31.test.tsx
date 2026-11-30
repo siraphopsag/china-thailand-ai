@@ -66,7 +66,7 @@ describe('one step at a time', () => {
     expect(T('m.f.workRight')).toBe(esc('ไม่ช่วยทำวีซ่าหรือใบอนุญาตทำงาน')); expect(T('pf.final.lead')).toContain('ถ้าไม่ติ๊กอะไรเลย')
     expect(src('./components/modal.tsx')).toContain("wide === 'xl' ? 'max-w-lg lg:max-w-4xl'")
     expect(src('./pages/hire.tsx')).toContain('<AiCheckResult res={aiOk.result} left={aiOk.left} cols />')
-    expect(src('./index.css')).toMatch(/\.sk-tab-name \{ font-size: \.95rem; font-weight: 700/)
+    expect(src('./index.css')).toMatch(/\.sk-tab-name \{ font-size: .8125rem; font-weight: 700/)
   })
   it('start from an earlier post (everything but the start date; the area only in the same place); the profile gives the business type and introduction', () => {
     const h = src('./pages/hire.tsx')

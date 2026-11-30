@@ -9,7 +9,7 @@ import { CountryBadge, Icon } from './icons'
 /* ---------- small primitives ---------- */
 export const VerifyBadge = ({ v }: { v: Verification }) => { useI18n(); return <span title={v} className={`chip font-medium ${verifyChip[v]}`}>{tk('verify', v)}</span> }
 export const SampleTag = ({ text }: { text?: string }) => { const { t } = useI18n(); return <span className="inline-block text-[0.6875rem] bg-surface3 text-muted rounded px-1.5 py-0.5">{text ?? t('c.sample')}</span> }
-export const Disclaimer = () => { const { t } = useI18n(); return <p className="text-xs text-muted border-t border-line pt-3 mt-6">{t('c.disclaimer')}</p> }
+export const Disclaimer = () => { const { t } = useI18n(); return <p className="text-xs text-muted border-t border-line pt-3 mt-4">{t('c.disclaimer')}</p> }
 export const ExtLink = ({ href, children }: { href?: string; children: ReactNode }) => (
   <a className="inline-flex items-center gap-1 min-h-[24px] text-primary underline underline-offset-2" href={href} target="_blank" rel="noopener noreferrer">{children}<Icon name="external" size={13} /></a>
 )
@@ -50,7 +50,7 @@ export function Disclosure({ title, children, defaultOpen = false }: { title: st
   const [open, setOpen] = useState(defaultOpen)
   return (
     <section className="card !p-0 overflow-hidden">
-      <button className="w-full flex items-center justify-between gap-3 px-5 py-3.5 text-left font-semibold hover:bg-surface2 transition-colors min-h-[48px]" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button className="w-full flex items-center justify-between gap-3 px-5 py-3.5 text-left font-semibold hover:bg-surface2 transition-colors min-h-[40px]" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span>{title}</span><Icon name={open ? 'up' : 'down'} className="text-muted" />
       </button>
       {open && <div className="px-5 pb-5 pt-1 space-y-3 border-t border-line">{children}</div>}

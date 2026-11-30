@@ -60,7 +60,7 @@ function Menu({ label, icon, children, align = 'right', buttonClass = '', kind =
     </div>
   )
 }
-const item = 'w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-2.5 min-h-[44px] md:min-h-[40px] hover:bg-surface3 text-sm'
+const item = 'w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-2.5 min-h-[38px] md:min-h-[40px] hover:bg-surface3 text-sm'
 
 export function LanguageSwitcher() {
   const { lang, setLang, t } = useI18n()
@@ -142,8 +142,8 @@ export function BackButton({ route, compact }: { route: string; compact?: boolea
   if (!route) return null
   return (
     <button type="button" onClick={() => goBack(PARENT[route] ?? '')}
-      className={`${compact ? 'h-10 px-3 rounded-xl border border-control bg-surface' : 'mb-2 -ml-1 px-2 min-h-[36px] rounded-lg'} inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink hover:bg-surface3 transition-colors`}>
-      <Icon name="back" size={16} />{t('m.back')}
+      className={`${compact ? 'h-10 px-3 rounded-xl border border-control bg-surface' : 'mb-1 -ml-1 px-1.5 min-h-[28px] rounded-lg text-xs'} inline-flex items-center gap-1 sm:text-sm font-medium text-muted hover:text-ink hover:bg-surface3 transition-colors`}>
+      <Icon name="back" size={15} />{t('m.back')}
     </button>
   )
 }

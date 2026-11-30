@@ -102,7 +102,7 @@ export function CalendarPage() {
                 return (
                   <div key={d} role="gridcell" aria-selected={isSel} className="fit:min-h-0">
                     <button type="button" onClick={() => setSel(d)} aria-label={`${fmt({ dateStyle: 'full' }).format(dayDate(d))}${evs.length ? ` · ${t('m.cal.count', { n: evs.length })}` : ''}`}
-                      className={`w-full min-h-[48px] sm:min-h-[84px] fit:min-h-0 fit:h-full fit:overflow-hidden rounded-xl p-1.5 text-left flex flex-col gap-1 border transition-colors ${isSel ? 'border-primary ring-2 ring-primary/30' : 'border-transparent'} ${inMonth ? 'bg-surface2 hover:bg-surface3' : 'opacity-45 hover:opacity-80'}`}>
+                      className={`w-full min-h-[40px] sm:min-h-[84px] fit:min-h-0 fit:h-full fit:overflow-hidden rounded-xl p-1.5 text-left flex flex-col gap-1 border transition-colors ${isSel ? 'border-primary ring-2 ring-primary/30' : 'border-transparent'} ${inMonth ? 'bg-surface2 hover:bg-surface3' : 'opacity-45 hover:opacity-80'}`}>
                       <span className={`text-xs font-semibold w-6 h-6 grid place-items-center rounded-full ${isToday ? 'bg-primary text-onprimary' : ''}`}>{Number(d.slice(8, 10))}</span>
                       {/* phones: dots · wider screens: labels */}
                       {evs.length > 0 && <span className="flex flex-wrap gap-0.5 sm:hidden" aria-hidden>{evs.slice(0, 4).map((e) => <span key={e.id} className={`cal-dot cal-${e.kind}`} />)}</span>}

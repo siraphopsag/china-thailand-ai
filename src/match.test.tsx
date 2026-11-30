@@ -431,7 +431,7 @@ describe('accessibility audit, round 1 (#1, #2, #7)', () => {
     expect(nav).toContain("document.addEventListener('pointerdown', away)")
     expect(nav).toContain('useEffect(() => { setMoreOpen(false) }, [route])')
     // nothing hides under the bottom capsule on phones
-    expect(src('./App.tsx')).toContain('pb-32 md:pb-10') // room for the phone menu capsule (the interface is a step smaller on phones)
+    expect(src('./App.tsx')).toContain('pb-28 md:pb-8') // room for the phone menu capsule (the interface is a step smaller on phones)
     expect(css).toMatch(/@media \(max-width: 767px\) \{ html \{ scroll-padding-bottom: 6rem \} \}/)
   })
   it('#7 focused controls scroll clear of the 64px sticky header', () => {
@@ -543,7 +543,7 @@ describe('liquid-glass menu capsule (owner, Oct 2026)', () => {
   it('glass on the other short-reading cards (roles, prepare, notifications, lists, profile, help, empty states); settings stays solid; footer band reaches both edges', () => {
     expect(html(<ChooseRolePage />).match(/<li class="glass-card role-card/g)?.length).toBe(2)
     const m = src('./pages/match.tsx')
-    for (const s of ['<li key={a.id} className="glass-card p-4 space-y-2">', '<div className="glass-card p-5 flex flex-col items-center'])
+    for (const s of ['<li key={a.id} className="glass-card p-4 space-y-2">', '<div className="glass-card p-4 flex flex-col items-center'])
       expect(m, s).toContain(s)
     // Settings and Help have their own design since 29 Nov 2026 (owner: "old and plain"): solid grouped rows, not glass
     expect(src('./pages/settings.tsx')).toContain('<div className="ios-group">')
@@ -622,7 +622,7 @@ describe('languages look alike (owner, Oct 2026)', () => {
     expect(css).toMatch(/h1, h2, h3 \{ text-wrap: balance \}/)
     expect(css).toMatch(/\.hero-title \{ font-size: clamp\(/)
     expect(css).toMatch(/html:lang\(en\) \.hero-title \{ font-size: clamp\(/)
-    expect(html(<Landing />)).toContain('class="hero-title mt-6 font-bold text-ink"')
+    expect(html(<Landing />)).toContain('class="hero-title mt-4 font-bold text-ink"')
   })
   it('on every screen only the current step pill shows its name (others keep it for screen readers)', () => {
     const page = html(<SeekPage />, { ...seedState(NOW), role: 'seeker', me: seeker([]) })

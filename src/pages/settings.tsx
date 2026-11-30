@@ -64,7 +64,7 @@ export function SettingsPage() {
         <p className="text-xs text-muted">{t('st2.preview.d')}</p>
       </section>
 
-      <div className="grid lg:grid-cols-2 gap-6 items-start">
+      <div className="grid lg:grid-cols-2 gap-4 items-start">
         <section aria-labelledby="st-look">
           <h2 id="st-look" className="ios-h">{t('st2.g.look')}</h2>
           <div className="ios-group">
@@ -97,7 +97,7 @@ export function SettingsPage() {
           <p className="ios-foot">{t('st2.foot.look')}</p>
         </section>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
           <section aria-labelledby="st-smooth">
             <h2 id="st-smooth" className="ios-h">{t('st2.g.smooth')}</h2>
             <div className="ios-group">

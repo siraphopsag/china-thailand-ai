@@ -174,9 +174,9 @@ export function OpenDataPage() {
   const { data } = useExternal()
   const wbYear = data?.countries ? [data.countries.TH.unemployment?.year, data.countries.CN.unemployment?.year].filter(Boolean).sort().pop() : undefined
   return (
-    <div className="space-y-5 max-w-3xl"><PageHead title={t('od.more')} sub={t('od.page.sub')} />
+    <div className="space-y-3 max-w-3xl"><PageHead title={t('od.more')} sub={t('od.page.sub')} />
       {data?.th && wbYear && <p className="text-sm rounded-xl border border-info-line bg-info-bg text-info-fg px-4 py-2.5" role="status">{t('od.p.status', { m: D.month(data.th.vacancies.now.month), y: wbYear, d: D.day(data.checkedAt) })}</p>}
-      <div className="card space-y-5 text-sm">
+      <div className="card space-y-3 text-sm">
         {PARTS.map((k, i) => (
           <section key={k} aria-labelledby={`od-${k}`} className="space-y-1.5">
             <h2 id={`od-${k}`} className="font-semibold text-base">{i + 1}. {t(`od.p.${k}.h`)}</h2>

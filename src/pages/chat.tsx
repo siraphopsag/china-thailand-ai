@@ -280,7 +280,7 @@ function InterviewBox({ chat, side, at, nowLocal, onSave }: { chat: Parameters<t
         side === 'seeker' ? (
           <div className="space-y-2"><p className="text-sm">{t('ch.iv.pick', { m: t(`ch.iv.mode.${iv.mode}` as never) })}</p>
             <ul className="space-y-1.5">{iv.slots.map((s) => (
-              <li key={s}><button type="button" className="w-full min-h-[44px] rounded-xl border border-primary/60 px-3 text-left hover:bg-brand flex items-center justify-between gap-2" onClick={() => { const c = pickSlot(chat, s, at); if (c) onSave(c) }}>
+              <li key={s}><button type="button" className="w-full min-h-[38px] rounded-xl border border-primary/60 px-3 text-left hover:bg-brand flex items-center justify-between gap-2" onClick={() => { const c = pickSlot(chat, s, at); if (c) onSave(c) }}>
                 <span className="font-medium">{fmt(s)}</span><Icon name="next" size={16} /></button></li>))}</ul></div>
         ) : (
           <div className="space-y-2"><p className="text-sm text-muted">{t('ch.iv.waiting')}</p>

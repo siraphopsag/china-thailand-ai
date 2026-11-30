@@ -72,7 +72,7 @@ export function HelpPage() {
         </div>
       </section>
 
-      <div className="grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6 items-start">
+      <div className="grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4 items-start">
         {/* frequently asked questions, folding */}
         <section aria-labelledby="hp-faq" className="space-y-3">
           <div className="flex items-end justify-between gap-3">
