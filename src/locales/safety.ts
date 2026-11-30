@@ -58,14 +58,14 @@ export const safety = {
   'm.rpt.hiddenOwner': ['ประกาศนี้ถูกซ่อนชั่วคราว เพราะมีผู้ใช้รายงานหลายคน — ผู้ดูแลระบบกำลังตรวจ ระหว่างนี้ไม่มีใครเห็นหรือสมัครได้', '此招聘信息因多名用户举报而被暂时隐藏——管理员正在审核，期间无人可见或申请', 'This post is hidden for now because several people reported it — an administrator is checking; meanwhile nobody can see or apply'],
   'm.rpt.suspended': ['บัญชีนายจ้างของคุณถูกระงับโดยทีมงาน — โพสต์ใหม่หรือต่ออายุไม่ได้ และประกาศทั้งหมดถูกซ่อน เคสที่หน่วยงานรับไว้แล้วยังดำเนินต่อ ดูเหตุผลและชี้แจงได้ที่หน้าโปรไฟล์', '您的雇主账号已被团队暂停——不能发布或续期，所有招聘信息已隐藏；机构已受理的个案将继续办理。可在个人资料页查看原因并说明', 'Your employer account was suspended by the team — no new posts or renewals, and all your posts are hidden; cases an agency has already accepted will continue. See why, and explain, on your profile page'],
   // ---------- held by the AI pre-check (owner, Oct 2026: a high-risk post waits for an administrator)
-  'm.hold.chip': ['รอผู้ดูแลระบบตรวจ', '等待管理员审核', 'Awaiting review'],
+  'm.hold.chip': ['รอทีมงานตรวจ', '等待管理员审核', 'Awaiting review'],
   'm.hold.owner': ['ประกาศนี้รอผู้ดูแลระบบตรวจ เพราะการตรวจก่อนลงพบสัญญาณเสี่ยงหลอกลวงหรือค้ามนุษย์ — ระหว่างนี้ไม่มีใครเห็นหรือสมัครได้', '此招聘信息正在等待管理员审核，因为发布前检查发现了诈骗或人口贩卖风险迹象——期间无人可见或申请', 'This post is awaiting review because the check before posting found signs of a scam or human trafficking — meanwhile nobody can see or apply'],
-  'm.hold.done': ['บันทึกแล้ว — รอผู้ดูแลระบบตรวจ', '已保存——等待管理员审核', 'Saved — awaiting review'],
+  'm.hold.done': ['บันทึกแล้ว — รอทีมงานตรวจ', '已保存——等待管理员审核', 'Saved — awaiting review'],
   'm.hold.doneText': ['ผู้ดูแลระบบจะตรวจก่อน ระบบจะเริ่มแจ้งผู้หางานเมื่อปล่อยประกาศแล้วเท่านั้น', '管理员会先审核，发布后系统才开始通知求职者', 'An administrator checks it first; job seekers are notified only once it has been released'],
   'm.adm.held': ['พักไว้รอตรวจ', '暂缓发布待审核', 'Held by the pre-check'],
   'm.adm.heldNote': ['ไม่ได้เก็บผลการตรวจไว้ — เปิดประกาศเพื่ออ่านเอง', '未保存检查结果——请打开招聘信息自行查看', 'The findings are not stored — open the post to read it'],
   'm.hold.rule': ['พักไว้เพราะถ้อยคำคล้ายประกาศหลอก และเงินเดือนสูงผิดปกติสำหรับงานที่ไม่ต้องมีประสบการณ์', '暂缓原因：措辞类似虚假招聘，且无需经验的职位薪资异常高', 'Held because the wording is like a fake job ad and the pay is unusually high for a job that asks for no experience'],
-  'm.adm.release': ['ไม่ผิด (ปล่อยประกาศ)', '无问题（发布）', 'No problem (release it)'],
+  'm.adm.release': ['ไม่ผิด · แสดงประกาศ', '无问题（发布）', 'No problem (release it)'],
   // ---------- back office
   'm.adm.reports': ['รายงานประกาศ ({n})', '被举报的招聘信息（{n}）', 'Reported posts ({n})'],
   'm.adm.reportsNone': ['ไม่มีรายงานที่รอตรวจ', '没有待审核的举报', 'No reports waiting'],

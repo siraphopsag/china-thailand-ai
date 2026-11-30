@@ -193,7 +193,7 @@ describe('option ก: reach rings instead of stars (owner, Oct 2026)', () => {
     expect(css).toContain('.rar-edge-1, .rar-edge-2, .rar-edge-3, .rar-edge-4, .rar-edge-5 { border-left: 4px solid rgb(var(--reach-line)) }')
     const release = Object.entries(messages).filter(([k]) => /^m\.(lv|board|how|em|pp|vf|clock|adm\.(sub|demoClock))\./.test(k) || k === 'm.board.levels').map(([, v]) => v.join(' ')).join('\n')
     expect(release).not.toContain('ระดับ'); expect(release).not.toContain('ยังไม่มีใครรับ'); expect(release).not.toMatch(/\blevels? \d/i)
-    expect(tr('m.lv.reached', { l: tr('m.lv.to.4' as MsgKey, undefined, 'th') }, 'th')).toBe('เผยแพร่ถึง: ทั้งประเทศ')
+    expect(tr('m.lv.reached', { l: tr('m.lv.to.4' as MsgKey, undefined, 'th') }, 'th')).toBe('ส่งถึง: ทั้งประเทศ') // plain words (owner, 30 Nov 2026: the wording list)
   })
 })
 

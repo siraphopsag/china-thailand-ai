@@ -3,7 +3,7 @@
 import type { Msg } from './common.js'
 
 export const evidence31 = {
-  'ev.h': ['หลักฐานความคืบหน้า', '进度凭证', 'Proof of progress'],
+  'ev.h': ['หลักฐานแต่ละขั้น', '进度凭证', 'Proof of progress'],
   'ev.d.seeker': ['แนบใบอบรม ผลทดสอบ ตั๋ว หรือรูปความคืบหน้า ทีมตรวจแล้วนายจ้างเห็นได้ · พาสปอร์ต วีซ่า ใบอนุญาต และผลตรวจสุขภาพ นายจ้างเห็นแค่ว่าทีมตรวจแล้ว', '可上传培训证书、考试结果、机票或进度照片，团队核查后雇主可以查看 · 护照、签证、工作许可和体检结果，雇主只能看到“团队已核查”', 'Attach training certificates, test results, tickets or progress photos; once checked the employer can see them · For the passport, visa, permit and health check the employer only sees that the team checked them'],
   'ev.d.employer': ['หลักฐานที่ลูกจ้างหรือทีมแนบไว้ในแต่ละขั้น · เอกสารส่วนตัวแสดงเฉพาะผลตรวจของทีม', '劳动者或团队在各步骤上传的凭证 · 个人证件只显示团队核查结果', 'Proof the worker or the team attached at each step · Personal papers show the team’s check only'],
   'ev.d.team': ['ตรวจทีละรายการ กดผ่านแล้วรายการในเคสถูกติ๊กให้', '逐项核查，通过后个案中的对应项目会自动勾选', 'Check each one; passing it ticks the matching item of the case'],

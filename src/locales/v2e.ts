@@ -8,7 +8,7 @@ export const v2e = {
   'ac2.logoutAll': ['ออกจากระบบทุกบัญชีในเครื่องนี้', '退出此设备上的所有账号', 'Sign out of every account on this device'],
   'ac2.shared': ['บัญชีที่จำไว้กดเข้าได้ทันทีโดยไม่ต้องใส่รหัสผ่าน ถ้าใช้เครื่องร่วมกับคนอื่น ให้ออกจากระบบทุกบัญชีก่อนลุกจากเครื่อง', '已记住的账号无需密码即可直接进入。如与他人共用设备，离开前请退出所有账号', 'Remembered accounts open without a password. On a shared computer, sign out of every account before you leave.'],
   'ac2.saved': ['บัญชีที่เคยใช้ในเครื่องนี้', '此设备上用过的账号', 'Accounts used on this device'],
-  'ac2.role.none': ['ยังไม่เลือกบทบาท', '尚未选择身份', 'No role chosen yet'],
+  'ac2.role.none': ['ยังไม่ได้เลือกว่าจะหางานหรือหาคน', '尚未选择身份', 'No role chosen yet'],
 
   // ---------- chat list
   'm.nav.chats': ['แชต', '聊天', 'Chats'],

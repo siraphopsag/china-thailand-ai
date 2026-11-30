@@ -15,7 +15,7 @@ export const admin31 = {
   /* what each card is */
   'ad.k.complaint': ['เรื่องร้องเรียน', '投诉', 'Complaint'],
   'ad.k.complaintUrgent': ['ร้องเรียน · ด่วน', '投诉 · 紧急', 'Complaint · urgent'],
-  'ad.k.alert': ['รายงานตัว', '报到', 'Check-in'],
+  'ad.k.alert': ['เช็กอิน', '报到', 'Check-in'],
   'ad.k.postReport': ['รายงานประกาศ', '招聘信息举报', 'Post report'],
   'ad.k.held': ['ประกาศที่ AI พักไว้', 'AI 暂扣的招聘信息', 'Post held by the AI'],
   'ad.k.verify': ['ยืนยันนายจ้าง', '雇主验证', 'Employer verification'],
@@ -25,11 +25,11 @@ export const admin31 = {
 
   /* why the team should look, in one line */
   'ad.why.complaint': ['ลูกจ้างร้องเรียนผ่านระบบ อ่านแล้วเลือกส่งต่อหน่วยงาน ขอข้อมูลเพิ่ม หรือรับทราบ', '劳动者通过系统投诉：阅读后选择转交机构、要求补充信息或确认收到', 'A worker complained: read it, then pass it on, ask for more or acknowledge it'],
-  'ad.why.missed': ['ลูกจ้างไม่รายงานตัวตามกำหนด ควรติดต่อเพื่อดูว่าปลอดภัย', '劳动者没有按时报到，应联系确认是否安全', 'The worker missed a check-in: get in touch to make sure they are safe'],
-  'ad.why.flag': ['ลูกจ้างตอบในรายงานตัวว่ามีปัญหา เปิดเคสเพื่อดูรายละเอียด', '劳动者在报到中反映了问题，请打开个案查看', 'The worker reported a problem in a check-in: open the case'],
-  'ad.why.silent': ['ลูกจ้างพิมพ์คำลับ แปลว่าขอความช่วยเหลือโดยไม่ให้ใครรู้ ติดต่อทันที', '劳动者输入了暗语，表示在不被发现的情况下求助，请立即联系', 'The worker typed the secret word: a silent call for help. Act now'],
+  'ad.why.missed': ['ลูกจ้างไม่ได้เช็กอินตามกำหนด ควรติดต่อเพื่อดูว่าปลอดภัย', '劳动者没有按时报到，应联系确认是否安全', 'The worker missed a check-in: get in touch to make sure they are safe'],
+  'ad.why.flag': ['ลูกจ้างตอบในเช็กอินว่ามีปัญหา เปิดเคสเพื่อดูรายละเอียด', '劳动者在报到中反映了问题，请打开个案查看', 'The worker reported a problem in a check-in: open the case'],
+  'ad.why.silent': ['ลูกจ้างพิมพ์คำรหัส แปลว่าขอความช่วยเหลือโดยไม่ให้ใครรู้ ติดต่อทันที', '劳动者输入了暗语，表示在不被发现的情况下求助，请立即联系', 'The worker typed the secret word: a silent call for help. Act now'],
   'ad.why.postReport': ['มีคนรายงานว่าประกาศนี้น่าสงสัย ดูเหตุผลแล้วตัดสิน', '有人举报这条招聘信息可疑，查看原因后决定', 'People reported this post as suspicious: read why, then decide'],
-  'ad.why.held': ['AI พักประกาศนี้ไว้ก่อนเผยแพร่ ดูแล้วปล่อยหรือลบ', 'AI 在发布前暂扣了这条招聘信息，查看后放行或删除', 'The AI held this post before it went out: release or remove it'],
+  'ad.why.held': ['AI พักประกาศนี้ไว้ก่อนแสดง ดูแล้วเลือกแสดงหรือลบ', 'AI 在发布前暂扣了这条招聘信息，查看后放行或删除', 'The AI held this post before it went out: release or remove it'],
   'ad.why.verify': ['ตรวจเลขทะเบียนกับเว็บของรัฐก่อนอนุมัติ', '批准前请在政府网站核对注册号', 'Check the registration number on the government site before approving'],
   'ad.why.account': ['ใบเตือนครบ ดาวต่ำ หรือส่งคำชี้แจงมา อ่านคำชี้แจงก่อนตัดสิน', '警告已满、星级低或提交了说明，请先阅读说明再决定', 'Too many warnings, low stars or an explanation sent: read it before deciding'],
   'ad.why.chatReport': ['มีคนรายงานข้อความนี้ในแชต ดูว่าผิดจริงไหม', '有人举报了这条聊天消息，请判断是否属实', 'Someone reported this chat message: decide whether it breaks the rules'],

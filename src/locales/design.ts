@@ -29,7 +29,7 @@ export const design = {
   'm.bd.mapHide': ['ซ่อนแผนที่', '隐藏地图', 'Hide the map'],
   'm.bd.side': ['แผนที่และสิทธิ์ของฉัน', '地图和我的额度', 'Map and my allowance'],
   'm.bd.places': ['รับแล้ว / ต้องการ', '已录用 / 需招', 'Hired / needed'],
-  'm.bd.queue': ['คิวจอง', '预约', 'Reservations'],
+  'm.bd.queue': ['รายชื่อสำรอง', '预约', 'Reservations'],
   'm.bd.years': ['ปีประสบการณ์', '经验年限', 'Years of experience'],
   'm.bd.fill': ['สัดส่วนที่รับแล้ว', '已招比例', 'Places filled'],
   'm.bd.details': ['ดูรายละเอียด', '查看详情', 'Details'],
@@ -65,9 +65,9 @@ export const design = {
   'm.cal.k.expiry': ['ประกาศหมดอายุ', '招聘信息到期', 'Post ends'],
   // owner, 13 Oct 2026: the days people plan around
   'm.cal.k.expiring': ['ประกาศใกล้หมดอายุ (อีก 7 วัน)', '招聘信息即将到期（还剩 7 天）', 'Post ends in 7 days'],
-  'm.cal.k.postQuota': ['สิทธิ์โพสต์กลับมาครบ', '发布次数恢复', 'Post allowance full again'],
+  'm.cal.k.postQuota': ['ลงประกาศได้ครบอีกครั้ง', '发布次数恢复', 'Post allowance full again'],
   'm.cal.k.pinEnd': ['หมุดหมดอายุ', '标记到期', 'Pin ends'],
-  'm.cal.k.pinQuota': ['สิทธิ์ปักหมุดกลับมาครบ', '标记次数恢复', 'Pin allowance full again'],
+  'm.cal.k.pinQuota': ['ปักหมุดได้ครบอีกครั้ง', '标记次数恢复', 'Pin allowance full again'],
   'm.cal.k.memberEnd': ['สมาชิกหมดอายุ', '会员到期', 'Membership ends'],
   'm.cal.full': ['กลับมาใช้ได้ครบ {n} ครั้ง', '已恢复，可用 {n} 次', 'All {n} available again'],
   'm.cal.memberSub': ['ต่ออายุได้ที่หน้าสมาชิก', '可在会员页续期', 'Renew on the membership page'],
@@ -125,7 +125,7 @@ export const design = {
   // ---------- E. shell
   'm.hd.search': ['ค้นหาประกาศ', '搜索招聘信息', 'Search posts'],
   'm.hd.searchHint': ['ค้นหาตำแหน่ง บริษัท จังหวัด…', '搜索职位、公司、省份…', 'Search jobs, companies, provinces…'],
-  'm.hd.role': ['บทบาทตอนนี้: {r} (เปลี่ยนได้)', '当前角色：{r}（可更改）', 'Current role: {r} (change)'],
+  'm.hd.role': ['ใช้งานเป็น: {r} (เปลี่ยนได้)', '当前角色：{r}（可更改）', 'Current role: {r} (change)'],
   // ---------- round 2 (owner, Oct 2026)
   'm.sample.badge': ['ข้อมูลจำลอง', '模拟数据', 'Simulated'],
   'm.sample.d': ['สร้างขึ้นเพื่อทดลองระบบ ไม่มีบริษัทหรืองานจริง', '为测试系统而创建，并无真实公司或职位', 'Made to try the system — there is no real company or job'],
@@ -153,7 +153,7 @@ export const design = {
   'm.adm.attn.reports': ['ประกาศที่มีคนรายงานหรือถูกพักไว้', '被举报或被暂缓的招聘信息', 'Posts reported or held'],
   'm.adm.attn.cases': ['เคสที่ยังไม่ปิด', '未结束的个案', 'Cases still open'],
   'm.adm.attn.posts': ['ประกาศทั้งหมดในระบบ', '系统中的全部招聘信息', 'Posts in the system'],
-  'm.adm.demoClock': ['นาฬิกาสาธิต (เลื่อนเวลาเพื่อดูการปล่อยแต่ละวง)', '演示时钟（快进以查看圈层发布）', 'Demo clock (move time to watch the rings release)'],
+  'm.adm.demoClock': ['นาฬิกาสาธิต (เลื่อนเวลาดูการแจ้งแต่ละกลุ่ม)', '演示时钟（快进以查看圈层发布）', 'Demo clock (move time to watch the rings release)'],
   'm.adm.applicants': ['ผู้สมัคร {n}', '{n} 位申请人', 'Applicants: {n}'],
   'm.adm.reachedN': ['ถึงแล้ว {n} คน', '已送达 {n} 人', 'reached {n}'],
   // ---------- pages that fit the screen

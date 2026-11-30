@@ -26,9 +26,9 @@ export const postwiz31 = {
   'pw.preview.hours': ['เวลาทำงาน', '工作时间', 'Hours'],
   'pw.preview.start': ['เริ่มงาน', '入职', 'Starts'],
   'pw.preview.lang': ['ภาษา', '语言', 'Languages'],
-  'pw.preview.people': ['รับ', '招聘', 'Hiring'],
+  'pw.preview.people': ['จำนวนที่รับ', '招聘', 'Hiring'],
   'pw.notSaid': ['ยังไม่ระบุ', '尚未填写', 'Not filled in'],
-  'pw.full.h': ['ความครบของประกาศ', '招聘信息完整度', 'How complete the post is'],
+  'pw.full.h': ['ประกาศครบแค่ไหน', '招聘信息完整度', 'How complete the post is'],
   'pw.full.n': ['{n}/{total} ส่วนที่จำเป็น', '必填部分 {n}/{total}', '{n}/{total} required parts'],
   'pw.full.go': ['ไปกรอก', '去填写', 'Fill in'],
   'pw.full.ok': ['ครบแล้ว พร้อมโพสต์', '已完整，可以发布', 'Complete: ready to post'],
@@ -41,7 +41,7 @@ export const postwiz31 = {
   'cp.d': ['ระบบเติมทุกขั้นจากประกาศที่เลือก ยกเว้นวันเริ่มงาน แล้วคุณแก้เฉพาะส่วนที่ต่าง', '系统会用所选招聘信息填好各个步骤（入职日期除外），您只需修改不同的地方', 'Every step is filled in from the chosen post except the start date; change only what differs'],
   'cp.done': ['คัดลอกข้อมูลแล้ว — ตรวจแต่ละขั้นและใส่วันเริ่มงานใหม่', '已复制——请检查各步骤并填写新的入职日期', 'Copied — check each step and set a new start date'],
   'cp.about': ['ใส่คำแนะนำบริษัทจากโปรไฟล์', '加入个人资料中的公司介绍', 'Add the company introduction from your profile'],
-  'sk.count': ['{n} อย่าง', '{n} 项', '{n} skills'],
+  'sk.count': ['{n} ทักษะ', '{n} 项', '{n} skills'],
 
   /* times and dates (24-hour, no am/pm; day, month by name, year) */
   'td.pick': ['เลือกเวลา', '选择时间', 'Choose a time'],

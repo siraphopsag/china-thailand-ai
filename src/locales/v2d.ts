@@ -48,7 +48,7 @@ export const v2d = {
   // ---------- chat
   'ch.title': ['แชตและนัดสัมภาษณ์', '聊天与面试预约', 'Chat and interview'],
   'ch.open': ['แชต / นัดสัมภาษณ์', '聊天 / 预约面试', 'Chat / interview'],
-  'ch.none': ['ไม่พบการจับคู่นี้', '未找到该匹配', 'This match was not found.'],
+  'ch.none': ['ไม่พบแชตนี้', '未找到该匹配', 'This match was not found.'],
   'ch.notYet': ['แชตจะเปิดเมื่อผู้หางานรับข้อเสนองานแล้ว', '求职者接受职位后才能开始聊天', 'The chat opens once the job seeker accepts the offer.'],
   'ch.safe': ['คุยกันในระบบเพื่อความปลอดภัย เบอร์โทร LINE WeChat อีเมล และลิงก์จะถูกซ่อน ทีม C.A.L.L. ไม่ขอเงินผ่านแชต', '为安全起见请在平台内沟通，电话、LINE、微信、邮箱和链接会被隐藏。C.A.L.L. 团队不会通过聊天收取任何费用', 'Talk inside the platform to stay safe: phone numbers, LINE, WeChat, e-mail and links are hidden. The C.A.L.L. team never asks for money in chat.'],
   'ch.as': ['คุยในฐานะ', '聊天身份', 'Chat as'],

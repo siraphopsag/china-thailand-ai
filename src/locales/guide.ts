@@ -23,7 +23,7 @@ export const guide = {
   'gd.l.docs': ['แนบเอกสาร', '附上文件', 'Attach documents'],
   'gd.l.calendar': ['ดูปฏิทินนัดหมาย', '查看预约日历', 'See the calendar'],
   'gd.l.verify': ['ยืนยันตัวตนบริษัท', '验证公司身份', 'Verify your company'],
-  'gd.l.board': ['ดูงานอื่นในบอร์ด', '查看其他职位', 'See other jobs'],
+  'gd.l.board': ['ดูประกาศงานอื่น', '查看其他职位', 'See other jobs'],
   'gd.l.sos': ['ขอช่วยด่วน', '紧急求助', 'Get help now'],
   'gd.l.case': ['เปิดเคส', '打开个案', 'Open the case'],
   // the application, before a case
@@ -53,6 +53,6 @@ export const guide = {
   'gd.s.training.employer': ['ลูกจ้างกำลังอบรมก่อนเดินทาง เหลือ {n} หลักสูตร', '员工正在参加出发前培训，还剩 {n} 门课程。', 'The worker is in pre-departure training: {n} course(s) left.'],
   'gd.s.permit.employer': ['ทีมกำลังยื่นใบอนุญาตทำงานและวีซ่า อาจขอเอกสารบริษัทเพิ่ม ดูแจ้งเตือนไว้', '团队正在申请工作许可和签证，可能需要补充公司文件，请留意通知。', 'The team is applying for the work permit and visa and may ask for company papers; watch your notifications.'],
   'gd.s.departure.employer': ['ทีมกำหนดวันเดินทาง เตรียมรับตัวลูกจ้าง ที่พัก และวันเริ่มงาน', '团队安排出发日期。请准备接人、住宿和入职日期。', 'The team sets the departure day. Get ready to receive the worker: pick-up, housing and the first day.'],
-  'gd.s.arrived.employer': ['เมื่อลูกจ้างมาถึง กดยืนยันว่ารับตัวแล้วในหน้านี้', '员工到达后，在本页确认已接到。', 'When the worker arrives, confirm it on this page.'],
+  'gd.s.arrived.employer': ['เมื่อลูกจ้างมาถึง กดยืนยันในหน้านี้', '员工到达后，在本页确认已接到。', 'When the worker arrives, confirm it on this page.'],
   'gd.s.done.employer': ['เคสเสร็จแล้ว ทีมเช็กอินกับลูกจ้าง 30 วันแรก และคุณประเมินลูกจ้างได้หลังวันที่ 30', '个案已完成。团队在前 30 天回访员工，第 30 天后您可以评价员工。', 'The case is done. The team checks in with the worker for 30 days; you can review the worker after day 30.'],
 } as const satisfies Record<string, Msg>

@@ -43,7 +43,7 @@ export const standing29 = {
   'sd.risk.confine': ['ห้ามออกจากที่พักหรือที่ทำงาน', '不准离开住处或工作场所', 'Not letting you leave'],
   'sd.risk.scam': ['งานสแกมเมอร์ พนันออนไลน์ หรือหลอกลวง', '诈骗、网络赌博类工作', 'Scam or online-gambling work'],
   'sd.risk.threat': ['ข่มขู่หรือบังคับ', '威胁或强迫', 'Threats or force'],
-  'sd.risk.other': ['อื่นๆ', '其他', 'Other'],
+  'sd.risk.other': ['อื่น ๆ', '其他', 'Other'],
   'sd.risk.do': ['อย่าส่งเงินหรือเอกสาร และรายงานให้ทีมงานดู', '不要转账或交出证件，并向团队举报', 'Do not send money or papers; report it to the team'],
   'sd.report': ['รายงานข้อความนี้', '举报此消息', 'Report this message'],
   'sd.reported': ['รายงานแล้ว ทีมงานจะตรวจ', '已举报，团队会审核', 'Reported — the team will check'],

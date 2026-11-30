@@ -19,7 +19,7 @@ export const common = {
   'country.CN': ['จีน', '中国', 'China'],
   // ---- workflow
   // ---- empty / errors
-  'err.generic': ['ระบบไม่สามารถดำเนินการได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง', '系统暂时无法处理，请稍后再试。', 'The system cannot complete this right now. Please try again.'],
+  'err.generic': ['เกิดข้อผิดพลาด ลองใหม่อีกครั้ง', '系统暂时无法处理，请稍后再试。', 'The system cannot complete this right now. Please try again.'],
   'err.notFound': ['ไม่พบหน้าที่ต้องการ', '未找到该页面', 'Page not found'],
   'err.home': ['กลับหน้าแรก', '返回首页', 'Back to home'],
   // ---- footer

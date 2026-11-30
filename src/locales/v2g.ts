@@ -9,7 +9,7 @@ export const v2g = {
   'dm2.c.who': ['ใครเห็น', '谁能看到', 'Who sees it'],
   'dm2.c.keep': ['เก็บนานเท่าไร', '保存期限', 'How long'],
   'dm2.account.what': ['บัญชี: ชื่อ อีเมล บทบาท', '账号：姓名、邮箱、身份', 'Account: name, e-mail, role'],
-  'dm2.account.why': ['เข้าระบบและให้บริการจับคู่งาน', '登录并提供职位匹配服务', 'Signing in and matching jobs'],
+  'dm2.account.why': ['เข้าสู่ระบบและให้บริการจับคู่งาน', '登录并提供职位匹配服务', 'Signing in and matching jobs'],
   'dm2.account.who': ['คุณและทีม C.A.L.L.', '您和 C.A.L.L. 团队', 'You and the C.A.L.L. team'],
   'dm2.account.keep': ['จนกว่าคุณจะลบบัญชี', '直到您删除账号', 'Until you delete the account'],
   'dm2.profile.what': ['ข้อมูลร้านหรือบริษัท และประวัติการทำงาน', '店铺或公司信息、工作经历', 'Shop or company details and work history'],
