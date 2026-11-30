@@ -52,6 +52,10 @@ const AskPage = lazy(() => import('./pages/ask').then((m) => ({ default: m.AskPa
 const ChooseRolePage = lazy(() => import('./pages/choose').then((m) => ({ default: m.ChooseRolePage })))
 
 /** pages read top to bottom keep the footer on computers; app pages fit the screen and leave it out (its links are also in Help) */
+/** page widths on a computer (owner, 30 Nov 2026: "the boxes are too wide — like the new iOS, a fitting size"): forms and reading
+ * pages sit in a column about 760px wide in the middle of the screen, like a sheet on an iPad; grids of cards and pages with a big
+ * map stay wider (about 1120px). rem-based, so a larger text size widens them too. Phones are unchanged. */
+const NARROW = ['contract', 'settings', 'case', 'case-demo', 'help', 'me', 'profile', 'member', 'applied', 'chat', 'chats', 'notifications', 'prepare', 'ask', 'sos', 'post', 'language', 'privacy', 'terms', 'safety', 'sources', 'login', 'register', 'forgot', 'reset-password']
 const READING = ['', 'privacy', 'terms', 'sources', 'language', 'safety', 'help']
 /** footer targets are at least 24 px high (WCAG 2.5.8) */
 const FOOT = 'underline inline-flex items-center min-h-[24px]'
@@ -85,7 +89,7 @@ function Shell({ route, children }: { route: string; children: ReactNode }) {
       {st.role === 'seeker' && route !== 'sos' && <SosButton />}
       {/* room for the menu capsule: on the left from 768 px, below the content on phones */}
       <div id="page-body" className="flex-1 flex flex-col md:pl-28">
-      <main id="main" tabIndex={-1} className="outline-none flex-1 max-w-6xl fit:max-w-[1400px] w-full mx-auto px-4 sm:px-5 md:px-6 py-3 sm:py-4 pb-28 md:pb-8 fit:py-3"><DemoNotice /><div className="md:hidden"><BackButton route={route} /></div><ErrorBoundary key={route} compact><Suspense fallback={<p className="py-16 text-center text-muted" role="status">{t('c.loading')}</p>}>{children}</Suspense></ErrorBoundary></main>
+      <main id="main" tabIndex={-1} className={`outline-none flex-1 ${NARROW.includes(route) ? 'max-w-[51rem]' : 'max-w-[75rem]'} w-full mx-auto px-4 sm:px-5 md:px-6 py-3 sm:py-4 pb-28 md:pb-8 fit:py-3`}><DemoNotice /><div className="md:hidden"><BackButton route={route} /></div><ErrorBoundary key={route} compact><Suspense fallback={<p className="py-16 text-center text-muted" role="status">{t('c.loading')}</p>}>{children}</Suspense></ErrorBoundary></main>
       </div>
       {/* the footer band runs to both screen edges; its text keeps clear of the menu capsule */}
       <footer className={`bg-surface border-t border-line text-xs text-muted px-4 md:pl-32 py-6 mb-40 md:mb-0 ${READING.includes(route) ? '' : 'fit:hidden'}`}>
