@@ -1,15 +1,15 @@
 import {
   ArrowLeft, ArrowRight, BookOpen, Building2, BriefcaseBusiness, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleAlert, CircleCheck, CircleDot, CircleHelp, ExternalLink, FileText,
-  House, Info, Landmark, Languages, ListChecks, Menu, Minus, Moon, Network, PieChart, Radar, Scale, Search, Settings, ShieldAlert, SlidersHorizontal, Sparkles, Square, SquareCheck,
+  House, Info, Landmark, Languages, ListChecks, Menu, Minus, Moon, Network, PieChart, Radar, Scale, Search, Settings, ShieldAlert, SlidersHorizontal, Square, SquareCheck,
   Sun, TrendingUp, TriangleAlert, UserCog, Wallet, X, Link2, LayoutDashboard, Globe2, Plus, LocateFixed, Plane, User, Bell, MapPin, ClipboardList, LogIn, LogOut, ShieldCheck, FastForward, Send, Ellipsis, CircleUserRound, Clock, Mail, Lock, Eye, EyeOff, Trash2, Pencil,
-  BadgeCheck, UserCheck, Smartphone, TrendingDown, Gauge, FlaskConical, Eraser, Wand2, MessagesSquare, Volume2,
+  ScanSearch, BadgeCheck, UserCheck, Smartphone, TrendingDown, Gauge, FlaskConical, Eraser, Wand2, MessagesSquare, Volume2,
   Bookmark, BookmarkCheck, Utensils, Camera, Image, Store, ArrowDownWideNarrow, ArrowUpNarrowWide, Star, Users, RefreshCw, Hourglass, Funnel, Ticket, Crown, CalendarDays, ChartNoAxesColumn, Download,
 } from 'lucide-react'
 
 /** One centralized icon system: lucide SVG icons, same stroke width, same default size. Never use emojis for functional UI. */
 const ICONS = {
   business: Building2, ownership: Network, pie: PieChart, legal: Scale, employment: BriefcaseBusiness, risk: ShieldAlert, documents: FileText, plan: ListChecks,
-  search: Search, ai: Sparkles, language: Languages, settings: Settings, light: Sun, dark: Moon, back: ArrowLeft, next: ArrowRight,
+  search: Search, ai: ScanSearch, language: Languages, settings: Settings, light: Sun, dark: Moon, back: ArrowLeft, next: ArrowRight,
   ok: CircleCheck, warn: TriangleAlert, info: Info, help: CircleHelp, alert: CircleAlert, down: ChevronDown, up: ChevronUp, left: ChevronLeft, right: ChevronRight, external: ExternalLink, home: House, menu: Menu, close: X,
   check: Check, square: Square, squareCheck: SquareCheck, circle: Circle, circleDot: CircleDot, funding: Wallet, control: SlidersHorizontal, economic: TrendingUp,
   management: UserCog, ownershipCat: Landmark, monitor: Radar, sources: Link2, culture: BookOpen, overview: LayoutDashboard, dash: Minus, globe: Globe2, plus: Plus, minus: Minus, target: LocateFixed, plane: Plane,
