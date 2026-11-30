@@ -17,6 +17,7 @@ import { SeekerBadge } from './seeker-verify'
 import { WorkerRating } from './aftercare'
 import { ApplicantWork } from './profileExtra'
 import { CompanyBox, Conditions, Highlights, Place, PostHero, Requirements, RingBar, SafetyBox, Sec } from './postView'
+import { SaveButton } from '../components/saveButton'
 
 /**
  * One post (owner, Oct 2026): details, the five release levels with their times, who else is looking at it right now, and —
@@ -120,6 +121,16 @@ export function PostPage() {
           {notes.length > 0 && <p role="note" className="pp-note"><Icon name="warn" size={16} className="mt-0.5 shrink-0" /><span>{notes.join(' · ')}</span></p>}
           {mine && p.hidden && <Warn tone="danger">{t(p.cancelledAt ? 'sd.cancelled.d' : p.held ? 'm.hold.owner' : 'm.rpt.hiddenOwner')}</Warn>}</>} />
       <Toast msg={msg} />
+      {!mine && st.role === 'seeker' && (canApply || myApp) && (<>
+        <div className="pa-bar lg:hidden print:hidden">
+          <div className="min-w-0 flex-1"><span className="block text-[0.6875rem] text-muted leading-tight">{t('pa.pay')}</span>
+            <span className={`block font-bold truncate leading-tight ${p.salary ? 'text-ok-fg' : 'text-muted'}`}>{p.salary ? N.money(p.salary) : t('bd.noPay')}</span></div>
+          <SaveButton postId={p.id} title={p.position} />
+          <a href="#ap-h" className="btn-primary shrink-0" onClick={(e) => { e.preventDefault(); document.getElementById('ap-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); window.setTimeout(() => (document.getElementById(myApp ? 'ap-h' : 'ap-intro') as HTMLElement | null)?.focus({ preventScroll: true }), 450) }}>
+            <Icon name={myApp ? 'posts' : full ? 'ticket' : 'send'} size={16} />{t(myApp ? 'pa.mine' : full ? 'pa.reserve' : 'pa.apply')}</a>
+        </div>
+        <div className="h-16 lg:hidden" aria-hidden />
+      </>)}
       {askDialog}
       <Highlights p={p} />
 
@@ -135,10 +146,11 @@ export function PostPage() {
           <Place p={p} />
           <CompanyBox p={p} mine={mine} />
         </div>
-        <div className="space-y-4 min-w-0 lg:col-start-2 lg:row-start-1">
+        <div className="space-y-4 min-w-0 lg:col-start-2 lg:row-start-1 lg:self-stretch">
           {/* ---------- job seeker: apply / reserve / my application ---------- */}
+          {/* computer (owner, 1 Dec 2026: "the apply button hides at the bottom"): the apply box stays in view beside the job */}
           {!mine && st.role === 'seeker' && (
-            <section className="card space-y-3 scroll-mt-24" aria-labelledby="ap-h">
+            <section className="card pa-box space-y-3 scroll-mt-24 lg:sticky lg:top-20 lg:z-[2]" aria-labelledby="ap-h">
               {myApp ? (<>
                 <h2 id="ap-h" tabIndex={-1} className="h2 outline-none">{t('m.ap.mine')}</h2>
                 <p className="font-medium flex items-center gap-2"><Icon name={myApp.status === 'rejected' ? 'info' : 'ok'} size={18} className={myApp.status === 'rejected' ? 'text-muted' : 'text-ok-fg'} />{statusLine(myApp)}</p>

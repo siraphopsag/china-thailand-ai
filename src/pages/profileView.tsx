@@ -26,6 +26,8 @@ import { SeekerBadge } from './seeker-verify'
 import { Page, VerifyTick, useApplicantName, useNames, useShowName } from './match'
 import { MIN_REVIEWS } from '../domain/match/standing'
 import { MyApplications } from './applied'
+import { SavedPosts } from './saved'
+import { useSaved } from '../savedStore'
 
 /** a soft colour per name, for the cover and the letter when there is no photo */
 const tone = (s: string) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6 }
@@ -243,16 +245,19 @@ export function MyProfile({ edit }: { /** the edit cards (the profile page): sho
   const show = useShowName()
   const [b] = useMyBusiness()
   const [w] = useMyWork()
+  // saved posts: only on my own page, so only I see them (owner, 1 Dec 2026)
+  const { list: savedList } = useSaved()
+  const savedTab: ProfileTab = { k: 'saved', label: t('sv.tab'), n: savedList.length, panel: <SavedPosts /> }
   if (st.role === 'employer') {
     const posts = st.posts.filter((p) => p.employerId === MY_EMPLOYER && !p.hidden)
-    const extra: ProfileTab[] = edit ? [{ k: 'edit', label: t('pf.t.edit'), panel: <>{edit}<StandingCard /></> }] : []
+    const extra: ProfileTab[] = [savedTab, ...(edit ? [{ k: 'edit', label: t('pf.t.edit'), panel: <>{edit}<StandingCard /></> }] : [])]
     return <><CompanyProfile owner="me" employerId={MY_EMPLOYER} name={st.myCompany || t('m.role.employer')} b={b} posts={posts} extra={extra} edit={!!edit} />{!edit && <StandingCard />}</>
   }
   if (st.role === 'seeker') {
     const pins = activePins(st.me, limitNow)
     const skills = [...new Set(pins.flatMap((p) => p.skills))]
     const mine = st.acceptances.filter((a) => a.seekerId === ME).length
-    const extra: ProfileTab[] = [{ k: 'applied', label: t('pf.t.applied'), n: mine, panel: <MyApplications /> }, ...(edit ? [{ k: 'edit', label: t('pf.t.edit'), panel: <>{edit}<StandingCard /></> }] : [])]
+    const extra: ProfileTab[] = [{ k: 'applied', label: t('pf.t.applied'), n: mine, panel: <MyApplications /> }, savedTab, ...(edit ? [{ k: 'edit', label: t('pf.t.edit'), panel: <>{edit}<StandingCard /></> }] : [])]
     return <><PersonProfile owner="me" seekerId={ME} name={show(user?.name || '') || t('m.role.seeker')} w={w} skills={skills} extra={extra} edit={!!edit}
       sub={st.me.origin ? t('m.seek.from', { p: N.place(st.me.origin.country, st.me.origin.province) }) : undefined} />{!edit && <StandingCard />}</>
   }

@@ -13,6 +13,7 @@ import { GeoMap } from '../components/geomap'
 import { Icon, type IconName } from '../components/icons'
 import { MoneyInput } from '../components/money-input'
 import { Drawer } from '../components/drawer'
+import { SaveButton } from '../components/saveButton'
 import { EndlessEnd, useEndless, useFit } from '../components/pager'
 import { DemoBadge, DemoTools, Empty, LevelBadge, MAP_SIZE, ReachRings, MapLayout, Page, PinList, PostFacts, SampleBadge, SampleNote, SortToggle, TranslatedNote, UnverifiedChip, VerifyTick, useGate, useNames, useRel } from './match'
 import { EmployerRating } from './aftercare'
@@ -273,6 +274,7 @@ function BoardCard({ post, level, reached, applied, viewer, onOpen }: { post: Po
           <p className="text-xs sm:text-sm text-muted [overflow-wrap:anywhere] line-clamp-1">{post.company}<VerifyTick post={post} size={13} /></p>
           <EmployerRating employerId={post.employerId} compact />
         </div>
+        <SaveButton postId={post.id} title={post.position} className="relative z-[1] -mt-1 -mr-1 shrink-0" />
       </div>
       <p className={`bd-pay ${post.salary ? '' : 'is-none'}`}><Icon name="funding" size={16} className="shrink-0" />{post.salary ? N.money(post.salary) : t('bd.noPay')}</p>
       {post.benefits.length > 0 && <ul className="flex flex-wrap gap-x-2.5 gap-y-1 text-xs text-muted" aria-label={t('m.f.benefits')}>{post.benefits.map((b) => <li key={b} className="inline-flex items-center gap-1" title={N.benefit(b)}><Icon name={BEN_ICON[b]} size={14} className="text-ok-fg" /><span className="sr-only sm:not-sr-only">{N.benefit(b)}</span></li>)}</ul>}

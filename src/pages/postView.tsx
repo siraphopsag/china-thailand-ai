@@ -17,6 +17,7 @@ import { GeoMap } from '../components/geomap'
 import { WorkplaceMap } from '../components/workplaceMap'
 import { City3DLauncher } from '../components/city3dLauncher'
 import { Icon, type IconName } from '../components/icons'
+import { SaveButton } from '../components/saveButton'
 import { ReachRings, VerifyTick, useNames } from './match'
 import { ReportButton } from './safety'
 import { MIN_REVIEWS } from '../domain/match/standing'
@@ -47,20 +48,21 @@ export function PostHero({ p, mine, badges, notice, below, applyTo }: { p: Post;
   const { media } = useMedia(ownerOf(p, mine))
   const s = reviewSummary(useReviews(p.employerId))
   const k = tone(p.company)
+  void applyTo // phones: applying is in the bar fixed at the bottom of the screen (post.tsx)
   return (
-    <section className="card !p-0 overflow-hidden" aria-labelledby="pp-h1">
-      <div className={`pp-cover pv-tone-${k}`}>{media.cover && <img src={media.cover} alt="" className="w-full h-full object-cover" />}</div>
-      <div className="px-4 sm:px-6 pb-4 sm:pb-5 space-y-3">
-        <div className="flex items-end gap-3 sm:gap-4">
-          <div className={`pp-logo pv-tone-${k}`}>{media.avatar ? <img src={media.avatar} alt="" className="w-full h-full object-cover" /> : <span aria-hidden>{(p.company.trim()[0] ?? '?').toUpperCase()}</span>}</div>
-          <div className="min-w-0 pb-0.5">
-            <p className="text-sm text-muted flex flex-wrap items-center gap-x-1.5">
-              <NavLink to={mine ? 'profile?id=me' : `profile?id=${encodeURIComponent(p.employerId)}&k=e`} className="font-semibold text-ink hover:text-primary underline-offset-4 hover:underline">{p.company}</NavLink><VerifyTick post={p} />
-              {s && <span className="inline-flex items-center gap-1"><Icon name="star" size={13} className="er-gold" />{s.n < MIN_REVIEWS ? t('sd.new') : s.avg.toFixed(1)} <span className="text-xs">{t('er.count', { n: s.n })}</span></span>}
-            </p>
-          </div>
-        </div>
-        <h1 id="pp-h1" className="text-2xl sm:text-3xl font-bold leading-tight break-words">{p.position}</h1>
+    // the job first, not the employer (owner, 1 Dec 2026: "it looks like the poster's profile, not like applying"): no cover and no
+    // large logo; the company is one small line under the title
+    <section className="card pp-head space-y-3" aria-labelledby="pp-h1">
+      <div className="flex items-start justify-between gap-3">
+        <h1 id="pp-h1" className="text-2xl sm:text-3xl font-bold leading-tight break-words min-w-0">{p.position}</h1>
+        <SaveButton postId={p.id} title={p.position} pill className="shrink-0 mt-0.5" />
+      </div>
+      <p className="text-sm text-muted flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <span className={`pp-mini pv-tone-${k}`} aria-hidden>{media.avatar ? <img src={media.avatar} alt="" className="w-full h-full object-cover" /> : (p.company.trim()[0] ?? '?').toUpperCase()}</span>
+        <span>{t('pa.by')}</span>
+        <NavLink to={mine ? 'profile?id=me' : `profile?id=${encodeURIComponent(p.employerId)}&k=e`} className="font-semibold text-ink hover:text-primary underline-offset-4 hover:underline">{p.company}</NavLink><VerifyTick post={p} />
+        {s && <span className="inline-flex items-center gap-1"><Icon name="star" size={13} className="er-gold" />{s.n < MIN_REVIEWS ? t('sd.new') : s.avg.toFixed(1)} <span className="text-xs">{t('er.count', { n: s.n })}</span></span>}
+      </p>
         <p className="text-sm text-muted flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="inline-flex items-center gap-1"><Icon name="pin" size={14} />{N.place(p.country, p.province)}{p.extras?.area ? ` · ${p.extras.area}` : ''}</span>
           <span className="inline-flex items-center gap-1"><Icon name="store" size={14} />{N.industry(p.industry)}</span>
@@ -70,8 +72,6 @@ export function PostHero({ p, mine, badges, notice, below, applyTo }: { p: Post;
         <div className="flex flex-wrap items-center gap-2">{badges}</div>
         {below}
         {notice}
-        {applyTo && <a href={`#${applyTo}`} className="btn-primary w-full justify-center lg:hidden"><Icon name="send" size={16} />{t('pp2.applyJump')}</a>}
-      </div>
     </section>
   )
 }
