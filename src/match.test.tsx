@@ -611,10 +611,10 @@ describe('role page redesign (owner, Oct 2026)', () => {
 describe('languages look alike (owner, Oct 2026)', () => {
   const css = src('./index.css')
   it('each language has its own font family from the device; English no longer falls back to a Chinese font', () => {
-    expect(css).toMatch(/html:lang\(th\) body, \[lang\|="th"\] \{ font-family: "Noto Sans Thai", "Leelawadee UI"/)
+    expect(css).toMatch(/html:lang\(th\) body, \[lang\|="th"\] \{ font-family: "IBM Plex Sans Thai", "Noto Sans Thai", "Leelawadee UI"/)
     expect(css).toMatch(/html:lang\(zh\) body, \[lang\|="zh"\] \{ font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei"/)
     const en = css.match(/html:lang\(en\) body, \[lang\|="en"\] \{ font-family: ([^}]*)\}/)?.[1] ?? ''
-    expect(en.startsWith('"Segoe UI", system-ui')).toBe(true)
+    expect(en.startsWith('"IBM Plex Sans Thai", "Segoe UI", system-ui')).toBe(true) // the same type family as Thai (owner, 1 Dec 2026), bundled with the site
     expect(en).not.toContain('YaHei')
     expect(src('../index.html')).not.toMatch(/fonts\.googleapis|fonts\.gstatic/) // nothing downloaded
   })
