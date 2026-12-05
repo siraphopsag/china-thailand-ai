@@ -145,10 +145,11 @@ function ReviewReply({ notes }: { notes: ReviewNote[] }) {
 }
 
 /* ============ step 4: signing ============ */
-export function SignStep({ sign, hash, block, sides, docs, papers, companyName, workerName, onSign, onMode, onPaper }: {
+export function SignStep({ sign, hash, block, sides, docs, papers, companyName, workerName, onSign, onMode, onPaper, onGo }: {
   sign: SignState | null; hash: string; block: ReturnType<typeof signBlock>; sides: Side[]
   docs: Record<'th' | 'zh', string[]>; papers?: Papers; companyName: string; workerName: string
   onSign: (side: Side, name: string, img: string) => void; onMode: (m: 'online' | 'paper') => void; onPaper: (f: File) => void
+  /** jump to the step that must be done first */ onGo?: (step: 'check' | 'id') => void
 }) {
   const { t } = useI18n()
   const N = useNames()
@@ -186,6 +187,13 @@ export function SignStep({ sign, hash, block, sides, docs, papers, companyName, 
         </section>
         <section className="card space-y-3" aria-labelledby="sg-how">
           <h3 id="sg-how" className="h2">{t('sg.how.h')}</h3>
+          {/* why the pad is closed, right where one tries to sign (owner, 5 Dec 2026: "I tried to sign and it did not work… it should say it is
+              not allowed until the contract is fixed"), with a button to the step that opens it */}
+          {block && <div className="rounded-xl border border-danger-line bg-danger-bg text-danger-fg p-3 space-y-2" role="alert">
+            <p className="text-sm font-semibold flex items-center gap-1.5"><Icon name="lock" size={15} />{t('sg.why')}</p>
+            <p className="text-sm">{t(`sg.block.${block}` as never)}</p>
+            {onGo && <button type="button" className="btn-soft text-sm" onClick={() => onGo(block === 'idNotChecked' || block === 'idProblem' ? 'id' : 'check')}><Icon name="next" size={15} />{t(block === 'idNotChecked' || block === 'idProblem' ? 'sg.goId' : 'sg.goCheck')}</button>}
+          </div>}
           <div role="tablist" aria-label={t('sg.how.h')} className="flex gap-1 rounded-xl border border-line bg-surface p-1">
             {(['online', 'paper'] as const).map((m) => <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => onMode(m)} className={`flex-1 min-h-[40px] px-3 rounded-lg text-sm inline-flex items-center justify-center gap-1.5 ${mode === m ? 'seg-on' : 'hover:bg-surface3'}`}><Icon name={m === 'online' ? 'edit' : 'documents'} size={15} />{t(`sg.mode.${m}` as never)}</button>)}
           </div>

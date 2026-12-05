@@ -14,3 +14,34 @@ describe('nothing sticks out of its frame on phones (owner, 5 Dec 2026, checked 
     expect(src).not.toContain('text-2xl font-bold tabular-nums shrink-0')
   })
 })
+
+describe('owner iPhone test and user comments (5 Dec 2026)', () => {
+  it('the min-width reset has no weight, so the district box keeps its own minimum width', () => {
+    const css = readFileSync('src/index.css', 'utf8')
+    expect(css).toContain(':where(label:has(> .input), .field:has(.input)) { min-width: 0 }')
+    expect(css).not.toMatch(/^label:has\(> \.input\)/m)
+    expect(readFileSync('src/components/placePicker.tsx', 'utf8')).toContain('basis-full sm:basis-auto sm:flex-1 min-w-[12rem]')
+  })
+  it('the phone chat has a boxed back button and the language and light/dark buttons', () => {
+    const src = readFileSync('src/pages/chat.tsx', 'utf8')
+    expect(src).toMatch(/className="ch-back"[^>]*>.*t\('m\.back'\)/)
+    expect(src).toContain('<LanguageSwitcher /><ThemeSwitcher />')
+  })
+  it('translate is a real button for every typed message and says why when it cannot run', () => {
+    const src = readFileSync('src/pages/chat.tsx', 'utf8')
+    expect(src).toContain('className="ch-tx"')
+    expect(src).toContain("if (!canAi) { setTx({ why: 'demo' }); return }")
+    expect(src).toContain('ai.why.${tx.why}')
+  })
+  it('the signing box says why it is closed and jumps to the step that opens it', () => {
+    const src = readFileSync('src/pages/contract-steps.tsx', 'utf8')
+    expect(src).toContain("t('sg.why')")
+    expect(src).toMatch(/onGo\(block === 'idNotChecked' \|\| block === 'idProblem' \? 'id' : 'check'\)/)
+    expect(readFileSync('src/pages/contract.tsx', 'utf8')).toContain('onGo={(s) => { setStep(s)')
+  })
+  it('in LINE the 3D map offers to open the page in Safari / Chrome', () => {
+    const src = readFileSync('src/components/city3d.tsx', 'utf8')
+    expect(src).toContain("u.searchParams.set('openExternalBrowser', '1')")
+    expect(src).toContain("tt('c3.inSafari')")
+  })
+})

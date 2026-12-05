@@ -375,6 +375,12 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
   .ch-bar { background: rgb(var(--surface)) }
   .ch-list { overscroll-behavior: contain }
 }
+/* the chat's back button: a box with a word, like the back buttons on other pages (owner, 5 Dec 2026) */
+.ch-back { display: inline-flex; align-items: center; gap: 0.35rem; height: 2.5rem; padding: 0 0.9rem 0 0.6rem; border-radius: 0.75rem; border: 1px solid rgb(var(--control-line)); background: rgb(var(--surface)); font-size: 0.875rem; font-weight: 600; box-shadow: var(--elev-hi), var(--elev-1) }
+.ch-back:hover { background: rgb(var(--surface3)) }
+/* "translate with AI" under a message: a real button, not a tiny link */
+.ch-tx { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 32px; padding: 0 0.7rem; border-radius: 999px; border: 1px solid currentColor; font-size: 0.75rem; font-weight: 600; opacity: 0.9 }
+.ch-tx:hover { opacity: 1 }
 /* profiles (owner, 28 Nov 2026): a cover, a round picture over its edge, camera buttons, a work-history line */
 .pv-cover { position: relative; height: 6.5rem; overflow: hidden }
 @media (min-width: 640px) { .pv-cover { height: 9rem } }
@@ -1513,7 +1519,7 @@ body:has(.pa-bar) a[href="/sos"].fixed { bottom: calc(10.25rem + env(safe-area-i
 input.input[type='date'], input.input[type='time'], input.input[type='datetime-local'], input.input[type='month'] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; text-align: left }
 input.input::-webkit-date-and-time-value { text-align: left; margin: 0 }
 input.input::-webkit-datetime-edit { padding: 0 }
-label:has(> .input), .field:has(.input) { min-width: 0 }
+:where(label:has(> .input), .field:has(.input)) { min-width: 0 } /* :where = no weight, so a label's own min-w-* still wins (the district box on iPhone was squeezed to a sliver, owner 5 Dec 2026) */
 
 /* calmer phones (user feedback via the owner, 5 Dec 2026: "too many buttons"): the board's group chips become one choice */
 @media (max-width: 639px) { .bd-levels { display: none !important } }

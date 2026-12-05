@@ -17,9 +17,10 @@ import { useChat } from '../chatStore'
 import { CONTACT_MAX, contactOk, useContactShare } from '../contactShare'
 import { isUuid, markRead, newId, useRemoteChat } from '../shared'
 import { aiChatCheck, aiTranslate } from '../ai/client'
-import type { AiTranslation, AiTriage } from '../ai/spec'
+import type { AiReason, AiTranslation, AiTriage } from '../ai/spec'
 import { Icon } from '../components/icons'
 import { Warn } from '../components/ui'
+import { LanguageSwitcher, ThemeSwitcher } from '../components/shell'
 import { Empty, Page, useApplicantName, useNames } from './match'
 import { chatRisk, chatSignals } from '../domain/match/standing'
 import { useChatReports } from '../standingStore'
@@ -123,8 +124,13 @@ function Conversation({ draft, full, onInterview, onShare, sub, switcher, msgs, 
   const send = (e: FormEvent) => { e.preventDefault(); const r = onSend({ text }); if (r !== null) { setText(''); setMasked(r) } }
   return (
     <section className={`card !p-0 overflow-hidden flex flex-col ${full ? 'ch-full' : 'ch-away'}`} aria-labelledby="ch-h">
-      <div className="shrink-0 border-b border-line flex items-center gap-2 px-2 md:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:pt-3 ch-bar">
-        <NavLink to="chats" className="md:hidden w-10 h-10 grid place-items-center rounded-full hover:bg-surface3 shrink-0" aria-label={t('ch.allChats')}><Icon name="left" size={20} /></NavLink>
+      {/* phones: the page header is covered, so its language and light/dark buttons come along, with a boxed "back" where the other
+          pages have theirs (owner, 5 Dec 2026: "the back button sits high and has no box… the language and colour buttons are gone") */}
+      <div className="md:hidden shrink-0 flex items-center gap-2 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 ch-bar ch-top">
+        <NavLink to="chats" className="ch-back" aria-label={t('ch.allChats')}><Icon name="left" size={18} />{t('m.back')}</NavLink>
+        <span className="flex-1" /><LanguageSwitcher /><ThemeSwitcher />
+      </div>
+      <div className="shrink-0 border-b border-line flex items-center gap-2 px-3 md:px-4 pt-1 pb-2 md:pt-3 ch-bar">
         <div className="min-w-0 flex-1">
           <h2 id="ch-h" className="h2 flex items-center gap-2 min-w-0"><Icon name="users" size={18} className="text-primary shrink-0 hidden md:block" />{otherTo ? <NavLink to={otherTo} className="truncate hover:underline underline-offset-4" title={t('pf.profileOf', { n: other })}>{t('ch.with', { n: other })}</NavLink> : <span className="truncate">{t('ch.with', { n: other })}</span>}</h2>
           <p className="md:hidden text-xs text-muted truncate">{sub}</p>
@@ -175,9 +181,15 @@ function Bubble({ m, mine, when, reported, onReport }: { m: ChatMsg; mine: boole
   const canReport = !mine && !m.phrase && !!onReport
   const report = () => void onReport?.(m.id, m.text, risk)
   const { status, online } = useAuth()
-  const [tx, setTx] = useState<AiTranslation | 'busy' | 'fail' | null>(null)
+  const [tx, setTx] = useState<AiTranslation | 'busy' | { why: AiReason | 'demo' } | null>(null)
   const canAi = status === 'signedIn' && online !== false && !m.phrase
-  const translate = async () => { setTx('busy'); const r = await aiTranslate(m.text, lang); setTx(r.ok ? r.result : 'fail') }
+  // a real button under every typed message (owner, 5 Dec 2026: "the translate in the chat seems not to work" — it was a tiny link shown
+  // only to signed-in accounts); without an account it says why instead of doing nothing
+  const translate = async () => {
+    if (!canAi) { setTx({ why: 'demo' }); return }
+    setTx('busy'); const r = await aiTranslate(m.text, lang); setTx(r.ok ? r.result : { why: r.reason })
+  }
+  const txDone = tx && tx !== 'busy' && !('why' in tx) ? tx : null
   // a message with risk signals that the rules did not catch: the AI reads it once for the receiver (kept for this visit only)
   const aiRisk = useAiCheck(m, canAi && !mine && risk.length === 0 && chatSignals(m.text), lang)
   return (
@@ -187,7 +199,12 @@ function Bubble({ m, mine, when, reported, onReport }: { m: ChatMsg; mine: boole
           <p lang="th">{tr(`ch.p.${m.phrase}.full` as never, undefined, 'th')}</p>
           <p lang="zh-CN" className="opacity-90">{tr(`ch.p.${m.phrase}.full` as never, undefined, 'zh')}</p>
         </>) : <p className="whitespace-pre-wrap break-words">{m.text}</p>}
-        {tx && tx !== 'busy' && tx !== 'fail' && <p className="mt-1 pt-1 border-t border-current/20 text-[0.8125rem] opacity-90">{tx[lang]}</p>}
+        {txDone && <div className="mt-1.5 pt-1.5 border-t border-current/20"><p className="text-[0.6875rem] font-semibold opacity-80 flex items-center gap-1"><Icon name="ai" size={12} />{t('ch.txLabel')}</p><p className="text-[0.875rem] whitespace-pre-wrap break-words">{txDone[lang]}</p></div>}
+        {!m.phrase && !txDone && <div className="mt-1.5">
+          {tx === 'busy' ? <p className="text-xs opacity-80" role="status">{t('ch.translating')}</p>
+            : tx && 'why' in tx ? <p className="text-xs opacity-90" role="status">{tx.why === 'demo' ? t('ch.txDemo') : `${t('ch.translateFail')} · ${t(`ai.why.${tx.why}` as never)}`}</p>
+            : <button type="button" className="ch-tx" onClick={() => void translate()} title={t('ch.txHow')}><Icon name="language" size={14} />{t('ch.translate')}</button>}
+        </div>}
         {risk.length > 0 && (
           <div className="mt-1.5 rounded-lg bg-danger-bg text-danger-fg border border-danger-line p-2 text-xs space-y-1" role="note">
             <p className="font-semibold flex items-center gap-1"><Icon name="alert" size={13} />{t('sd.risk')}</p>
@@ -206,9 +223,7 @@ function Bubble({ m, mine, when, reported, onReport }: { m: ChatMsg; mine: boole
               : <button type="button" className="btn btn-danger !min-h-[32px] !px-3 text-xs" onClick={report} title={t('sd.report.d')}><Icon name="alert" size={13} />{t('sd.report')}</button>)}
           </div>)}
         <p className="text-[0.625rem] opacity-70 mt-0.5 flex items-center gap-1.5">{when}{m.masked && <span>· {t('ch.hidden')}</span>}
-          {canReport && risk.length === 0 && (reported ? <span>· {t('sd.reported')}</span> : <button type="button" className="underline" onClick={report} title={t('sd.report.d')}>{t('sd.report')}</button>)}
-          {canAi && !tx && <button type="button" className="underline" onClick={() => void translate()}>{t('ch.translate')}</button>}
-          {tx === 'busy' && <span>{t('ch.translating')}</span>}{tx === 'fail' && <span>{t('ch.translateFail')}</span>}</p>
+          {canReport && risk.length === 0 && (reported ? <span>· {t('sd.reported')}</span> : <button type="button" className="underline" onClick={report} title={t('sd.report.d')}>{t('sd.report')}</button>)}</p>
       </div>
     </li>
   )

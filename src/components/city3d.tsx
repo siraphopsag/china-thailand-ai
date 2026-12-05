@@ -99,6 +99,9 @@ function FlatMap({ at, label, dots, zin, zout, home }: { at: Point; label: strin
 }
 /** the LINE app's own browser (it often has no WebGL 2 on iPad): suggest opening the page in Safari / Chrome */
 const inLine = () => typeof navigator !== 'undefined' && /\bLine\//i.test(navigator.userAgent)
+/** this page with LINE's own switch that opens a link in the phone's browser (Safari / Chrome), where WebGL works
+ *  (owner, 5 Dec 2026: in LINE on an iPhone the 3D map showed only the flat map) */
+const outOfLine = () => { const u = new URL(window.location.href); u.searchParams.set('openExternalBrowser', '1'); return u.toString() }
 const phone = () => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 639px)').matches
 
 /** "open in Google Maps" for every agency, plus Amap in China (Google Maps does not work there) */
@@ -309,6 +312,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
           <div className="absolute inset-0 flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
             <div role="status" className="flex flex-wrap items-center gap-2 p-2 text-xs text-warn-fg">
               <span className="min-w-0 flex-1">{tt(mapState === 'nogl' ? 'c3.nogl' : 'c3.glfail')}{inLine() && <> {tt('pp.line')}</>}</span>
+              {inLine() && <a className="btn-primary text-xs shrink-0 !min-h-[36px]" href={outOfLine()}><Icon name="globe" size={14} />{tt('c3.inSafari')}</a>}
               {mapState === 'fail' && <button type="button" className="btn-ghost text-xs shrink-0" onClick={() => { map.current?.remove(); map.current = null; setMapTry((n) => n + 1) }}>{tt('c3.retry')}</button>}
             </div>
             {mapErr && <p className="px-2 pb-1 text-[0.6875rem] text-muted break-all">{tt('c3.why')}: {mapErr}</p>}

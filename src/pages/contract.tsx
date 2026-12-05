@@ -269,7 +269,7 @@ export function ContractPage() {
             {aiHigh && <Warn tone="danger">{t('cf.ai.locked')}</Warn>}
           </section>
           <SignStep sign={w.sign} hash={hash} block={block} sides={chosen.sides} docs={docs} papers={papers} companyName={name(post.company)} workerName={workerName}
-            onSign={onSign} onMode={onMode} onPaper={onPaper} />
+            onSign={onSign} onMode={onMode} onPaper={onPaper} onGo={(s) => { setStep(s); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
         </>)}
         {started && <div className="flex flex-wrap justify-between gap-2">
           <button type="button" className="btn-ghost" disabled={at === 0} onClick={() => setStep(STEPS[at - 1])}><Icon name="back" size={16} />{t('mid.prev')}</button>

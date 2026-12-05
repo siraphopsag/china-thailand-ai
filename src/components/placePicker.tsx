@@ -77,7 +77,7 @@ export function PlacePicker({ onPick, country: c0 = 'TH', province: p0, me = tru
             onChange={(v) => { setProvince(v); setFound(null) }} groups={[{ options: N.provList(country).map((p) => ({ value: p, label: N.prov(p) })) }]} /></div>
       </div>
       <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void find() }}>
-        <label className="flex-1 min-w-[12rem] space-y-1"><span className="label">{tt('pp.area')}</span>
+        <label className="basis-full sm:basis-auto sm:flex-1 min-w-[12rem] space-y-1"><span className="label">{tt('pp.area')}</span>
           <input className="input w-full" value={text} maxLength={80} placeholder={tt(country === 'CN' ? 'pp.areaPh.cn' : 'pp.areaPh.th')} onChange={(e) => setText(e.target.value)} /></label>
         <button type="submit" className="btn-primary text-sm" disabled={busy}><Icon name="globe" size={15} />{tt(text.trim() ? 'pp.find' : 'pp.open')}</button>
         {me && <button type="button" className="btn-soft text-sm" disabled={busy} onClick={locate}><Icon name="target" size={15} />{tt('pp.me')}</button>}
