@@ -33,7 +33,8 @@ import type { AiCheck, AiContractRead, AiResponse } from '../ai/spec'
 import { AiCheckResult } from './ask'
 import { IdentityStep, ReviewStep, SignStep, SAMPLE_MRZ, SAMPLE_RECORD, badSampleMrz, idHigh } from './contract-steps'
 import { ResultView, StartCard, type ReadState } from './contract-check'
-import { EXTRA_LEN, EXTRA_MAX, FILL_MAX, basicContract, paperLines, sharedFill, type ContractFill } from '../domain/match/basicContract'
+import { EXTRA_LEN, EXTRA_MAX, FILL_KEYS, FILL_MAX, MARKED, PRIVATE_FILL, basicContract, paperLines, sharedFill, type ContractFill, type FillKey } from '../domain/match/basicContract'
+import { FillPaper } from './contract-fill'
 import type { PostExtras } from '../domain/match/postExtras'
 
 /** the post a contract is checked against (a real post of one of my cases, or the training sample from the slides) */
@@ -145,6 +146,10 @@ export function ContractPage() {
   // what this device shows and prints: with the private blanks typed here
   const papers = useMemo(() => ({ th: basicContract(info, w.terms, 'th', { ...w.fill, ...priv }), zh: basicContract(info, w.terms, 'zh', { ...w.fill, ...priv }) }), [info, w.terms, w.fill, priv])
   const docs = useMemo(() => ({ th: paperLines(papersShared.th), zh: paperLines(papersShared.zh) }), [papersShared])
+  // the same contract with a box at each blank, to type in place (owner, 5 Dec 2026)
+  const fillAll: ContractFill = useMemo(() => ({ ...w.fill, ...priv }), [w.fill, priv])
+  const papersMarked = useMemo(() => { const m = { ...MARKED, extra: w.fill.extra }; return { th: basicContract(info, w.terms, 'th', m), zh: basicContract(info, w.terms, 'zh', m) } }, [info, w.terms, w.fill.extra])
+  const fillLabels = useMemo(() => Object.fromEntries(FILL_KEYS.map((k) => [k, k === 'witness1' || k === 'witness2' ? t('cf.witness', { n: k.slice(-1) }) : t(`cf.${k}` as never)])) as Record<FillKey, string>, [t])
   const [hash, setHash] = useState('')
   useEffect(() => { let live = true; void sha256(JSON.stringify(docs)).then((h) => { if (live) setHash(h) }); return () => { live = false } }, [docs])
   const aiHigh = !!w.aiVerdict && w.aiVerdict.hash === hash && w.aiVerdict.verdict === 'high_risk'
@@ -241,6 +246,8 @@ export function ContractPage() {
       </aside>
 
       <div className="space-y-4 min-w-0">
+        {/* where you are and what this step is for (user comment via the owner, 5 Dec 2026: "not clear what the steps are") */}
+        {started && <p className="cx-now" role="note"><b>{t('cx.now', { n: at + 1 })}</b> · {t(`cx.now.${step}` as never)}</p>}
         {started && step !== 'check' && stepNav}
         {step === 'check' && (!started
           ? <StartCard country={post.country} reading={reading} onRead={(src, pages, text) => void readContract(src, pages, text)}
@@ -254,9 +261,22 @@ export function ContractPage() {
           onSample={(isBad) => save({ record: SAMPLE_RECORD, mrz: isBad ? badSampleMrz(today) : SAMPLE_MRZ, idChecked: false })} />}
         {step === 'review' && <ReviewStep country={post.country} review={w.review} canSend={!!findings} onSend={sendReview} onAdvance={advanceReview} />}
         {step === 'sign' && (<>
-          <p className="text-sm text-muted">{t('c3.signIntro')}</p>
-          <FillCard fill={w.fill} priv={priv} onFill={setFill} onPrivate={setPrivate} employer={chosen.sides.includes('employer')}
-            fromPassport={parsed?.ok ? { passport: parsed.value.number, birth: w.record.birth } : null} />
+          {/* what this step asks, in three lines (user comment via the owner, 5 Dec 2026: "hard to see what to do") */}
+          <section className="card space-y-2" aria-labelledby="cx-todo">
+            <h2 id="cx-todo" className="text-sm font-semibold">{t('cx.todo.h')}</h2>
+            <ol className="space-y-1.5 text-sm">{([1, 2, 3] as const).map((n) => <li key={n} className="flex gap-2"><span className="mid-num !w-6 !h-6 !text-xs shrink-0">{n}</span><span>{t(`cx.todo.${n}` as never)}</span></li>)}</ol>
+          </section>
+          {/* the blanks typed right inside the contract (owner, 5 Dec 2026) */}
+          <section className="card space-y-3" aria-labelledby="cfp-h">
+            <div className="flex flex-wrap items-center gap-2"><h2 id="cfp-h" className="h2 flex items-center gap-2 flex-1"><Icon name="edit" size={18} className="text-primary" />{t('cfp.h')}</h2>
+              <span className="chip bg-surface3 border-line text-xs">{t('cfp.count', { n: FILL_KEYS.filter((k) => !!fillAll[k]?.toString().trim()).length, m: FILL_KEYS.length })}</span></div>
+            <p className="text-xs text-muted">{t('cfp.d')}</p>
+            <p className="text-xs text-muted flex items-start gap-1.5"><Icon name="lock" size={13} className="mt-0.5 shrink-0" />{t('cfp.lock')}</p>
+            {parsed?.ok && <button type="button" className="btn-ghost text-sm" onClick={() => setPrivate({ passport: parsed.value.number, ...(w.record.birth ? { birth: w.record.birth } : {}) })}><Icon name="personCheck" size={15} />{t('cf.fromPassport')}</button>}
+            <FillPaper papers={papersMarked} fill={fillAll} labels={fillLabels}
+              onFill={(k, v) => { if ((PRIVATE_FILL as readonly string[]).includes(k)) setPrivate({ [k]: v } as PrivateFill); else setFill({ [k]: v }) }} />
+          </section>
+          <FillCard extraOnly fill={w.fill} priv={priv} onFill={setFill} onPrivate={setPrivate} employer={chosen.sides.includes('employer')} fromPassport={null} />
           {/* the AI reads the whole contract that will be signed (without the worker's private details) */}
           <section className="card space-y-3" aria-labelledby="cf-go">
             <h2 id="cf-go" className="h2 flex items-center gap-2"><Icon name="ai" size={18} className="text-primary" />{t('cf.go.h')}</h2>
@@ -269,7 +289,7 @@ export function ContractPage() {
             {aiHigh && <Warn tone="danger">{t('cf.ai.locked')}</Warn>}
           </section>
           <SignStep sign={w.sign} hash={hash} block={block} sides={chosen.sides} docs={docs} papers={papers} companyName={name(post.company)} workerName={workerName}
-            onSign={onSign} onMode={onMode} onPaper={onPaper} onGo={(s) => { setStep(s); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+            onSign={onSign} onMode={onMode} onPaper={onPaper} onGo={(s) => { setStep(s); window.scrollTo({ top: 0, behavior: 'smooth' }) }} hideDoc />
         </>)}
         {started && <div className="flex flex-wrap justify-between gap-2">
           <button type="button" className="btn-ghost" disabled={at === 0} onClick={() => setStep(STEPS[at - 1])}><Icon name="back" size={16} />{t('mid.prev')}</button>
@@ -297,15 +317,18 @@ function Field({ k, label, type = 'text', value, onSave }: { k: string; label: s
  * stay on this device (not the database, not the AI) and only appear on this screen and its print-out. The employer may add up to
  * five clauses of their own; the rules and the AI check them with the rest. Each field saves when it is left.
  */
-function FillCard({ fill, priv, onFill, onPrivate, employer, fromPassport }: { fill: ContractFill; priv: PrivateFill; onFill: (p: Partial<ContractFill>, recheck?: boolean) => void
-  onPrivate: (p: PrivateFill) => void; employer: boolean; fromPassport: { passport: string; birth: string } | null }) {
+function FillCard({ fill, priv, onFill, onPrivate, employer, fromPassport, extraOnly }: { fill: ContractFill; priv: PrivateFill; onFill: (p: Partial<ContractFill>, recheck?: boolean) => void
+  onPrivate: (p: PrivateFill) => void; employer: boolean; fromPassport: { passport: string; birth: string } | null
+  /** only the employer's own clauses (the blanks are typed inside the contract instead) */ extraOnly?: boolean }) {
   const { t } = useI18n()
   const extra = fill.extra ?? []
   const [drafts, setDrafts] = useState<string[]>(extra)
   useEffect(() => { setDrafts(fill.extra ?? []) }, [fill.extra])
   const commit = (list: string[]) => onFill({ extra: list.map((x) => x.slice(0, EXTRA_LEN)) }, true)
+  if (extraOnly && !employer && drafts.length === 0) return null
   return (
     <section className="card space-y-4" aria-labelledby="cf-h">
+      {!extraOnly && <>
       <h2 id="cf-h" className="h2 flex items-center gap-2"><Icon name="edit" size={18} className="text-primary" />{t('cf.h')}</h2>
       <p className="text-xs text-muted">{t('cf.d')}</p>
       <div className="grid sm:grid-cols-2 gap-3">
@@ -328,8 +351,9 @@ function FillCard({ fill, priv, onFill, onPrivate, employer, fromPassport }: { f
         </div>
         {fromPassport && <button type="button" className="btn-ghost text-sm" onClick={() => onPrivate({ passport: fromPassport.passport, ...(fromPassport.birth ? { birth: fromPassport.birth } : {}) })}><Icon name="personCheck" size={15} />{t('cf.fromPassport')}</button>}
       </div>
+      </>}
       <div className="space-y-2">
-        <p className="text-sm font-semibold">{t('cf.extra.h')}</p>
+        {extraOnly ? <h2 id="cf-h" className="h2 flex items-center gap-2"><Icon name="plus" size={18} className="text-primary" />{t('cf.extra.h')}</h2> : <p className="text-sm font-semibold">{t('cf.extra.h')}</p>}
         <p className="text-xs text-muted">{t(employer ? 'cf.extra.d' : 'cf.extra.readOnly')}</p>
         {drafts.length === 0 && !employer && <p className="text-sm text-muted">{t('cf.extra.none')}</p>}
         <ol className="space-y-2">{drafts.map((x, n) => (

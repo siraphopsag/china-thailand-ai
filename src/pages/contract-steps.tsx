@@ -145,11 +145,12 @@ function ReviewReply({ notes }: { notes: ReviewNote[] }) {
 }
 
 /* ============ step 4: signing ============ */
-export function SignStep({ sign, hash, block, sides, docs, papers, companyName, workerName, onSign, onMode, onPaper, onGo }: {
+export function SignStep({ sign, hash, block, sides, docs, papers, companyName, workerName, onSign, onMode, onPaper, onGo, hideDoc }: {
   sign: SignState | null; hash: string; block: ReturnType<typeof signBlock>; sides: Side[]
   docs: Record<'th' | 'zh', string[]>; papers?: Papers; companyName: string; workerName: string
   onSign: (side: Side, name: string, img: string) => void; onMode: (m: 'online' | 'paper') => void; onPaper: (f: File) => void
   /** jump to the step that must be done first */ onGo?: (step: 'check' | 'id') => void
+  /** the contract is already on the screen above, with its boxes to fill */ hideDoc?: boolean
 }) {
   const { t } = useI18n()
   const N = useNames()
@@ -165,7 +166,7 @@ export function SignStep({ sign, hash, block, sides, docs, papers, companyName, 
         <section className="card space-y-3" aria-labelledby="sg-doc">
           <h3 id="sg-doc" className="h2">{t('sg.doc.h')}</h3>
           <p className="text-xs text-muted flex items-center gap-1.5"><Icon name="lock" size={13} />{t('sg.hash')} <code className="font-mono text-ink">{shortHash(hash)}</code></p>
-          {papers ? <ContractPaperView papers={papers} compact /> : <div className="grid sm:grid-cols-2 gap-3 text-xs max-h-72 overflow-y-auto pr-1">
+          {hideDoc ? null : papers ? <ContractPaperView papers={papers} compact /> : <div className="grid sm:grid-cols-2 gap-3 text-xs max-h-72 overflow-y-auto pr-1">
             {(['th', 'zh'] as const).map((lg) => <ol key={lg} lang={lg === 'zh' ? 'zh-CN' : 'th'} className="space-y-1.5 list-decimal pl-4">{docs[lg].map((x, i) => <li key={i}>{x}</li>)}</ol>)}
           </div>}
           <div className="grid grid-cols-2 gap-2 text-sm">

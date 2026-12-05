@@ -47,8 +47,18 @@ export interface ContractPaper {
   signWord: string; dateWord: string; posWord: string
 }
 const BLANK = '________________'
+/** the blanks a person fills in, in the order they appear in the contract */
+export const FILL_KEYS = ['madeAt', 'signDate', 'regNo', 'companyAddress', 'passport', 'birth', 'workerAddress', 'employerSigner', 'employerPosition', 'witness1', 'witness2'] as const
+export type FillKey = typeof FILL_KEYS[number]
+/** a place-holder for one blank: the screen draws a box to type in at exactly that spot of the contract (owner, 5 Dec 2026:
+ *  "put the boxes for names and addresses right in the sample contract, so people see where what they type goes") */
+export const mark = (k: FillKey) => `⟦${k}⟧`
+export const MARKED = Object.fromEntries(FILL_KEYS.map((k) => [k, mark(k)])) as ContractFill
+export const MARK_RE = /⟦(\w+)⟧/
+const isMark = (s: string) => /^⟦\w+⟧$/.test(s)
 const day = (iso: string | null, lg: Lang) => {
   if (!iso) return '____ / ____ / ______'
+  if (isMark(iso)) return iso
   const [y, m, d] = iso.split('-').map(Number)
   return lg === 'zh' ? `${y}年${m}月${d}日` : `${d} ${tr(`bc.month.${m}` as never, undefined, lg)} ${lg === 'th' ? y + 543 : y}`
 }
