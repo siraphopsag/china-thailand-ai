@@ -9,13 +9,28 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import type { Map as MlMap, Marker, Popup } from 'maplibre-gl'
 import { useI18n } from '../i18n'
 import { mapLinks, type Point } from '../domain/mapLinks'
-import { AGENCY_COLOR, AGENCY_KINDS, agencyGeoJSON, agencyModels, agenciesFromTiles, fetchAgencies, type Agency, type AgencyKind } from '../domain/city3d'
+import { AGENCY_COLOR, AGENCY_KINDS, agencyGeoJSON, agencyModels, agenciesFromTiles, fetchAgencies, parseOverpass, type Agency, type AgencyKind } from '../domain/city3d'
+import { savedAreaFor, savedCentre, savedStyle, type SavedArea, type SavedAreas } from '../domain/offlineAreas'
 import type { Country } from '../domain/match/types'
 import { Icon } from './icons'
 import { IS_FILE } from '../store'
 import { TILE, flatTiles, flatZoom, world, type FlatView } from '../domain/flatMap'
 
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty'
+// the offline file (owner, 6 Dec 2026: "in the offline file the 3D map does not work"): one HTML file cannot point at the map's
+// worker file, so the worker's code goes inside it and starts from a blob; a few demo areas are saved inside it too, so the 3D
+// city opens with no internet. Only the offline build carries either (a normal build drops these branches).
+const OFFLINE_BUILD = import.meta.env.MODE === 'offline'
+const loadSaved = (): Promise<SavedAreas | null> => OFFLINE_BUILD
+  ? import('../data/offline-areas.json').then((m) => ((m as { default?: unknown }).default ?? m) as SavedAreas) : Promise.resolve(null)
+async function workerUrl(): Promise<string> {
+  if (OFFLINE_BUILD) {
+    const raw = (await import('maplibre-gl/dist/maplibre-gl-worker.mjs?raw')).default
+    return URL.createObjectURL(new Blob([raw], { type: 'text/javascript' }))
+  }
+  return (await import('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url')).default
+}
+const CREDIT = '© OpenStreetMap contributors'
 const HERE_COLOR = '#ea580c'
 const LABELS = 15 // name tags on the map (the nearest ones); the list has them all
 type ML = typeof import('maplibre-gl')
@@ -127,7 +142,8 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
   const popup = useRef<Popup | null>(null)
   // nogl: the browser has no WebGL 2 at all; fail: it has, but the map did not start (the reason is shown, with a retry); either
   // way a flat street map stands in (owner, 5 Dec 2026: on his iPad and phone the 3D map only said "no WebGL")
-  const [mapState, setMapState] = useState<'loading' | 'ready' | 'nogl' | 'fail'>('loading')
+  // offline: the offline file with no internet and no saved map of this place
+  const [mapState, setMapState] = useState<'loading' | 'ready' | 'nogl' | 'fail' | 'offline'>('loading')
   const [mapErr, setMapErr] = useState('')
   const [mapTry, setMapTry] = useState(0)
   const [agencies, setAgencies] = useState<Agency[] | null>(null)
@@ -138,6 +154,24 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
   // the agencies in the tiles the map already loaded: shown while Overpass is slow and kept when it fails
   const [fromTiles, setFromTiles] = useState<Agency[] | null>(null)
   const [tilesTick, setTilesTick] = useState(0)
+  // the saved areas (offline file only; undefined while they load), the user's choice of the online map, a saved area picked by hand
+  const [saved, setSaved] = useState<SavedAreas | null | undefined>(IS_FILE ? undefined : null)
+  const [online, setOnline] = useState(false)
+  const [forced, setForced] = useState<SavedArea | null>(null)
+  useEffect(() => {
+    if (saved !== undefined) return
+    let alive = true
+    loadSaved().then((d) => { if (alive) setSaved(d) }).catch(() => { if (alive) setSaved(null) })
+    return () => { alive = false }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once
+  const net = typeof navigator === 'undefined' || navigator.onLine !== false
+  const area = forced ?? (saved ? savedAreaFor(at, saved.areas) : null)
+  // wait: the saved areas are loading · saved: draw the saved area · live: the online map · none: no internet and nothing saved here
+  const plan: 'wait' | 'saved' | 'live' | 'none' = saved === undefined ? 'wait' : area && !online ? 'saved' : !IS_FILE || net ? 'live' : 'none'
+  const centre = plan === 'saved' && area ? savedCentre(at, area) : at
+  const far = plan === 'saved' && !!area && (centre.lat !== at.lat || centre.lng !== at.lng)
+  const where: Country = plan === 'saved' && area ? area.country : country // the links of a saved area are those of its country
+  const areaName = area ? tt(`c3.area.${area.k}`) : ''
   const kindName = (k: AgencyKind) => tt(`c3.k.${k}`)
   const dist = (m: number) => (m < 1000 ? tt('c3.dist.m', { n: m }) : tt('c3.dist.km', { n: (m / 1000).toFixed(1) }))
   // the strings the map's DOM needs, read when it is drawn (the map lives outside React)
@@ -154,31 +188,41 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
   }, [])
 
   // the agencies near the point (Overpass, 8 s at most); the map works without them
+  // (a saved area has its agencies inside the file; with no internet and nothing saved there is no list)
   useEffect(() => {
+    setAgState('busy'); setSel(null)
+    if (plan === 'wait') return
+    if (plan === 'saved' && area) { setAgencies(parseOverpass(area.agencies, centre, lang, (k) => tt(`c3.k.${k}`))); setAgState('done'); return }
+    if (plan === 'none') { setAgencies(null); setAgState('done'); return }
     const ctl = new AbortController()
-    setAgState('busy')
     fetchAgencies(at, { lang, unnamed: (k) => tt(`c3.k.${k}`), signal: ctl.signal, ms: 8000 })
       .then((list) => { setAgencies(list); setAgState('done') })
       .catch(() => { if (!ctl.signal.aborted) setAgState('fail') })
     return () => ctl.abort()
-  }, [at.lat, at.lng, lang, tries])
+  }, [at.lat, at.lng, lang, tries, plan, area?.k]) // eslint-disable-line react-hooks/exhaustive-deps -- centre follows plan and area
 
   // the map itself, once while open; removed (with its WebGL context and workers' tiles) when the view closes
   useEffect(() => {
     let alive = true, timer = 0
     setMapState('loading'); setMapErr('')
     const failed = (why: string) => { if (!alive) return; clearTimeout(timer); console.warn('[3D map]', why); setMapErr(why.slice(0, 180)); setMapState('fail') }
+    if (plan === 'wait') return () => { alive = false }
+    if (plan === 'none') { setMapState('offline'); return () => { alive = false } }
+    const here = centre, own = plan === 'saved' && area ? area : null
     void (async () => {
-      if (!hasWebGL2() || IS_FILE) { setMapState('nogl'); return } // the offline file cannot start the map's worker or reach its tiles
+      if (!hasWebGL2()) { setMapState('nogl'); return }
       try {
-        const [lib, , worker] = await Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url')])
+        const [lib, , worker] = await Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css'), workerUrl()])
         if (!alive || !box.current) return
         const L = ((lib as { default?: ML }).default ?? lib) as ML
         ml.current = L
-        L.setWorkerUrl(worker.default)
+        L.setWorkerUrl(worker)
         const still = reduced()
+        // a saved area: its own roads only (no outside tiles or fonts), kept within the part the file covers
+        const pad = own ? own.radius * 1.4 : 0, dLat = pad / 111320, dLng = pad / (111320 * Math.cos((here.lat * Math.PI) / 180))
         const m = new L.Map({
-          container: box.current, style: STYLE, center: [at.lng, at.lat], zoom: 15.6, pitch: 55, bearing: -20, maxPitch: 70, minZoom: 12, maxZoom: 19,
+          container: box.current, style: own ? (savedStyle(own, CREDIT) as never) : STYLE, center: [here.lng, here.lat], zoom: own ? 15.2 : 15.6, pitch: 55, bearing: -20, maxPitch: 70,
+          minZoom: own ? 13.5 : 12, maxZoom: 19, ...(own ? { maxBounds: [[own.at.lng - dLng, own.at.lat - dLat], [own.at.lng + dLng, own.at.lat + dLat]] as [[number, number], [number, number]] } : {}),
           pixelRatio: Math.min(window.devicePixelRatio || 1, 2), maxTileCacheSize: 60, fadeDuration: still ? 0 : 300, reduceMotion: still || undefined,
           attributionControl: { compact: true }, cooperativeGestures: false, locale: { 'Map.Title': tt('c3.map') },
         })
@@ -189,7 +233,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
         timer = window.setTimeout(() => { if (!loaded) failed(lastErr || 'timeout (25 s)') }, 25000)
         m.addControl(new L.NavigationControl({ visualizePitch: true }), 'top-right')
         m.on('pitchend', () => { if (alive) setTilted(m.getPitch() > 5) })
-        new L.Marker({ color: HERE_COLOR }).setLngLat([at.lng, at.lat]).addTo(m).getElement().setAttribute('aria-label', txt.current.here)
+        new L.Marker({ color: HERE_COLOR }).setLngLat([here.lng, here.lat]).addTo(m).getElement().setAttribute('aria-label', txt.current.here)
         m.on('load', () => {
           if (!alive) return
           loaded = true; clearTimeout(timer)
@@ -207,7 +251,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
       markers.current.forEach((x) => x.remove()); markers.current = []
       map.current?.remove(); map.current = null
     }
-  }, [mapTry]) // eslint-disable-line react-hooks/exhaustive-deps -- opened once per point (the view is keyed by it); mapTry = retry
+  }, [mapTry, plan, area?.k]) // eslint-disable-line react-hooks/exhaustive-deps -- opened once per point (the view is keyed by it); mapTry = retry; plan/area: saved or online map
 
   // a plain map (owner, 5 Dec 2026): roads, water, parks and names stay; every other building, shop and house number is hidden, so
   // only the agencies stand up. Their tiles are still read (querySourceFeatures reads the data, not the drawn layers)
@@ -285,7 +329,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
     const name = document.createElement('p'); name.className = 'font-semibold pr-4'; name.textContent = a.name
     const meta = document.createElement('p'); meta.className = 'text-xs text-gray-600'; meta.textContent = `${txt.current.kindName(a.kind)} · ${txt.current.dist(a.dist)}`
     div.append(name, meta)
-    for (const l of agencyLinks(country, a)) {
+    for (const l of agencyLinks(where, a)) {
       const link = document.createElement('a')
       link.href = l.href; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.className = 'block underline text-blue-700'
       link.textContent = txt.current.open(l.app)
@@ -293,7 +337,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
     }
     popup.current = new L.Popup({ offset: 14, maxWidth: '240px', focusAfterOpen: false }).setLngLat([a.at.lng, a.at.lat]).setDOMContent(div).addTo(m)
     popup.current.on('close', () => setSel((s) => (s === a.id ? null : s)))
-  }, [sel, shown, mapState, country])
+  }, [sel, shown, mapState, where])
 
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
 
@@ -307,6 +351,14 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
         </div>
         <button type="button" className="btn-ghost text-sm shrink-0" onClick={onClose}><Icon name="close" size={15} />{tt('c3.close')}</button>
       </div>
+      {/* the offline file: which map this is, and the switch between the saved map and the online one */}
+      {(plan === 'saved' || (online && area)) && (
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg bg-brand/30 px-2.5 py-1.5 text-xs">
+          <Icon name="download" size={14} className="text-primary shrink-0" />
+          <span className="min-w-0 flex-1">{plan === 'saved' ? tt(far && !forced ? 'c3.savedFar' : 'c3.saved', { p: areaName }) : tt('c3.useOnline')}</span>
+          {plan === 'saved' && net && <button type="button" className="btn-ghost text-xs shrink-0 !min-h-[32px]" onClick={() => { setOnline(true); setForced(null) }}><Icon name="globe" size={13} />{tt('c3.useOnline')}</button>}
+          {plan !== 'saved' && <button type="button" className="btn-ghost text-xs shrink-0 !min-h-[32px]" onClick={() => setOnline(false)}><Icon name="download" size={13} />{tt('c3.useSaved')}</button>}
+        </div>)}
 
       <div className="relative h-[55vh] min-h-[280px] shrink-0 sm:h-[420px]">
         {/* maplibre's own CSS makes this box position: relative, so it takes the full size by height and width, not by inset */}
@@ -314,6 +366,14 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
         {mapState === 'ready' && <button type="button" className="c3-view absolute left-2 top-2 z-10" aria-pressed={tilted} onClick={() => { const m = map.current; if (!m) return; const to = !tilted; m.easeTo({ pitch: to ? 55 : 0, bearing: to ? -20 : 0, duration: reduced() ? 0 : 600 }); setTilted(to) }}>
           <Icon name="globe" size={14} />{tt(tilted ? 'c3.to2d' : 'c3.to3d')}</button>}
         {mapState === 'loading' && <p role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted">{tt('c3.loading')}</p>}
+        {mapState === 'offline' && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-y-auto rounded-xl border border-line bg-surface p-4 text-center">
+            <p role="status" className="max-w-md text-sm text-warn-fg">{tt('c3.offNo')}</p>
+            <p className="text-xs font-semibold text-muted">{tt('c3.offAreas')}</p>
+            <div className="flex flex-wrap justify-center gap-2">{(saved?.areas ?? []).map((a) => (
+              <button key={a.k} type="button" className="btn-primary text-sm" onClick={() => { setOnline(false); setForced(a) }}><Icon name="pin" size={14} />{tt(`c3.area.${a.k}`)}</button>))}</div>
+            <button type="button" className="btn-ghost text-xs" onClick={() => setMapTry((n) => n + 1)}><Icon name="renew" size={13} />{tt('c3.retry')}</button>
+          </div>)}
         {(mapState === 'nogl' || mapState === 'fail') && (
           <div className="absolute inset-0 flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
             <div role="status" className="flex flex-wrap items-center gap-2 p-2 text-xs text-warn-fg">
@@ -333,7 +393,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
         {AGENCY_KINDS.map((k) => <span key={k} className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm" style={{ background: AGENCY_COLOR[k] }} aria-hidden="true" />{kindName(k)}</span>)}
       </div>
 
-      <div className="space-y-1.5">
+      {plan !== 'none' && <div className="space-y-1.5">
         <h4 className="text-sm font-medium">{tt('c3.list')}{shown && shown.length > 0 && <span className="text-muted font-normal"> · {tt('c3.found', { n: shown.length })}</span>}</h4>
         {viaTiles && <p className="text-xs text-muted">{tt('c3.tiles')}</p>}
         {agState === 'busy' && !viaTiles && <p role="status" className="text-xs text-muted">{tt('c3.busy')}</p>}
@@ -346,11 +406,11 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
               <p className="text-xs text-muted">{kindName(a.kind)} · {dist(a.dist)}</p>
               <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1">
                 {mapState === 'ready' && <button type="button" className="text-primary underline text-xs inline-flex items-center gap-1 min-h-[24px]" aria-pressed={sel === a.id} onClick={() => setSel(a.id)}><Icon name="target" size={13} />{tt('c3.show')}</button>}
-                {agencyLinks(country, a).map((l) => <a key={l.app} className="text-primary underline text-xs inline-flex items-center gap-1 min-h-[24px]" href={l.href} target="_blank" rel="noopener noreferrer"><Icon name="external" size={13} />{t('mp.open', { app: l.app })}</a>)}
+                {agencyLinks(where, a).map((l) => <a key={l.app} className="text-primary underline text-xs inline-flex items-center gap-1 min-h-[24px]" href={l.href} target="_blank" rel="noopener noreferrer"><Icon name="external" size={13} />{t('mp.open', { app: l.app })}</a>)}
               </div>
             </li>))}</ul>)}
-        <p className="text-xs text-muted">{tt('c3.source')}</p>
-      </div>
+        <p className="text-xs text-muted">{plan === 'saved' && saved ? tt('c3.savedSrc', { d: saved.taken }) : tt('c3.source')}</p>
+      </div>}
     </section>
   )
 }
