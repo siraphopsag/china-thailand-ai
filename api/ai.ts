@@ -79,7 +79,10 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** Gemini (free tier): JSON mode, the shape is described in the system prompt; cleanCheck / cleanAnswer then keep only valid parts.
  * A model that is busy (5xx "high demand") is asked once more after a short pause before the next one is tried. */
-async function gemini(apiKey: string, system: string, content: string, pages: ReadPage[] = []): Promise<Outcome> {
+/** how long Gemini may take: a chat translation is short, so it gives up much sooner (owner, 6 Dec 2026: "the chat translation loads
+ *  and seems never to end" — busy free models were each waited on for up to 30 s, almost a minute in all) */
+const QUICK = { total: 25_000, each: 10_000, least: 4_000 }, SLOW = { total: 50_000, each: 30_000, least: 8_000 }
+async function gemini(apiKey: string, system: string, content: string, pages: ReadPage[] = [], time = SLOW): Promise<Outcome> {
   const models = pickGeminiModels(await offeredModels(apiKey), [env('GEMINI_MODEL'), ...GEMINI_MODELS])
   const tried: string[] = [], started = Date.now()
   let busy = false
@@ -88,9 +91,9 @@ async function gemini(apiKey: string, system: string, content: string, pages: Re
     const model = queue[i]
     if (i % 2 === 1 && !tried[tried.length - 1]?.startsWith(`${model}:5`)) continue // the second try only after a busy answer
     if (i % 2 === 1) await pause(1500)
-    const budget = 50_000 - (Date.now() - started) // the function may run 60 s (vercel.json)
-    if (budget < 8_000) { tried.push('time'); break }
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(budget, 30_000))
+    const budget = time.total - (Date.now() - started) // the function may run 60 s (vercel.json)
+    if (budget < time.least) { tried.push('time'); break }
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(budget, time.each))
     let r: Response
     try {
       r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -186,7 +189,7 @@ export async function POST(request: Request) {
     const system = kind === 'check' ? checkSystem(lang) : kind === 'contract' ? contractSystem(lang) : kind === 'translate' ? translateSystem() : kind === 'triage' ? (reported ? chatReportSystem(lang) : triageSystem(lang)) : kind === 'chatcheck' ? chatCheckSystem(lang) : kind === 'contractread' ? contractReadSystem(lang) : askSystem(lang)
     const content = kind === 'check' ? checkUser(post!) : kind === 'contract' ? contractUser(contract!) : kind === 'translate' ? translateUser(message) : kind === 'triage' ? (reported ? chatReportUser(reported) : triageUser(triage!)) : kind === 'chatcheck' ? chatReportUser(received) : kind === 'contractread' ? contractReadUser(read!) : askUser(question, cleanHistory(body.history))
     const pages = read?.pages ?? []
-    const out = claudeKey ? await claude(claudeKey, kind, system, content, pages) : await gemini(geminiKey, system, content, pages)
+    const out = claudeKey ? await claude(claudeKey, kind, system, content, pages) : await gemini(geminiKey, system, content, pages, kind === 'translate' ? QUICK : SLOW)
     const admin = t.left === null // administrators see what went wrong (model + status; never a key or user text)
     if ('reason' in out) return json({ ok: false, reason: out.reason, ...(admin && out.detail ? { detail: out.detail } : {}) }, out.status)
     const result = kind === 'contractread' ? cleanContractRead(out.raw) : kind === 'ask' ? cleanAnswer(out.raw) : kind === 'translate' ? cleanTranslation(out.raw) : kind === 'triage' || kind === 'chatcheck' ? cleanTriage(out.raw) : cleanCheck(out.raw)

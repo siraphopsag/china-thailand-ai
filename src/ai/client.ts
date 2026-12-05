@@ -6,12 +6,15 @@ import type { AiAnswer, AiCheck, AiLang, AiReason, AiResponse, AiTranslation, Ai
 
 const REASONS: AiReason[] = ['off', 'signin', 'limit', 'site', 'busy', 'refused', 'bad', 'error']
 
-async function call<T>(body: Record<string, unknown>): Promise<AiResponse<T>> {
+/** gives up after ms, also while the sign-in is still being read (a stalled token refresh never ended, so the chat translation
+ *  could say "translating…" for ever — owner, 6 Dec 2026) */
+const within = <T,>(p: Promise<T>, ms: number) => new Promise<T>((ok, no) => { const id = setTimeout(() => no(new Error('timeout')), ms); p.then((v) => { clearTimeout(id); ok(v) }, (e) => { clearTimeout(id); no(e) }) })
+async function call<T>(body: Record<string, unknown>, ms = 60_000): Promise<AiResponse<T>> {
   try {
-    const { data } = await (await getClient()).auth.getSession()
+    const { data } = await within((await getClient()).auth.getSession(), 10_000)
     const token = data.session?.access_token
     if (!token) return { ok: false, reason: 'signin' }
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60_000)
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms)
     const r = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body), signal: ctl.signal })
       .finally(() => clearTimeout(timer))
     if (!(r.headers.get('content-type') ?? '').includes('application/json')) return { ok: false, reason: 'off' } // no function here (e.g. local dev)
@@ -28,7 +31,8 @@ export const aiAsk = (question: string, lang: AiLang, history: AskTurn[] = []) =
 export const aiContract = (contract: ContractForAi, lang: AiLang) => call<AiCheck>({ kind: 'contract', lang, contract })
 /** the C.A.L.L. team: the AI's reading of a complaint (fixed fields only, never the worker's words) */
 export const aiTriage = (complaint: Omit<TriageInput, 'missing'>, lang: AiLang) => call<AiTriage>({ kind: 'triage', lang, complaint })
-export const aiTranslate = (text: string, lang: AiLang) => call<AiTranslation>({ kind: 'translate', lang, text })
+/** a chat message: the server gives up after 25 s, so the page stops waiting at 30 s */
+export const aiTranslate = (text: string, lang: AiLang) => call<AiTranslation>({ kind: 'translate', lang, text }, 30_000)
 /** the C.A.L.L. team: the AI's reading of a reported chat message (same answer as a complaint; the team only) */
 /** the reader of a chat message with risk signals the rules did not catch: a plain caution (counted with their questions) */
 export const aiChatCheck = (message: string, lang: AiLang) => call<AiTriage>({ kind: 'chatcheck', lang, message })

@@ -31,7 +31,7 @@ import { useAuth } from '../auth'
 import { aiContract, aiContractRead } from '../ai/client'
 import type { AiCheck, AiContractRead, AiResponse } from '../ai/spec'
 import { AiCheckResult } from './ask'
-import { IdentityStep, ReviewStep, SignStep, SAMPLE_MRZ, SAMPLE_RECORD, badSampleMrz, idHigh } from './contract-steps'
+import { IdentityStep, ReviewStep, SignStep, SAMPLE_FILL, SAMPLE_MRZ, SAMPLE_PRIVATE, SAMPLE_RECORD, badSampleMrz, idHigh } from './contract-steps'
 import { ResultView, StartCard, type ReadState } from './contract-check'
 import { EXTRA_LEN, EXTRA_MAX, FILL_KEYS, FILL_MAX, MARKED, PRIVATE_FILL, basicContract, paperLines, sharedFill, type ContractFill, type FillKey } from '../domain/match/basicContract'
 import { FillPaper } from './contract-fill'
@@ -186,6 +186,15 @@ export function ContractPage() {
   const restart = () => { if (remote) doc.clear(); else clearContract(key); setW({ terms: draftFromPost(post), checked: false, record: isSample ? SAMPLE_RECORD : emptyRecord(post.country), mrz: '', idChecked: false, review: null, sign: null, fill: {}, aiVerdict: null, source: undefined, read: undefined }); setPriv({}); setAi(null); setReading(null); setStep('check') }
   // a new version of the contract: read it again, keeping the passport check, the blanks and the partner review
   const again = () => { save({ checked: false, source: null, read: null, aiVerdict: null } as never); setW((x) => ({ ...x, checked: false, source: undefined, read: undefined, aiVerdict: null })); setAi(null); setReading(null) }
+  // one press fills every step of the sample with invented data and opens the signing step, so "Save as PDF" and signing can be
+  // tried without typing (owner, 6 Dec 2026): a contract with no risk, the good sample passport, and all 11 blanks
+  const fillSample = () => {
+    save({ terms: draftFromPost(post), checked: true, source: 'draft', read: null, aiVerdict: null, record: SAMPLE_RECORD, mrz: SAMPLE_MRZ, idChecked: true,
+      fill: { ...SAMPLE_FILL, signDate: today }, sign: null } as never)
+    setW((x) => ({ ...x, read: undefined })); setPrivate(SAMPLE_PRIVATE); setAi(null); setReading(null); setStep('sign')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  const sampleCard = isSample && <SampleFill onFill={fillSample} />
   const chatAcc = isSample ? DEMO_ACC : st.cases.find((c) => c.id === key)?.accId ?? null
 
   const sStatus = signStatus(w.sign, hash)
@@ -254,6 +263,7 @@ export function ContractPage() {
               onDraft={() => begin('draft', draftFromPost(post))} onSample={() => begin('sample', riskyDraft(post))} onManual={() => begin('manual', draftFromPost(post))} />
           : findings && <ResultView findings={findings} note={w.read ?? undefined} source={w.source!} terms={w.terms} salary={post.salary} country={post.country}
               worker={chosen.sides.includes('worker')} chatAcc={chatAcc} onTerms={set} onNext={() => setStep('id')} onAgain={again} />)}
+        {step === 'check' && !started && sampleCard}
         {step === 'check' && started && bad && <p className="text-sm text-danger-fg" role="alert">{t('c2.bad')}</p>}
         {step === 'check' && started && stepNav}
         {step === 'id' && <IdentityStep record={w.record} mrz={w.mrz} country={post.country} today={today} checked={w.idChecked} sample={isSample}
@@ -261,6 +271,7 @@ export function ContractPage() {
           onSample={(isBad) => save({ record: SAMPLE_RECORD, mrz: isBad ? badSampleMrz(today) : SAMPLE_MRZ, idChecked: false })} />}
         {step === 'review' && <ReviewStep country={post.country} review={w.review} canSend={!!findings} onSend={sendReview} onAdvance={advanceReview} />}
         {step === 'sign' && (<>
+          {sampleCard}
           {/* what this step asks, in three lines (user comment via the owner, 5 Dec 2026: "hard to see what to do") */}
           <section className="card space-y-2" aria-labelledby="cx-todo">
             <h2 id="cx-todo" className="text-sm font-semibold">{t('cx.todo.h')}</h2>
@@ -300,6 +311,18 @@ export function ContractPage() {
       </div>
       <p className="text-xs text-muted lg:hidden">{t('c2.note')}</p>
     </Page>
+  )
+}
+
+/** the sample only: fill every step with invented data in one press (owner, 6 Dec 2026) */
+function SampleFill({ onFill }: { onFill: () => void }) {
+  const { t } = useI18n()
+  return (
+    <section className="card space-y-2 border-dashed" aria-labelledby="sf-h">
+      <h2 id="sf-h" className="text-sm font-semibold flex items-center gap-2"><Icon name="sim" size={16} className="text-primary" />{t('sf.h')}</h2>
+      <p className="text-xs text-muted">{t('sf.d')}</p>
+      <button type="button" className="btn-soft text-sm" onClick={onFill}><Icon name="sim" size={15} />{t('sf.go')}</button>
+    </section>
   )
 }
 

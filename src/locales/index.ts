@@ -46,7 +46,8 @@ import { saved31 } from './saved31.js'
 import { place32 } from './place32.js'
 import { fix33 } from './fix33.js'
 import { off34 } from './off34.js'
+import { sf35 } from './sf35.js'
 
 /** Every message is [th, zh, en]. Later spreads override earlier keys (ux.ts = simplified copy). */
-export const messages = { ...common, ...data, ...pages, ...ux, ...legal, ...journey, ...geo, ...provinces, ...brand, ...plan, ...jobboard, ...entry, ...home, ...match, ...cases, ...safety, ...design, ...market, ...ai, ...v2, ...v2b, ...v2c, ...v2d, ...v2e, ...v2f, ...v2g, ...v2h, ...guide, ...form28, ...contract28, ...help29, ...standing29, ...thaiid29, ...city3d29, ...letter30, ...false30, ...finish30, ...contract31, ...admin31, ...evidence31, ...postwiz31, ...dash30, ...prof30, ...desk30, ...saved31, ...place32, ...fix33, ...off34 }
+export const messages = { ...common, ...data, ...pages, ...ux, ...legal, ...journey, ...geo, ...provinces, ...brand, ...plan, ...jobboard, ...entry, ...home, ...match, ...cases, ...safety, ...design, ...market, ...ai, ...v2, ...v2b, ...v2c, ...v2d, ...v2e, ...v2f, ...v2g, ...v2h, ...guide, ...form28, ...contract28, ...help29, ...standing29, ...thaiid29, ...city3d29, ...letter30, ...false30, ...finish30, ...contract31, ...admin31, ...evidence31, ...postwiz31, ...dash30, ...prof30, ...desk30, ...saved31, ...place32, ...fix33, ...off34, ...sf35 }
 export type MsgKey = keyof typeof messages

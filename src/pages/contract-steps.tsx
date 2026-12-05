@@ -6,7 +6,8 @@ import { useI18n } from '../i18n'
 import { identityCheck, makeMrz, parseMrz, type IdFinding, type IdRecord, type MrzProblem } from '../domain/match/mrz'
 import { addSignature, cleanSignature, shortHash, signBlock, signStatus, type Review, type ReviewNote, type Side, type SignState } from '../domain/match/sign'
 import type { Country } from '../domain/match/types'
-import type { ContractPaper } from '../domain/match/basicContract'
+import type { ContractFill, ContractPaper } from '../domain/match/basicContract'
+import type { PrivateFill } from '../contractStore'
 import { Icon } from '../components/icons'
 import { Warn } from '../components/ui'
 import { useNames } from './match'
@@ -16,6 +17,12 @@ const NATIONALITIES = ['THA', 'CHN'] as const
 /** the training sample (an invented worker with the usual Thai placeholder name, not a real person) */
 export const SAMPLE_RECORD: IdRecord = { surname: 'LI', given: 'MING', birth: '1996-05-20', nationality: 'CHN' }
 export const SAMPLE_MRZ = makeMrz({ surname: 'LI', given: 'MING', number: 'E12345678', nationality: 'CHN', birth: '1996-05-20', expiry: '2031-08-30', sex: 'M' })
+/** the sample's blanks, all invented (owner, 6 Dec 2026: "a button that puts in enough sample data", so saving as PDF can be tried):
+ *  no real company, person or address — "ตัวอย่าง" (sample) is the surname of every person, the registration number is all zeros */
+export const SAMPLE_FILL: ContractFill = { madeAt: 'กรุงเทพมหานคร', regNo: '0000000000000', companyAddress: 'เลขที่ 1 ถนนตัวอย่าง แขวงลุมพินี เขตปทุมวัน กรุงเทพมหานคร 10330',
+  employerSigner: 'นายสมชาย ตัวอย่าง', employerPosition: 'ผู้จัดการฝ่ายบุคคล', witness1: 'นางสาวสมหญิง ตัวอย่าง', witness2: 'นายสมศักดิ์ ตัวอย่าง' }
+/** the sample worker's device-only blanks: the same invented passport as SAMPLE_MRZ */
+export const SAMPLE_PRIVATE: PrivateFill = { passport: 'E12345678', birth: '1996-05-20', workerAddress: '中国云南省昆明市示例路 1 号' }
 /** the problem sample: another first name, born 2009, the passport runs out in 3 months and one digit of its number was changed */
 export function badSampleMrz(today: string): string {
   const d = new Date(today + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 3)
@@ -284,7 +291,7 @@ export type Papers = Record<'th' | 'zh', ContractPaper>
  * clause in Thai with the Chinese under it, then four boxes to sign — employer, worker and two witnesses — each with the printed
  * name, the position or a line, and the date. Signatures given on screen appear in their boxes.
  */
-function paperHtml(p: Papers, hash: string, sign: Signed, esc: (s: string) => string): string {
+export function paperHtml(p: Papers, hash: string, sign: Signed, esc: (s: string) => string): string {
   const given = (s: 'worker' | 'employer') => (sign && sign.hash === hash ? cleanSignature(sign[s]) ?? undefined : undefined)
   const box = (i: number) => {
     const th = p.th.signers[i], zh = p.zh.signers[i]
@@ -293,7 +300,7 @@ function paperHtml(p: Papers, hash: string, sign: Signed, esc: (s: string) => st
       <p>${esc(p.th.signWord)} · ${esc(p.zh.signWord)} ______________________</p>
       <p>( ${esc(g?.name || th.name || '______________________')} )</p>
       <p><b>${esc(th.label)} · ${esc(zh.label)}</b></p>
-      ${th.role === 'employer' ? `<p>${esc(p.th.posWord)} · ${esc(p.zh.posWord)} ______________</p>` : ''}
+      ${th.role === 'employer' ? `<p>${esc(p.th.posWord)} · ${esc(p.zh.posWord)} ${esc(th.position || '______________')}</p>` : ''}
       <p>${esc(p.th.dateWord)} · ${esc(p.zh.dateWord)} ${g ? esc(new Date(g.at).toISOString().slice(0, 10)) : '______ / ______ / ________'}</p></div>`
   }
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.th.title)} · ${esc(p.zh.title)}</title><style>

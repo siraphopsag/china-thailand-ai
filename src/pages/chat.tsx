@@ -188,8 +188,11 @@ function Bubble({ m, mine, when, reported, onReport }: { m: ChatMsg; mine: boole
   // only to signed-in accounts); without an account it says why instead of doing nothing
   const translate = async () => {
     if (!canAi) { setTx({ why: 'demo' }); return }
-    setTx('busy'); const r = await aiTranslate(m.text, lang); setTx(r.ok ? r.result : { why: r.reason })
+    setTx('busy'); setSlow(false); const r = await aiTranslate(m.text, lang); setTx(r.ok ? r.result : { why: r.reason })
   }
+  // after 8 s say why it is slow (the free AI is busy at times); a failed try can be tried again (owner, 6 Dec 2026)
+  const [slow, setSlow] = useState(false)
+  useEffect(() => { if (tx !== 'busy') return; const id = setTimeout(() => setSlow(true), 8000); return () => clearTimeout(id) }, [tx])
   const txDone = tx && tx !== 'busy' && !('why' in tx) ? tx : null
   // a message with risk signals that the rules did not catch: the AI reads it once for the receiver (kept for this visit only)
   const aiRisk = useAiCheck(m, canAi && !mine && risk.length === 0 && chatSignals(m.text), lang)
@@ -202,8 +205,9 @@ function Bubble({ m, mine, when, reported, onReport }: { m: ChatMsg; mine: boole
         </>) : <p className="whitespace-pre-wrap break-words">{m.text}</p>}
         {txDone && <div className="mt-1.5 pt-1.5 border-t border-current/20"><p className="text-[0.6875rem] font-semibold opacity-80 flex items-center gap-1"><Icon name="ai" size={12} />{t('ch.txLabel')}</p><p className="text-[0.875rem] whitespace-pre-wrap break-words">{txDone[lang]}</p></div>}
         {!m.phrase && !txDone && <div className="mt-1.5">
-          {tx === 'busy' ? <p className="text-xs opacity-80" role="status">{t('ch.translating')}</p>
-            : tx && 'why' in tx ? <p className="text-xs opacity-90" role="status">{tx.why === 'demo' ? t('ch.txDemo') : `${t('ch.translateFail')} · ${t(`ai.why.${tx.why}` as never)}`}</p>
+          {tx === 'busy' ? <p className="text-xs opacity-80" role="status">{t('ch.translating')}{slow && <> · {t('ch.txSlow')}</>}</p>
+            : tx && 'why' in tx ? <div className="text-xs opacity-90 space-y-1" role="status"><p>{tx.why === 'demo' ? t('ch.txDemo') : `${t('ch.translateFail')} · ${t(`ai.why.${tx.why}` as never)}`}</p>
+              {tx.why !== 'demo' && tx.why !== 'signin' && tx.why !== 'limit' && <button type="button" className="ch-tx" onClick={() => void translate()}><Icon name="renew" size={14} />{t('ch.txAgain')}</button>}</div>
             : <button type="button" className="ch-tx" onClick={() => void translate()} title={t('ch.txHow')}><Icon name="language" size={14} />{t('ch.translate')}</button>}
         </div>}
         {risk.length > 0 && (
