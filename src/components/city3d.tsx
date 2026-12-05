@@ -19,6 +19,30 @@ const LABELS = 15 // name tags on the map (the nearest ones); the list has them 
 type ML = typeof import('maplibre-gl')
 
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+/** can this browser draw the map at all? MapLibre 6 needs WebGL 2 (a test canvas, released at once) */
+function hasWebGL2(): boolean {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2')
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    return !!gl
+  } catch { return false }
+}
+/** a flat street map made of plain OpenStreetMap tile pictures, centred on the point: no WebGL, no script, works on every
+ *  browser (the OpenStreetMap embed page itself now needs WebGL, so it cannot stand in) */
+function FlatMap({ at, label }: { at: Point; label: string }) {
+  const z = 16, n = 2 ** z, rad = (at.lat * Math.PI) / 180
+  const fx = ((at.lng + 180) / 360) * n, fy = ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n
+  const tiles: { x: number; y: number }[] = []
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -3; dx <= 3; dx++) tiles.push({ x: Math.floor(fx) + dx, y: Math.floor(fy) + dy })
+  return (
+    <div role="img" aria-label={label} className="relative min-h-0 flex-1 overflow-hidden bg-[#f2efe9]">
+      {tiles.map((t) => <img key={`${t.x},${t.y}`} src={`https://tile.openstreetmap.org/${z}/${t.x}/${t.y}.png`} alt="" width={256} height={256} loading="lazy" decoding="async" referrerPolicy="strict-origin-when-cross-origin" draggable={false}
+        className="absolute max-w-none select-none" style={{ left: `calc(50% + ${Math.round((t.x - fx) * 256)}px)`, top: `calc(50% + ${Math.round((t.y - fy) * 256)}px)` }} />)}
+      <span className="absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow" style={{ background: HERE_COLOR }} aria-hidden="true" />
+      <span className="absolute bottom-0 right-0 bg-white/85 px-1.5 text-[0.625rem] text-black">© OpenStreetMap</span>
+    </div>
+  )
+}
 const phone = () => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 639px)').matches
 
 /** "open in Google Maps" for every agency, plus Amap in China (Google Maps does not work there) */
@@ -36,7 +60,11 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
   const ml = useRef<ML | null>(null)
   const markers = useRef<Marker[]>([])
   const popup = useRef<Popup | null>(null)
-  const [mapState, setMapState] = useState<'loading' | 'ready' | 'nogl'>('loading')
+  // nogl: the browser has no WebGL 2 at all; fail: it has, but the map did not start (the reason is shown, with a retry); either
+  // way a flat street map stands in (owner, 5 Dec 2026: on his iPad and phone the 3D map only said "no WebGL")
+  const [mapState, setMapState] = useState<'loading' | 'ready' | 'nogl' | 'fail'>('loading')
+  const [mapErr, setMapErr] = useState('')
+  const [mapTry, setMapTry] = useState(0)
   const [agencies, setAgencies] = useState<Agency[] | null>(null)
   const [agState, setAgState] = useState<'busy' | 'done' | 'fail'>('busy')
   const [tries, setTries] = useState(0)
@@ -71,10 +99,13 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
 
   // the map itself, once while open; removed (with its WebGL context and workers' tiles) when the view closes
   useEffect(() => {
-    let alive = true
+    let alive = true, timer = 0
+    setMapState('loading'); setMapErr('')
+    const failed = (why: string) => { if (!alive) return; clearTimeout(timer); console.warn('[3D map]', why); setMapErr(why.slice(0, 180)); setMapState('fail') }
     void (async () => {
+      if (!hasWebGL2()) { setMapState('nogl'); return }
       try {
-        const [lib, , worker] = await Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?url')])
+        const [lib, , worker] = await Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url')])
         if (!alive || !box.current) return
         const L = ((lib as { default?: ML }).default ?? lib) as ML
         ml.current = L
@@ -86,25 +117,30 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
           attributionControl: { compact: true }, cooperativeGestures: false, locale: { 'Map.Title': tt('c3.map') },
         })
         map.current = m
+        let loaded = false, lastErr = ''
+        m.on('error', (ev: { error?: { message?: string } }) => { lastErr = ev.error?.message || String(ev.error ?? 'error') })
+        // a map that never loads (a worker that cannot start, tiles that never come) also counts as failed
+        timer = window.setTimeout(() => { if (!loaded) failed(lastErr || 'timeout (25 s)') }, 25000)
         m.addControl(new L.NavigationControl({ visualizePitch: true }), 'top-right')
         new L.Marker({ color: HERE_COLOR }).setLngLat([at.lng, at.lat]).addTo(m).getElement().setAttribute('aria-label', txt.current.here)
         m.on('load', () => {
           if (!alive) return
+          loaded = true; clearTimeout(timer)
           addLayers(m)
           setMapState('ready')
           m.once('idle', () => { if (alive) setTilesTick((n) => n + 1) })
         })
-      } catch {
-        if (alive) setMapState('nogl') // no WebGL, or the library could not load
+      } catch (e) {
+        failed(e instanceof Error ? `${e.name}: ${e.message}` : String(e)) // the library could not load or start
       }
     })()
     return () => {
-      alive = false
+      alive = false; clearTimeout(timer)
       popup.current?.remove(); popup.current = null
       markers.current.forEach((x) => x.remove()); markers.current = []
       map.current?.remove(); map.current = null
     }
-  }, [])
+  }, [mapTry]) // eslint-disable-line react-hooks/exhaustive-deps -- opened once per point (the view is keyed by it); mapTry = retry
 
   // OpenFreeMap "liberty" already stands the buildings up (building-3d); add our own extrusion only if a style ever lacks it
   function addLayers(m: MlMap) {
@@ -206,7 +242,15 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
         {/* maplibre's own CSS makes this box position: relative, so it takes the full size by height and width, not by inset */}
         <div ref={box} className="h-full w-full overflow-hidden rounded-xl border border-line bg-surface3" />
         {mapState === 'loading' && <p role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted">{tt('c3.loading')}</p>}
-        {mapState === 'nogl' && <p role="status" className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-warn-fg">{tt('c3.nogl')}</p>}
+        {(mapState === 'nogl' || mapState === 'fail') && (
+          <div className="absolute inset-0 flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
+            <div role="status" className="flex flex-wrap items-center gap-2 p-2 text-xs text-warn-fg">
+              <span className="min-w-0 flex-1">{tt(mapState === 'nogl' ? 'c3.nogl' : 'c3.glfail')}</span>
+              {mapState === 'fail' && <button type="button" className="btn-ghost text-xs shrink-0" onClick={() => { map.current?.remove(); map.current = null; setMapTry((n) => n + 1) }}>{tt('c3.retry')}</button>}
+            </div>
+            {mapErr && <p className="px-2 pb-1 text-[0.6875rem] text-muted break-all">{tt('c3.why')}: {mapErr}</p>}
+            <FlatMap at={at} label={tt('c3.flat')} />
+          </div>)}
       </div>
       {mapState === 'ready' && <p className="text-xs text-muted">{tt('c3.how')}</p>}
 
