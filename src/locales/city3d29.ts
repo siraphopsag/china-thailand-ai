@@ -21,6 +21,8 @@ export const city3d29 = {
   'c3.why': ['สาเหตุ', '原因', 'Reason'],
   'c3.flat': ['แผนที่ถนนรอบจุดของเหตุการณ์ (OpenStreetMap)', '事发地点周边的街道地图（OpenStreetMap）', 'Street map around the place of the incident (OpenStreetMap)'],
   'c3.flatHow': ['ลากเพื่อเลื่อน ใช้สองนิ้ว ล้อเมาส์ หรือปุ่ม + − เพื่อซูม สี่เหลี่ยมสีคือหน่วยงาน', '拖动可移动；用双指、鼠标滚轮或 + − 按钮缩放；彩色方块为机构', 'Drag to move; use two fingers, the mouse wheel or + − to zoom. The coloured squares are agencies.'],
+  'c3.to2d': ['ดูแบบ 2 มิติ (มองจากด้านบน)', '切换为 2D（俯视）', 'Switch to 2D (from above)'],
+  'c3.to3d': ['ดูแบบ 3 มิติ (เอียง)', '切换为 3D（倾斜）', 'Switch to 3D (tilted)'],
   'c3.zin': ['ซูมเข้า', '放大', 'Zoom in'],
   'c3.zout': ['ซูมออก', '缩小', 'Zoom out'],
   'c3.home': ['กลับไปที่จุดเดิม', '回到原点', 'Back to the point'],

@@ -299,11 +299,13 @@ export function HirePage() {
   }
   const toggleBenefit = (b: Benefit) => setBenefits((xs) => (xs.includes(b) ? xs.filter((x) => x !== b) : [...xs, b]))
   const perDay = hFrom && hTo && hFrom !== hTo ? hoursADay({ from: hFrom, to: hTo }) : null
+  // the same start and end time, or under an hour, is not a working day (user feedback, 5 Dec 2026: it passed the check)
+  const hoursBad = !!hFrom && !!hTo && (hFrom === hTo || (perDay !== null && perDay < 1))
   // what each step still needs (pay and working hours are required since 29 Nov 2026), and moving between steps
   const vague = vaguePosition(position)
   const need: Partial<Record<PostStep, boolean>> = {
     job: company.trim().length < 2 || position.trim().length < 2 || vague || !(Number(headcount) >= 1), skills: skills.length === 0, lang: langs.length === 0,
-    pay: salMin.trim() === '' || salMax.trim() === '', hours: !hFrom || !hTo || !ex.days, contract: !start,
+    pay: salMin.trim() === '' || salMax.trim() === '', hours: !hFrom || !hTo || !ex.days || hoursBad, contract: !start,
   }
   const missing = missingSteps(need)
   const stepI = POST_STEPS.indexOf(stepK)
@@ -418,9 +420,12 @@ export function HirePage() {
               <label className="block"><span className="label">{t('pf.ot')}</span><select className="input" value={ex.ot ?? ''} onChange={(e) => ux({ ot: (e.target.value || undefined) as PostExtras['ot'] })}><option value="">{t('pf.notSaid')}</option><option value="paid">{t('pf.ot.paid')}</option><option value="none">{t('pf.ot.none')}</option></select></label>
             </div>
             <ShiftChips from={hFrom} to={hTo} onPick={(a, b) => { setHFrom(a); setHTo(b) }} />
-            {perDay !== null && <p className="text-sm text-muted">{t('pf.h.perDay', { h: perDay })}</p>}
+            {hoursBad && <p role="alert" className="text-sm text-danger-fg font-medium">{t(hFrom === hTo ? 'pf.h.same' : 'pf.h.short')}</p>}
+            {perDay !== null && !hoursBad && <p className="text-sm text-muted">{t('pf.h.perDay', { h: perDay })}</p>}
+            {perDay !== null && !hoursBad && perDay < 4 && <Warn tone="info">{t('pf.h.few')}</Warn>}
             {perDay !== null && perDay > 9 && <Warn tone="info">{t('pf.h.long')}</Warn>}
             {ex.days === 7 && <Warn>{t('pf.days.seven')}</Warn>}
+            {ex.days === 1 && <Warn tone="info">{t('pf.days.one')}</Warn>}
             <h4 className="font-semibold text-sm border-t border-line pt-3 flex items-center gap-1.5"><Icon name="home" size={15} />{t('pf.g.live')} <span className="fold-req">{t('pw.optional')}</span></h4>
             <div className="grid lg:grid-cols-2 gap-3 items-start"><div className="space-y-2">
             <label className="chip-check chip-auto"><input type="checkbox" className="sr-only" checked={benefits.includes('housing')} onChange={() => toggleBenefit('housing')} /><span className="chip-box" aria-hidden><Icon name="check" size={14} /></span>{t('pf.housing')}</label>

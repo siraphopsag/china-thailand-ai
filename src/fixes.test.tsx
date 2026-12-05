@@ -180,3 +180,23 @@ describe('the bug the owner found: the 3D city map did not open on his iPad or p
     expect(src('../vite.config.ts')).toContain("'safari15'") // class static blocks lowered (Safari before 16.4)
   })
 })
+
+describe('user feedback passed on by the owner (5 Dec 2026)', () => {
+  it('the 3D map has its own 2D / 3D switch that follows the compass too', () => {
+    const c = src('./components/city3d.tsx')
+    expect(c).toContain("m.on('pitchend', () => { if (alive) setTilted(m.getPitch() > 5) })")
+    expect(c).toMatch(/m\.easeTo\(\{ pitch: to \? 55 : 0/)
+    expect(c).toContain("tt(tilted ? 'c3.to2d' : 'c3.to3d')")
+  })
+  it('the post form refuses the same start and end time (and under an hour), and says when one day a week is chosen', () => {
+    const h = src('./pages/hire.tsx')
+    expect(h).toContain("const hoursBad = !!hFrom && !!hTo && (hFrom === hTo || (perDay !== null && perDay < 1))")
+    expect(h).toContain('hours: !hFrom || !hTo || !ex.days || hoursBad')
+    expect(h).toContain("{ex.days === 1 && <Warn tone=\"info\">{t('pf.days.one')}</Warn>}")
+  })
+  it('date and time fields cannot stick out of their box on iPhone / iPad', () => {
+    const css = src('./index.css')
+    expect(css).toContain("input.input[type='date'], input.input[type='time'], input.input[type='datetime-local'], input.input[type='month'] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0")
+    expect(css).toContain('.input, select.input, textarea.input { min-width: 0; max-width: 100% }')
+  })
+})

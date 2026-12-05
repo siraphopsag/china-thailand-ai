@@ -1496,3 +1496,16 @@ body:has(.pa-bar) a[href="/sos"].fixed { bottom: calc(10.25rem + env(safe-area-i
 :root[data-theme='dark'] .cat-ic { border: 0; color: rgb(var(--cat, var(--primary))); background: rgb(var(--surface3)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06) }
 .dash-small.is-sos .dash-small-ic, :root[data-theme='dark'] .dash-small.is-sos .dash-small-ic { color: rgb(var(--danger-fg)); background: rgb(var(--danger-bg)); box-shadow: none }
 
+
+/* 2D / 3D switch on the 3D city (user feedback, 5 Dec 2026): white on the light map in both themes */
+.c3-view { display: inline-flex; align-items: center; gap: .35rem; min-height: 34px; padding: 0 .75rem; border-radius: 9999px; font-size: .75rem; font-weight: 600;
+  background: rgb(255 255 255 / .95); color: #111; border: 1px solid rgb(0 0 0 / .12); box-shadow: 0 2px 8px rgb(0 0 0 / .18) }
+.c3-view:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: 2px }
+
+/* fields that stuck out of their box on iPhone / iPad (owner, 5 Dec 2026): Safari gives date and time fields a fixed natural width that
+   ignores width: 100%, and flex / grid children cannot shrink below their content unless told so */
+.input, select.input, textarea.input { min-width: 0; max-width: 100% }
+input.input[type='date'], input.input[type='time'], input.input[type='datetime-local'], input.input[type='month'] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; text-align: left }
+input.input::-webkit-date-and-time-value { text-align: left; margin: 0 }
+input.input::-webkit-datetime-edit { padding: 0 }
+label:has(> .input), .field:has(.input) { min-width: 0 }

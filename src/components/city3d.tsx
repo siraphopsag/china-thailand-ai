@@ -125,6 +125,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
   const [agState, setAgState] = useState<'busy' | 'done' | 'fail'>('busy')
   const [tries, setTries] = useState(0)
   const [sel, setSel] = useState<string | null>(null)
+  const [tilted, setTilted] = useState(true) // 3D (tilted) or 2D (from above): user feedback 5 Dec 2026, the compass flattened the map and nothing tilted it back
   // the agencies in the tiles the map already loaded: shown while Overpass is slow and kept when it fails
   const [fromTiles, setFromTiles] = useState<Agency[] | null>(null)
   const [tilesTick, setTilesTick] = useState(0)
@@ -178,6 +179,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
         // a map that never loads (a worker that cannot start, tiles that never come) also counts as failed
         timer = window.setTimeout(() => { if (!loaded) failed(lastErr || 'timeout (25 s)') }, 25000)
         m.addControl(new L.NavigationControl({ visualizePitch: true }), 'top-right')
+        m.on('pitchend', () => { if (alive) setTilted(m.getPitch() > 5) })
         new L.Marker({ color: HERE_COLOR }).setLngLat([at.lng, at.lat]).addTo(m).getElement().setAttribute('aria-label', txt.current.here)
         m.on('load', () => {
           if (!alive) return
@@ -300,6 +302,8 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
       <div className="relative h-[55vh] min-h-[280px] shrink-0 sm:h-[420px]">
         {/* maplibre's own CSS makes this box position: relative, so it takes the full size by height and width, not by inset */}
         <div ref={box} className="h-full w-full overflow-hidden rounded-xl border border-line bg-surface3" />
+        {mapState === 'ready' && <button type="button" className="c3-view absolute left-2 top-2 z-10" aria-pressed={tilted} onClick={() => { const m = map.current; if (!m) return; const to = !tilted; m.easeTo({ pitch: to ? 55 : 0, bearing: to ? -20 : 0, duration: reduced() ? 0 : 600 }); setTilted(to) }}>
+          <Icon name="globe" size={14} />{tt(tilted ? 'c3.to2d' : 'c3.to3d')}</button>}
         {mapState === 'loading' && <p role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted">{tt('c3.loading')}</p>}
         {(mapState === 'nogl' || mapState === 'fail') && (
           <div className="absolute inset-0 flex flex-col overflow-hidden rounded-xl border border-line bg-surface">

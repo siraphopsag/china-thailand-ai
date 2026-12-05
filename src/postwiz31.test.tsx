@@ -29,7 +29,7 @@ describe('one step at a time', () => {
   })
   it('Next waits for the step’s required fields; Enter moves on a step; posting waits for every required step; a problem opens its step', () => {
     const h = src('./pages/hire.tsx')
-    expect(h).toContain("pay: salMin.trim() === '' || salMax.trim() === '', hours: !hFrom || !hTo || !ex.days, contract: !start,")
+    expect(h).toContain("pay: salMin.trim() === '' || salMax.trim() === '', hours: !hFrom || !hTo || !ex.days || hoursBad, contract: !start,")
     expect(h).toContain('const next = () => { if (need[stepK]) { setStepErr(true);')
     expect(h).toContain("if (stepK !== 'review') { next(); return }")
     expect(h).toContain('if (missing.length) { goStep(missing[0]); setStepErr(true); return }')
