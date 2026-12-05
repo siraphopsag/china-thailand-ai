@@ -45,3 +45,20 @@ describe('owner iPhone test and user comments (5 Dec 2026)', () => {
     expect(src).toContain("tt('c3.inSafari')")
   })
 })
+
+describe('mainland China (owner, 5 Dec 2026: Google and OpenStreetMap may not answer there)', () => {
+  it('Google sign-in that cannot load says what to use instead', () => {
+    const src = readFileSync('src/components/google-signin.tsx', 'utf8')
+    expect(src).toContain("setup().catch(() => { if (live) setState('blocked') })")
+    expect(src).toContain("tr('gs.blocked' as never, undefined, lang)")
+  })
+  it('a profile picture that cannot load falls back to the letter', () => {
+    expect(readFileSync('src/components/ui.tsx', 'utf8')).toContain('onError={() => setBad(src)}')
+    expect(readFileSync('src/components/sidenav.tsx', 'utf8')).toContain('<PicOr src={user.avatar} noReferrer')
+  })
+  it('the flat map says so when its pictures cannot load', () => {
+    const src = readFileSync('src/components/city3d.tsx', 'utf8')
+    expect(src).toContain('tiles.ok === 0 && tiles.bad >= 4')
+    expect(src).toContain("noTiles={tt('c3.noTiles')}")
+  })
+})

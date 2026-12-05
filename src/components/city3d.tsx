@@ -31,11 +31,14 @@ function hasWebGL2(): boolean {
 /** a flat street map made of plain OpenStreetMap tile pictures: no WebGL, so it works where the 3D map cannot (the LINE browser
  *  on iPad, owner 5 Dec 2026). Drag to move, two fingers / the wheel / + − to zoom, arrows and + − on the keyboard; the agencies are
  *  coloured dots with the names of the nearest ones. (The OpenStreetMap embed page itself needs WebGL, so it cannot stand in.) */
-function FlatMap({ at, label, dots, zin, zout, home }: { at: Point; label: string; dots: { id: string; at: Point; color: string; name: string }[]; zin: string; zout: string; home: string }) {
+function FlatMap({ at, label, dots, zin, zout, home, noTiles }: { at: Point; label: string; dots: { id: string; at: Point; color: string; name: string }[]; zin: string; zout: string; home: string; noTiles: string }) {
   const el = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const start = (): FlatView => { const [x, y] = world(at, 16); return { z: 16, x, y } }
   const [v, setV] = useState<FlatView>(start)
+  // the street pictures may not load (OpenStreetMap is slow or blocked in mainland China, owner 5 Dec 2026): after several failures
+  // and none loaded, say so — the coloured dots and the list below still work
+  const [tiles, setTiles] = useState({ ok: 0, bad: 0 })
   const pts = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef<number | null>(null)
   useEffect(() => {
@@ -80,6 +83,7 @@ function FlatMap({ at, label, dots, zin, zout, home }: { at: Point; label: strin
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         className="c3-flat absolute inset-0 overflow-hidden bg-[#f2efe9] cursor-grab active:cursor-grabbing outline-none focus-visible:ring-2 focus-visible:ring-primary" style={{ touchAction: 'none' }}>
         {size.w > 0 && flatTiles(v, size.w, size.h).map((t) => <img key={t.key} src={t.src} alt="" width={TILE} height={TILE} decoding="async" referrerPolicy="strict-origin-when-cross-origin" draggable={false}
+          onLoad={() => setTiles((o) => (o.ok ? o : { ...o, ok: 1 }))} onError={() => setTiles((o) => ({ ...o, bad: o.bad + 1 }))}
           className="pointer-events-none absolute max-w-none select-none" style={{ left: Math.round(t.left), top: Math.round(t.top) }} />)}
         {size.w > 0 && dots.map((d, i) => { const q = pos(d.at); return (
           <span key={d.id} className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 items-center" style={q}>
@@ -88,6 +92,7 @@ function FlatMap({ at, label, dots, zin, zout, home }: { at: Point; label: strin
           </span>) })}
         {size.w > 0 && <span className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow" style={{ ...pos(at), background: HERE_COLOR }} aria-hidden="true" />}
         <span className="pointer-events-none absolute bottom-0 right-0 bg-white/85 px-1.5 text-[0.625rem] text-black">© OpenStreetMap</span>
+        {tiles.ok === 0 && tiles.bad >= 4 && <p role="status" className="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 rounded-lg bg-white/95 p-3 text-center text-xs text-black shadow">{noTiles}</p>}
       </div>
       <div className="absolute right-2 top-2 flex flex-col gap-1">
         <button type="button" className={btn} aria-label={zin} onClick={() => setV((o) => flatZoom(o, 1))}>+</button>
@@ -316,7 +321,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
               {mapState === 'fail' && <button type="button" className="btn-ghost text-xs shrink-0" onClick={() => { map.current?.remove(); map.current = null; setMapTry((n) => n + 1) }}>{tt('c3.retry')}</button>}
             </div>
             {mapErr && <p className="px-2 pb-1 text-[0.6875rem] text-muted break-all">{tt('c3.why')}: {mapErr}</p>}
-            <FlatMap at={at} label={tt('c3.flat')} zin={tt('c3.zin')} zout={tt('c3.zout')} home={tt('c3.home')} dots={(shown ?? []).map((a) => ({ id: a.id, at: a.at, color: AGENCY_COLOR[a.kind], name: a.name }))} />
+            <FlatMap at={at} label={tt('c3.flat')} zin={tt('c3.zin')} zout={tt('c3.zout')} home={tt('c3.home')} noTiles={tt('c3.noTiles')} dots={(shown ?? []).map((a) => ({ id: a.id, at: a.at, color: AGENCY_COLOR[a.kind], name: a.name }))} />
           </div>)}
       </div>
       {mapState === 'ready' && <p className="text-xs text-muted">{tt('c3.how')}</p>}

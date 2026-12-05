@@ -24,5 +24,7 @@ export const fix33 = {
   'cfp.d': ['แตะช่องในสัญญาแล้วพิมพ์ได้เลย สิ่งที่พิมพ์จะอยู่ตรงนั้นในสัญญาที่เซ็นและที่พิมพ์ออกมา ช่องที่ไม่กรอกจะเป็นเส้นให้เขียนด้วยมือ', '点合同里的空白框直接输入，所填内容会出现在签署和打印的合同的同一位置；不填的地方会留下横线供手写', 'Tap a box in the contract and type: it stays at that spot in the signed and printed contract. Boxes left empty print as lines to write on.'],
   'cfp.lock': ['ช่องที่มีรูปกุญแจ (เลขพาสปอร์ต วันเกิด ที่อยู่ลูกจ้าง) เก็บในเครื่องนี้เท่านั้น ไม่ส่งให้อีกฝ่ายและไม่ส่งให้ AI', '带锁的框（护照号、出生日期、劳动者住址）只保存在本机，不发给对方，也不发给 AI', 'Boxes with a lock (passport no., date of birth, worker’s address) stay on this device only: not sent to the other side or the AI.'],
   'ch.toContract': ['ตรวจและเซ็นสัญญาจ้าง', '检查并签署劳动合同', 'Check and sign the contract'],
+  'gs.blocked': ['เชื่อมต่อ Google ไม่ได้บนเครือข่ายนี้ (เช่น ในจีน) ใช้อีเมลและรหัสผ่าน หรือบัญชีทดลองแทนได้', '当前网络无法连接 Google（例如在中国大陆），请改用邮箱和密码或试用账号', 'Google cannot be reached on this network (for example in mainland China). Use email and password, or a trial account, instead.'],
+  'c3.noTiles': ['โหลดภาพแผนที่ไม่ได้บนเครือข่ายนี้ (เช่น ในจีน) จุดสีและรายชื่อหน่วยงานด้านล่างยังใช้ได้', '当前网络无法加载地图图片（例如在中国大陆）。彩色圆点和下方的机构列表仍可使用', 'The map pictures cannot load on this network (for example in mainland China). The coloured dots and the list below still work.'],
   'cfp.count': ['กรอกแล้ว {n} จาก {m} ช่อง', '已填 {n} / {m} 处', '{n} of {m} filled'],
 } satisfies Record<string, Msg>

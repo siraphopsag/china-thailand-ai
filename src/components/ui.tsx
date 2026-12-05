@@ -24,6 +24,13 @@ export function PageHead({ title, sub, children }: { title: string; sub?: string
 }
 /** a long note shown as two lines with "Read more" (user feedback via the owner, 5 Dec 2026: pages read as crowded). The button
  *  appears only when the text is really cut; screen readers get the whole text either way. */
+/** a profile picture that falls back to the letter when the picture cannot load (Google pictures are blocked in mainland China,
+ *  owner 5 Dec 2026), instead of a broken-image box */
+export function PicOr({ src, fallback, noReferrer }: { src: string | null | undefined; fallback: ReactNode; noReferrer?: boolean }) {
+  const [bad, setBad] = useState<string | null>(null)
+  if (!src || bad === src) return <>{fallback}</>
+  return <img src={src} alt="" referrerPolicy={noReferrer ? 'no-referrer' : undefined} className="w-full h-full object-cover" onError={() => setBad(src)} />
+}
 export function Clamp({ children, className = '' }: { children: ReactNode; className?: string }) {
   const { t } = useI18n()
   const ref = useRef<HTMLDivElement>(null)

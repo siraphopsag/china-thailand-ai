@@ -19,7 +19,7 @@ import { MAX_GALLERY, useMedia, type MediaKind, type Photo } from '../mediaStore
 import { Icon, type IconName } from '../components/icons'
 import { Modal } from '../components/modal'
 import { WorkplaceMap } from '../components/workplaceMap'
-import { Warn } from '../components/ui'
+import { PicOr, Warn } from '../components/ui'
 import { EmployerRating, WorkerRating } from './aftercare'
 import { StandingCard } from './standingView'
 import { SeekerBadge } from './seeker-verify'
@@ -56,7 +56,7 @@ export function ProfileHero({ owner, name, sub, badges, actions }: { owner: stri
       </div>
       <div className="px-4 sm:px-6 pb-4 flex flex-col sm:flex-row sm:items-end gap-3">
         <div className={`pv-avatar pv-tone-${k}`}>
-          {media.avatar ? <img src={media.avatar} alt="" className="w-full h-full object-cover" /> : <span aria-hidden>{(name.trim()[0] ?? '?').toUpperCase()}</span>}
+          <PicOr src={media.avatar} fallback={<span aria-hidden>{(name.trim()[0] ?? '?').toUpperCase()}</span>} />
           {mine && <label className="pv-cam pv-cam-av" title={t('pv.avatar.change')}><input type="file" accept="image/*" className="sr-only" onChange={(e) => { void pick('avatar', e.target.files?.[0]); e.target.value = '' }} /><Icon name="camera" size={15} /><span className="sr-only">{t('pv.avatar.change')}</span></label>}
         </div>
         <div className="min-w-0 flex-1 sm:pb-1">

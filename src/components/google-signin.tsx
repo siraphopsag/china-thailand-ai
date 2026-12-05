@@ -9,6 +9,7 @@
  * token to api/google.ts, which returns to /login#gcred=…; the sign-in page picks it up (takeGisReturn) and signs in.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { tr } from '../i18n/core'
 
 type IdApi = {
   initialize: (o: Record<string, unknown>) => void
@@ -83,7 +84,7 @@ function useLight() {
  */
 export function GoogleIdButton({ lang, onBefore, onToken, fallback, alt }: { lang: 'th' | 'zh' | 'en'; onBefore: () => void; onToken: (token: string, nonce: string) => void; fallback: ReactNode; alt?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
-  const [state, setState] = useState<'loading' | 'ready' | 'off'>(() => (gisOn() ? 'loading' : 'off'))
+  const [state, setState] = useState<'loading' | 'ready' | 'off' | 'blocked'>(() => (gisOn() ? 'loading' : 'off'))
   const light = useLight()
   const cb = useRef({ onBefore, onToken })
   cb.current = { onBefore, onToken }
@@ -109,12 +110,14 @@ export function GoogleIdButton({ lang, onBefore, onToken, fallback, alt }: { lan
       api.renderButton(box.current, { type: 'standard', theme: light ? 'outline' : 'filled_black', size: 'large', text: 'signin_with', shape: 'pill', logo_alignment: 'center', width, locale: GSI_LOCALE[lang], click_listener: () => cb.current.onBefore() })
       setState('ready')
     }
-    setup().catch(() => { if (live) setState('off') })
+    setup().catch(() => { if (live) setState('blocked') }) // Google could not be reached (mainland China, a blocker, offline)
     return () => { live = false }
   }, [lang, light])
   return (
     <>
       {state !== 'ready' && fallback}
+      {/* owner, 5 Dec 2026: Google is blocked in mainland China, so say what works there instead */}
+      {state === 'blocked' && <p className="text-xs text-muted text-center" role="note">{tr('gs.blocked' as never, undefined, lang)}</p>}
       <div ref={box} style={{ colorScheme: 'light' }} className={state === 'ready' ? 'flex justify-center min-h-[38px]' : 'hidden'} aria-hidden={state !== 'ready' || undefined} />
       {state === 'ready' && alt}
     </>
