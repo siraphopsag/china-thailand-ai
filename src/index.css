@@ -1454,6 +1454,11 @@ body:has(.pa-bar) a[href="/sos"].fixed { bottom: calc(10.25rem + env(safe-area-i
 /* one row of tabs that scrolls sideways */
 .tabs-row { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap }
 .tabs-row::-webkit-scrollbar { display: none }
+/* phones: the tabs wrap and share the row instead of one being cut at the edge, which read as a box sticking out of its frame (owner, 5 Dec 2026) */
+@media (max-width: 639px) {
+  .tabs-row { flex-wrap: wrap; overflow-x: visible }
+  .tabs-row > [role='tab'] { flex: 1 1 auto; justify-content: center; white-space: normal; text-align: center; min-width: 0 }
+}
 /* the post's key facts: pay across the first row on phones */
 @media (max-width: 767px) { .pp-tiles > li:first-child, .pp-tiles > li:last-child:nth-child(even) { grid-column: span 2 } }
 /* titles never leave one word alone on a line */

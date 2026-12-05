@@ -92,8 +92,8 @@ export function SosPage() {
         <h2 id="hp-lines" className="h2">{t('hp.lines')}</h2>
         {lines.length === 0 ? <p className="text-sm text-muted">{t('hp.lines.none')}</p> : (
           <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-2">{lines.map((l) => (
-            <li key={l.tel}><a href={`tel:${l.tel}`} className={`flex items-center gap-3 rounded-xl border p-3 min-h-touch ${l.urgent ? 'border-danger-line bg-danger-bg text-danger-fg' : 'border-line bg-surface hover:bg-surface3'}`}>
-              <span className="text-2xl font-bold tabular-nums shrink-0">{l.show}</span><span className="text-sm leading-snug">{t(l.key as never)}</span></a></li>))}</ul>)}
+            <li key={l.tel}><a href={`tel:${l.tel}`} className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border p-3 min-h-touch ${l.urgent ? 'border-danger-line bg-danger-bg text-danger-fg' : 'border-line bg-surface hover:bg-surface3'}`}>
+              <span className="text-xl sm:text-2xl font-bold tabular-nums min-w-0 max-w-full [overflow-wrap:anywhere]">{l.show}</span><span className="text-sm leading-snug min-w-0 flex-1 basis-36 [overflow-wrap:anywhere]">{t(l.key as never)}</span></a></li>))}</ul>)}
         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
           <button type="button" className="btn-soft" onClick={share} disabled={loc === 'busy'}><Icon name="target" size={16} />{loc === 'busy' ? t('hp.loc.busy') : t('hp.loc.get')}</button>
           {loc && typeof loc === 'object' && <>
