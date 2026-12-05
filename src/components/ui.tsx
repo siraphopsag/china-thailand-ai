@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { Verification } from '../types'
 import { verifyChip } from '../utils/labels'
 import { getReg, lastVerifiedText, regText } from '../data/regulations'
@@ -21,6 +21,16 @@ export function PageHead({ title, sub, children }: { title: string; sub?: string
       {children && <div className="flex gap-2 flex-wrap">{children}</div>}
     </div>
   )
+}
+/** a long note shown as two lines with "Read more" (user feedback via the owner, 5 Dec 2026: pages read as crowded). The button
+ *  appears only when the text is really cut; screen readers get the whole text either way. */
+export function Clamp({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const { t } = useI18n()
+  const ref = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false), [cut, setCut] = useState(false)
+  useLayoutEffect(() => { const e = ref.current; if (e && !open) setCut(e.scrollHeight > e.clientHeight + 2) }, [children, open])
+  return <div className={className}><div ref={ref} className={open ? '' : 'clamp-2'}>{children}</div>
+    {(cut || open) && <button type="button" className="text-xs font-semibold underline mt-0.5 min-h-[24px]" aria-expanded={open} onClick={() => setOpen((x) => !x)}>{t(open ? 'ui.less' : 'ui.more')}</button>}</div>
 }
 export function Warn({ children, tone = 'warn' }: { children: ReactNode; tone?: 'warn' | 'danger' | 'info' }) {
   const c = { warn: 'bg-warn-bg border-warn-line text-warn-fg', danger: 'bg-danger-bg border-danger-line text-danger-fg', info: 'bg-info-bg border-info-line text-info-fg' }[tone]

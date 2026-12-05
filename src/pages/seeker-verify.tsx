@@ -14,7 +14,7 @@ import { useMatch } from '../matchData'
 import { useAuth } from '../auth'
 import { useRemoteSeekerRow, useSeekerBadges, type SeekerRow, type SyncProblem } from '../shared'
 import { Icon } from '../components/icons'
-import { Warn } from '../components/ui'
+import { Clamp, Warn } from '../components/ui'
 import { SAMPLE_MRZ, SAMPLE_RECORD } from './contract-steps'
 import { useNames } from './match'
 import { ThaiIdCard } from './thai-id'
@@ -77,7 +77,7 @@ export function LevelChip({ level }: { level: 'full' | 'partial' | 'none' }) {
 /** before the first pin: what is missing, and the verification right here */
 export function NeedVerifySeeker() {
   const { t } = useI18n()
-  return <div className="space-y-3"><Warn tone="info">{t('vl.need.seek')}</Warn><SeekerVerifyCard /></div>
+  return <div className="space-y-3"><Warn tone="info"><Clamp>{t('vl.need.seek')}</Clamp></Warn><SeekerVerifyCard /></div>
 }
 
 /** the badge employers see next to an applicant */
@@ -121,7 +121,7 @@ export function SeekerVerifyCard() {
   return (
     <section id="seeker-verify" className="card space-y-3" aria-labelledby="sv-h">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="sv-h" className="h2 flex items-center gap-2"><Icon name="personCheck" size={18} className="text-primary" />{t('sv.h')}</h2><LevelChip level={seekerLevel(v)} /></div>
-      <p className="text-sm text-muted">{t('sv.lead')}</p>
+      <Clamp className="text-sm text-muted">{t('sv.lead')}</Clamp>
       <ol className="grid grid-cols-2 gap-2">
         <li className={`rounded-lg border px-2.5 py-1.5 text-[0.8125rem] leading-snug ${v ? 'border-ok-line bg-ok-bg text-ok-fg' : 'border-line'}`}><b>1 · {t('sv.s1')}</b><br />{v ? t('sv.s1.done', { d: v.phone4 }) : t('mid.st.todo')}</li>
         <li className={`rounded-lg border px-2.5 py-1.5 text-[0.8125rem] leading-snug ${v?.passport ? 'border-ok-line bg-ok-bg text-ok-fg' : 'border-line'}`}><b>2 · {t('sv.s2')}</b><br />{v?.passport ? t('sv.s2.done', { d: v.passport.last4, e: N.day(v.passport.expiry) }) : t('mid.st.todo')}</li>
@@ -167,7 +167,9 @@ export function SeekerVerifyCard() {
         </form>
       )}
       {/* optional Thai ID card for Thai job seekers (owner, 29 Nov 2026); it does not change the level above */}
-      <ThaiIdCard when={home === 'TH'} />
+      {(home === 'TH') && <details className="fold-opt">{/* optional, so folded (user feedback via the owner, 5 Dec 2026: crowded pages) */}
+        <summary><Icon name="user" size={15} />{t('tid.h')}<span className="fold-req">{t('pw.optional')}</span><Icon name="down" size={15} className="ml-auto fold-chev" /></summary>
+        <div className="pt-2"><ThaiIdCard /></div></details>}
       {err && <p className="text-sm text-danger-fg" role="alert">{err}</p>}
       {problem && <p className="text-sm text-danger-fg" role="alert">{t(problem === 'dbOld' ? 'sh.dbOld' : 'sh.network')}</p>}
     </section>

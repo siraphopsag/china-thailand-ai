@@ -199,7 +199,7 @@ describe('I. verify before posting or pinning (owner’s blueprint)', () => {
     expect([seekerLevel(null), seekerLevel(phone), seekerLevel({ ...phone, passport: { last4: '4567', nationality: 'CHN', expiry: '2099-01-01', at: '' } })]).toEqual(['none', 'partial', 'full'])
   })
   it('the forms are replaced by the verification until something is verified; the database refuses too; administrators are not checked', () => {
-    expect(src('./pages/hire.tsx')).toContain("empLv === 'none' && !isAdmin && <div className=\"space-y-3\"><Warn tone=\"info\">{t('vl.need.emp')}</Warn><VerifyCard /></div>")
+    expect(src('./pages/hire.tsx')).toContain("empLv === 'none' && !isAdmin && <div className=\"space-y-3\"><Warn tone=\"info\"><Clamp>{t('vl.need.emp')}</Clamp></Warn><VerifyCard /></div>")
     expect(src('./pages/match.tsx')).toContain("{seekTab === 'new' && mustVerify && <NeedVerifySeeker />}")
     expect(src('./matchData.tsx')).toContain("if (local && employerLevel(st.employerVerify) === 'none') return { ok: false, problem: 'needVerify' }")
     const sql = src('../supabase/migrations/0016_verify_first.sql')

@@ -20,7 +20,7 @@ import { Modal } from '../components/modal'
 import { useConfirm } from '../components/confirm'
 import { Icon } from '../components/icons'
 import { MoneyInput } from '../components/money-input'
-import { Warn } from '../components/ui'
+import { Clamp, Warn } from '../components/ui'
 import { Empty, IndustrySelect, MAP_SIZE_FORM, MapLayout, NeedRole, Page, PanelTabs, PlaceFields, PostCard, QuotaBar, Req, SkillPicker, Steps, Toast, useFieldError, useGate, useNames, useRel } from './match'
 import { VerifyOverview } from './dataMap'
 import { VerifyCard } from './case'
@@ -333,7 +333,7 @@ export function HirePage() {
       {st.suspended && <Warn tone="danger">{t('m.rpt.suspended')}</Warn>}
       <PanelTabs label={t('m.emp.title')} value={side} onChange={setSide} tabs={[{ k: 'new', text: t(editing ? 'm.edit.title' : 'm.emp.tab.new') }, { k: 'mine', text: t('m.posts'), n: mine.length }, { k: 'verify', text: t('m.vf.title') }]} />
       <Toast msg={msg} />
-      {side === 'new' && !editing && empLv === 'none' && !isAdmin && <div className="space-y-3"><Warn tone="info">{t('vl.need.emp')}</Warn><VerifyCard /></div>}
+      {side === 'new' && !editing && empLv === 'none' && !isAdmin && <div className="space-y-3"><Warn tone="info"><Clamp>{t('vl.need.emp')}</Clamp></Warn><VerifyCard /></div>}
       {side === 'new' && (editing || empLv !== 'none' || isAdmin) && (<>
       {/* the form has its own row of steps (29 Nov 2026): this row shows only while the place is being chosen */}
       {!form && <Steps items={[t('m.emp.s1'), t('m.emp.s2')]} at={0} />}

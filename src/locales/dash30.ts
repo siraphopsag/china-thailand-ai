@@ -43,6 +43,7 @@ export const dash30 = {
   't.case.d': ['ขั้นตอนหลังได้งาน', '录用后的进度', 'After you are hired'],
   't.case.ed': ['ติดตามลูกจ้าง', '跟进员工', 'Follow your workers'],
   't.ask': ['ถามกฎหมาย', '法律问答', 'Ask about the law'],
+  'dash.ask.d': ['ถามเรื่องสิทธิและกฎหมายแรงงาน', '询问权利与劳动法', 'Questions on rights and labour law'],
   't.ask.d': ['AI ตอบพร้อมที่มา', 'AI 附来源回答', 'AI answers with sources'],
   't.hire': ['ลงประกาศ', '发布招聘信息', 'Post a job'],
   't.hire.d': ['ตรวจก่อนเผยแพร่', '发布前自动审核', 'Checked before it goes live'],

@@ -133,6 +133,12 @@ export function BoardPage() {
               <div className={SEG_HALVES} role="group" aria-label={t('m.bd.scope')}>
                 {(['all', 'mine'] as const).map((s) => <button key={s} type="button" aria-pressed={scope === s} onClick={() => setScope(s)} className={`${pill(scope === s)} justify-center`}>{t(s === 'all' ? 'm.bd.scope.all' : 'm.bd.scope.mine')}</button>)}
               </div>)}
+            {/* phones (user feedback via the owner, 5 Dec 2026: too many buttons): the six group chips become one choice */}
+            <label className="sm:hidden block"><span className="sr-only">{t('m.board.levels')}</span>
+              <select className="input !rounded-full font-medium" value={String(tab)} onChange={(e) => setTab(e.target.value === 'all' ? 'all' : (Number(e.target.value) as Level))}>
+                <option value="all">{t('m.bd.show', { s: t('m.bd.all') })} ({found.length})</option>
+                {LEVELS.map((l) => <option key={l} value={l}>{t('m.bd.show', { s: t(`m.lv.${l}` as never) })} ({perLevel(l)})</option>)}
+              </select></label>
             <div className={`bd-levels ${SEG_WRAP}`} role="group" aria-label={t('m.board.levels')}>
               <button type="button" aria-pressed={tab === 'all'} onClick={() => setTab('all')} className={ring(tab === 'all')}>{t('m.bd.all')}</button>
               {LEVELS.map((l) => <button key={l} type="button" aria-pressed={tab === l} onClick={() => setTab(l)} className={ring(tab === l)} title={t('m.lv.ring', { n: l })}>{t(`m.lv.${l}` as never)}<span className="text-xs opacity-75">{perLevel(l)}</span></button>)}

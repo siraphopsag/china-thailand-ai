@@ -1509,3 +1509,11 @@ input.input[type='date'], input.input[type='time'], input.input[type='datetime-l
 input.input::-webkit-date-and-time-value { text-align: left; margin: 0 }
 input.input::-webkit-datetime-edit { padding: 0 }
 label:has(> .input), .field:has(.input) { min-width: 0 }
+
+/* calmer phones (user feedback via the owner, 5 Dec 2026: "too many buttons"): the board's group chips become one choice */
+@media (max-width: 639px) { .bd-levels { display: none !important } }
+.clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.fold-opt { border: 1px solid rgb(var(--line)); border-radius: .9rem; padding: .55rem .75rem }
+.fold-opt > summary { display: flex; align-items: center; gap: .45rem; cursor: pointer; list-style: none; font-weight: 600; font-size: .875rem; min-height: 32px }
+.fold-opt > summary::-webkit-details-marker { display: none }
+.fold-opt[open] .fold-chev { transform: rotate(180deg) }

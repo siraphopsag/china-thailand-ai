@@ -87,10 +87,10 @@ describe('the privacy notice covers the November features (owner, 29 Nov 2026)',
 })
 
 describe('signed-in home (owner, 30 Nov 2026: like LINE MAN)', () => {
-  it('a next-step row, six service tiles, four shortcuts and the three systems folded away', async () => {
+  it('a next-step row, four service tiles (5 Dec 2026: fewer buttons) and the three systems folded away', async () => {
     const { Dashboard } = await import('./pages/dashboard')
     const s = html(<Dashboard />, { ...seedState(NOW), role: 'seeker' })
-    expect(s.match(/class="dash-tile /g)!.length).toBe(6); expect(s.match(/class="dash-small[ "]/g)!.length).toBe(5)
+    expect(s.match(/class="dash-tile /g)!.length).toBe(4); expect(s).not.toContain('dash-small') // 5 Dec 2026: four tiles, none repeating the menu bar; the rest under ⋯
     expect(s).toContain(T('dash.next')); expect(s).toContain('<details class="dash-about">')
     const e = html(<Dashboard />, { ...seedState(NOW), role: 'employer' })
     expect(e).toContain(T('t.hire')); expect(e).toContain(T('dash.n.verify'))

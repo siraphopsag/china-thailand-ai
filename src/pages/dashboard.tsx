@@ -65,13 +65,26 @@ export function useDash() {
     ? [{ to: 'ask', icon: 'legal', t: 't.ask' }, { to: 'prepare', icon: 'culture', t: 's.prepare' }, { to: 'calendar', icon: 'calendar', t: 's.calendar' }, { to: 'help', icon: 'help', t: 's.help' }, { to: 'sos', icon: 'phone', t: 's.sos', sos: true }]
     : [{ to: 'ask', icon: 'legal', t: 't.ask' }, { to: 'me', icon: 'profile', t: 's.me' }, { to: 'member', icon: 'crown', t: 's.member' }, { to: 'calendar', icon: 'calendar', t: 's.calendar' }, { to: 'help', icon: 'help', t: 's.help' }]
 
-  return { seeker, myPosts, applied, waiting, next, tiles, small }
+  // the phone (user feedback via the owner, 5 Dec 2026: "too many buttons, people who are not good with tech get lost"): four tiles
+  // only, none repeating the menu bar at the bottom (search, board, posts, chats are there); the rest is under ⋯ in that bar
+  const calm: Tile[] = seeker ? [
+    { to: 'applied', icon: 'posts', cat: 'cat-pay', t: 't.applied', d: 't.applied.d' },
+    { to: 'contract', icon: 'documents', cat: 'cat-doc', t: 't.contract', d: 't.contract.d' },
+    { to: 'case', icon: 'plane', cat: 'cat-home', t: 't.case', d: 't.case.d' },
+    { to: 'ask', icon: 'legal', cat: 'cat-people', t: 't.ask', d: 'dash.ask.d' },
+  ] : [
+    { to: 'hire', icon: 'plus', cat: 'cat-people', t: 't.hire', d: 't.hire.d' },
+    { to: 'contract', icon: 'documents', cat: 'cat-doc', t: 't.contract.e', d: 't.contract.ed' },
+    { to: 'case', icon: 'plane', cat: 'cat-home', t: 't.case', d: 't.case.ed' },
+    { to: 'ask', icon: 'legal', cat: 'cat-pay', t: 't.ask', d: 'dash.ask.d' },
+  ]
+  return { seeker, myPosts, applied, waiting, next, tiles, small, calm }
 }
 
 export function Dashboard() {
   const { t } = useI18n()
   const { user } = useAuth()
-  const { seeker, next, tiles, small } = useDash()
+  const { seeker, next, calm } = useDash()
   return (
     <div className="dash max-w-5xl mx-auto space-y-4">
       <div className="flex items-center justify-between gap-2">
@@ -91,7 +104,7 @@ export function Dashboard() {
 
       <section aria-labelledby="dash-sv">
         <h2 id="dash-sv" className="sr-only">{t('dash.services')}</h2>
-        <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2">{tiles.map((x) => (
+        <ul className="grid grid-cols-2 gap-2">{calm.map((x) => (
           <li key={x.t + x.to}><NavLink to={x.to} className={`dash-tile ${x.cat}`}>
             <span className="min-w-0"><span className="block font-bold leading-tight">{t(x.t as never)}</span><span className="block text-xs text-muted leading-snug mt-0.5">{t(x.d as never)}</span></span>
             <span className="dash-tile-ic" aria-hidden><Icon name={x.icon} size={22} /></span>
@@ -100,12 +113,6 @@ export function Dashboard() {
 
       {/* the 3D city (owner, 30 Nov 2026: a highlight nobody found) */}
       <NavLink to="city3d" className="dash-3d"><span className="min-w-0"><span className="block font-bold leading-tight">{t('t.city3d')}</span><span className="block text-xs leading-snug mt-0.5 opacity-90">{t('t.city3d.d')}</span></span><span className="dash-3d-ic" aria-hidden><Icon name="business" size={22} /></span></NavLink>
-
-      <section aria-labelledby="dash-more">
-        <h2 id="dash-more" className="sr-only">{t('dash.more')}</h2>
-        <ul className="grid grid-cols-5 gap-1">{small.map((x) => (
-          <li key={x.to}><NavLink to={x.to} className={`dash-small ${x.sos ? 'is-sos' : ''}`}><span className="dash-small-ic" aria-hidden><Icon name={x.icon} size={19} /></span><span className="text-xs leading-tight text-center">{t(x.t as never)}</span></NavLink></li>))}</ul>
-      </section>
 
       <details className="dash-about">
         <summary className="dash-next !shadow-none cursor-pointer list-none">

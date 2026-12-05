@@ -8,7 +8,7 @@ import { ME, MY_EMPLOYER, type Country, type VerifyKind } from '../domain/match/
 import { cleanPhone, cleanRegNo, isMobile, isRegNo, oneTimeCode } from '../domain/match/verify'
 import { Icon, type IconName } from '../components/icons'
 import { WorkplaceMap } from '../components/workplaceMap'
-import { Warn } from '../components/ui'
+import { Clamp, Warn } from '../components/ui'
 import { useConfirm } from '../components/confirm'
 import { AgencyLinks, DemoTools, Empty, Page, Toast, useApplicantName, useGate, useNames } from './match'
 import { ScamNote } from './safety'
@@ -393,7 +393,7 @@ export function VerifyCard() {
               : <span className="chip bg-danger-bg text-danger-fg border-danger-line"><Icon name="warn" size={12} />{t('m.vf.rejected')}</span>}
           <span className="text-muted">{tk('country', ev.country)} · {person ? t('m.vf.asPerson', { d: ev.phone4 ?? '' }) : <span className="font-mono">{ev.regNo}</span>}</span>
         </p>)}
-      {(!ev || ev.status !== 'verified' || form) && <p className="text-sm text-muted">{t(kind === 'person' ? 'm.vf.lead.person' : 'm.vf.lead')}</p>}
+      {(!ev || ev.status !== 'verified' || form) && <Clamp className="text-sm text-muted">{t(kind === 'person' ? 'm.vf.lead.person' : 'm.vf.lead')}</Clamp>}
       {ev?.status === 'verified' && person && !form && <p className="text-sm text-muted">{t('m.vf.toCompany')}</p>}
       <Toast msg={msg} />
       {/* a demo account: approved at once, as the team would (owner, 27 Nov 2026: the judges try everything alone) */}
@@ -444,7 +444,9 @@ export function VerifyCard() {
         </div>
       ) : <button type="button" className="btn-ghost text-sm" onClick={() => { setEditing(true); if (person && ev?.status === 'verified') choose('company') }}><Icon name="edit" size={15} />{t(person ? 'm.vf.toCompanyBtn' : 'm.vf.change')}</button>}
       {/* optional Thai ID card for an employer who is a private person (owner, 29 Nov 2026); the approval above is unchanged */}
-      <ThaiIdCard when={person || (form && kind === 'person')} />
+      {(person || (form && kind === 'person')) && <details className="fold-opt">{/* optional, so folded (user feedback via the owner, 5 Dec 2026: crowded pages) */}
+        <summary><Icon name="user" size={15} />{t('tid.h')}<span className="fold-req">{t('pw.optional')}</span><Icon name="down" size={15} className="ml-auto fold-chev" /></summary>
+        <div className="pt-2"><ThaiIdCard /></div></details>}
     </section>
   )
 }
