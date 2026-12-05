@@ -128,7 +128,7 @@ describe('the bug the owner found: the map stuttered on an iPhone whenever it mo
     expect(g).toContain("el.style.transform = a === b ? '' : `translate(${a.x - r * b.x}px,${a.y - r * b.y}px) scale(${r})`")
     expect(g).toContain('live.current = p < 1 ? lerpView(from, to, p) : to; place()') // no React render per frame
     expect(g).not.toMatch(/setView\(lerpView/)
-    expect(g).toContain('if (!placed.current || was.w !== w || was.h !== h) { placed.current = true; jump(home()); return }') // home() = the chosen place's own view (5 Dec 2026)
+    expect(g).toContain('if (!placed.current || was.w !== w || was.h !== h) { placed.current = true; setOff(false); jump(home()); return }') // home() = the chosen place's own view (5 Dec 2026)
     expect(g).toContain("useTween(country && !province ? 12 : 0, touch ? 0 : 420)") // the raise is not tweened on a touch screen
     expect(g).toContain('const hit = projected.find((x) => x.data === data && x.w === w && x.h === h)') // projected once per size
     expect(css).toContain('.map-move { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform }')

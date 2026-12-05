@@ -309,12 +309,13 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
     const step = (n: number) => { const p = Math.min(1, (n - t0) / 700); live.current = p < 1 ? lerpView(from, to, p) : to; place(); if (p < 1) anim.current = requestAnimationFrame(step); else settle() }
     anim.current = requestAnimationFrame(step)
   }
-  // choosing a province inside the same country: it slides to the middle of the map at that province's own zoom. Every place
-  // has one fixed view (owner, 5 Dec 2026: users reported the map creeping closer each time they tapped back and forth — the
-  // old "a little closer each time" ×1.3 step piled up), and clearing a province goes back to the country's view.
-  const provView = (code: string): View | null => {
+  // choosing a province inside the same country: it slides to the middle of the map and KEEPS the zoom the user has (owner,
+  // 5 Dec 2026: switching provinces zoomed back out and he had to zoom in again) — never further out than the province's own
+  // frame, and never a step closer per tap (the old ×1.3 step piled up: users saw the map creep in when tapping back and
+  // forth). Clearing the province leaves the map where it is; changing country goes to that country's fixed view.
+  const provView = (code: string, keep = 0): View | null => {
     const pv = provs.find((x) => x.code === code), at = pv && proj(pv.c); if (!at) return null
-    const k = target.k, [fx, fy] = unleanPoint(w / 2, h * PICK_Y, w, h, tilt) // the spot on the leaning plane that shows in the middle
+    const k = Math.min(MAX_K, Math.max(target.k, keep)), [fx, fy] = unleanPoint(w / 2, h * PICK_Y, w, h, tilt) // the spot on the leaning plane that shows in the middle
     return clampView({ k, x: fx - k * at[0], y: fy + PROV_LIFT - k * at[1] }, w, h)
   }
   /** the view for what is chosen now (the reset button goes back to it) */
@@ -327,9 +328,12 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
     const was = last.current; last.current = { country, province, w, h }
     if (!shapes.length) return
     // opening the page (or turning the phone): the map is simply there, with no flight in (owner, 29 Nov 2026)
-    setOff(false)
-    if (!placed.current || was.w !== w || was.h !== h) { placed.current = true; jump(home()); return }
-    flyTo(home())
+    if (!placed.current || was.w !== w || was.h !== h) { placed.current = true; setOff(false); jump(home()); return }
+    if (was.country === country && !intro && was.province !== province) {
+      if (!province) return // cleared: stay put
+      const v = provView(province, live.current.k); if (v) { flyTo(v); return }
+    }
+    setOff(false); flyTo(home())
   }, [target]) // eslint-disable-line react-hooks/exhaustive-deps -- flyTo reads refs only
   useEffect(() => () => cancelAnimationFrame(anim.current), [])
   // raising the chosen country or province redraws the map each frame: on a touch screen it is raised at once

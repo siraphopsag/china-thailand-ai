@@ -467,6 +467,7 @@ describe('accessibility audit, rounds 2–3 (#3–#6, #8–#10)', () => {
     expect(geo).not.toMatch(/name="target"/)
     // every place has one view: no ×1.3 step per province tap, and the wheel zooms only with Ctrl / ⌘ (or full screen)
     expect(geo).not.toContain('PICK_ZOOM')
+    expect(geo).toContain('const v = provView(province, live.current.k)') // switching province keeps the zoom the user has (owner, 5 Dec 2026)
     expect(geo).toContain('if (!e.ctrlKey && !e.metaKey && !open)')
     expect(geo).toMatch(/aria-label=\{t\('geo\.zoomIn'\)\}[\s\S]*aria-label=\{t\('geo\.zoomOut'\)\}/)
     expect(geo).toMatch(/onPickProvince\(d\.prov === province \? null : d\.prov\)/) // a tap picks (and frames) a province
