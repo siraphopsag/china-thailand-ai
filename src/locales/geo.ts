@@ -13,6 +13,7 @@ export const geo = {
   'geo.close': ['ปิดแผนที่', '关闭地图', 'Close the map'],
   'geo.zoomOut': ['ซูมออก', '缩小', 'Zoom out'],
   'geo.resetView': ['กลับมุมมองเดิม', '恢复视图', 'Reset view'],
+  'geo.wheelHint': ['กด {key} ค้างไว้แล้วเลื่อนล้อเมาส์เพื่อซูมแผนที่', '按住 {key} 并滚动鼠标滚轮以缩放地图', 'Hold {key} and scroll to zoom the map'],
   // countries
   'geo.c.TH': ['ไทย', '泰国', 'Thailand'],
   'geo.c.CN': ['จีน', '中国', 'China'],

@@ -462,7 +462,12 @@ describe('accessibility audit, rounds 2–3 (#3–#6, #8–#10)', () => {
   it('#4 (revised with the owner) the view moves with single taps: tapping a country or province frames it; zoom and back-to-view buttons; no arrow pad', () => {
     const geo = src('./components/geomap.tsx')
     expect(geo).not.toContain('m.pan')
-    expect(geo).not.toContain('geo.resetView') // owner removed it (its icon looked like "my location"); choosing a place re-frames the view
+    // back in as words only, shown once the map was moved by hand (owner, 5 Dec 2026); the old round button's icon looked like "my location"
+    expect(geo).toMatch(/\{off && <button type="button" className="map-reset"[\s\S]*?>\{t\('geo\.resetView'\)\}<\/button>\}/)
+    expect(geo).not.toMatch(/name="target"/)
+    // every place has one view: no ×1.3 step per province tap, and the wheel zooms only with Ctrl / ⌘ (or full screen)
+    expect(geo).not.toContain('PICK_ZOOM')
+    expect(geo).toContain('if (!e.ctrlKey && !e.metaKey && !open)')
     expect(geo).toMatch(/aria-label=\{t\('geo\.zoomIn'\)\}[\s\S]*aria-label=\{t\('geo\.zoomOut'\)\}/)
     expect(geo).toMatch(/onPickProvince\(d\.prov === province \? null : d\.prov\)/) // a tap picks (and frames) a province
     expect(geo).toMatch(/onPickCountry\(d\.code as GeoCode\)/)

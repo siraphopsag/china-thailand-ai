@@ -176,7 +176,8 @@ const scaleFor = (deg: number) => 1 + deg * 0.0053
 /** where a point of the flat map plane appears on screen once the plane leans back (same maths as the CSS transform) */
 /** each tap on a province brings the map this much closer; the province's centre lands a little below the middle, leaving
  *  room for its name above it */
-const PICK_ZOOM = 1.3, PICK_Y = 0.56, PROV_LIFT = 9
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+const PICK_Y = 0.56, PROV_LIFT = 9
 /** the inverse of leanPoint: which flat-plane point shows at this spot on the screen */
 export function unleanPoint(sx: number, sy: number, w: number, h: number, deg: number): [number, number] {
   const ox = w / 2, oy = h * 0.62, P = perspectiveFor(w), s = scaleFor(deg), a = (deg * Math.PI) / 180
@@ -271,7 +272,7 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
   const draw = (v: View) => { lastDraw.current = performance.now(); setView(v) }
   const settle = () => { if (drawn.current !== live.current) draw(live.current); setMoving(false) }
   /** a drag or a pinch: move now, redraw a few times a second so the edges fill in */
-  const moveTo = (v: View) => { live.current = v; place(); setMoving(true); if (performance.now() - lastDraw.current > 250) draw(v) }
+  const moveTo = (v: View) => { live.current = v; place(); setMoving(true); setOff(true); if (performance.now() - lastDraw.current > 250) draw(v) }
   const anim = useRef(0)
   const jump = (v: View) => { cancelAnimationFrame(anim.current); live.current = v; draw(v); setMoving(false) }
   const target = useMemo<View>(() => {
@@ -283,9 +284,11 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
         return viewForBox([[x0 - dx * 0.12, y0 - dy * 0.2], [x1 + dx * 0.12, y1 + dy * 0.12]], w, h, 0.96, 6)
       }
     }
-    if (province) { const p = provs.find((x) => x.code === province); if (p) { const b = path.bounds(p.f) as [[number, number], [number, number]]; const pad = Math.max(b[1][0] - b[0][0], b[1][1] - b[0][1]) * 1.6; return viewForBox([[b[0][0] - pad, b[0][1] - pad], [b[1][0] + pad, b[1][1] + pad]], w, h, 0.9, 10) } }
-    if (country === 'SG') { const c = capitalOf('SG'), p = c && proj([c.lon, c.lat]); if (p) return viewForBox([[p[0] - 12, p[1] - 12], [p[0] + 12, p[1] + 12]], w, h, 0.7, 12) } // too small to frame by its outline
-    if (country) { const s = shapes.find((x) => x.code === country); if (s) return viewForBox(s.b, w, h, country === 'CN' ? 0.8 : 0.72, 7) }
+    // the frames are looser than before (owner, 5 Dec 2026: users said the map zoomed in too far); +/−, pinch and Ctrl + wheel
+    // still go as deep as MAX_K for the small provinces round Bangkok
+    if (province) { const p = provs.find((x) => x.code === province); if (p) { const b = path.bounds(p.f) as [[number, number], [number, number]]; const pad = Math.max(b[1][0] - b[0][0], b[1][1] - b[0][1]) * 2.4; return viewForBox([[b[0][0] - pad, b[0][1] - pad], [b[1][0] + pad, b[1][1] + pad]], w, h, 0.9, 6) } }
+    if (country === 'SG') { const c = capitalOf('SG'), p = c && proj([c.lon, c.lat]); if (p) return viewForBox([[p[0] - 20, p[1] - 20], [p[0] + 20, p[1] + 20]], w, h, 0.7, 6) } // too small to frame by its outline
+    if (country) { const s = shapes.find((x) => x.code === country); if (s) return viewForBox(s.b, w, h, country === 'CN' ? 0.7 : 0.55, 4) }
     // nothing chosen yet: frame the two countries in service (Thailand + China), not all of ASEAN
     const two = shapes.filter((x) => x.code === 'TH' || x.code === 'CN')
     if (two.length) {
@@ -306,9 +309,17 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
     const step = (n: number) => { const p = Math.min(1, (n - t0) / 700); live.current = p < 1 ? lerpView(from, to, p) : to; place(); if (p < 1) anim.current = requestAnimationFrame(step); else settle() }
     anim.current = requestAnimationFrame(step)
   }
-  // choosing a province inside the same country: it slides to the middle of the map and comes a little closer each time
-  // (owner, 27 Nov 2026), never further out (a tap that threw the map back out to the preset size made him dizzy). Clearing
-  // the choice leaves the map where it is.
+  // choosing a province inside the same country: it slides to the middle of the map at that province's own zoom. Every place
+  // has one fixed view (owner, 5 Dec 2026: users reported the map creeping closer each time they tapped back and forth — the
+  // old "a little closer each time" ×1.3 step piled up), and clearing a province goes back to the country's view.
+  const provView = (code: string): View | null => {
+    const pv = provs.find((x) => x.code === code), at = pv && proj(pv.c); if (!at) return null
+    const k = target.k, [fx, fy] = unleanPoint(w / 2, h * PICK_Y, w, h, tilt) // the spot on the leaning plane that shows in the middle
+    return clampView({ k, x: fx - k * at[0], y: fy + PROV_LIFT - k * at[1] }, w, h)
+  }
+  /** the view for what is chosen now (the reset button goes back to it) */
+  const home = () => (province && !intro && provView(province)) || target
+  const [off, setOff] = useState(false) // moved away from it by hand: show the reset button
   const last = useRef({ country, province, w, h }), placed = useRef(false)
   // a layout effect, so the first view is set before the map is first shown (owner, 29 Nov 2026: opening the post page on a
   // phone, the map showed at the default size for a moment and then jumped in — it looked like a small zoom and drew twice)
@@ -316,16 +327,9 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
     const was = last.current; last.current = { country, province, w, h }
     if (!shapes.length) return
     // opening the page (or turning the phone): the map is simply there, with no flight in (owner, 29 Nov 2026)
-    if (!placed.current || was.w !== w || was.h !== h) { placed.current = true; jump(target); return }
-    const sameCountry = was.country === country && !intro
-    if (sameCountry && was.province !== province) {
-      if (!province) return
-      const pv = provs.find((x) => x.code === province), at = pv && proj(pv.c); if (!at) return
-      const cur = live.current, k = Math.min(MAX_K, Math.max(target.k, cur.k * PICK_ZOOM))
-      const [fx, fy] = unleanPoint(w / 2, h * PICK_Y, w, h, tilt) // the spot on the leaning plane that shows in the middle
-      flyTo(clampView({ k, x: fx - k * at[0], y: fy + PROV_LIFT - k * at[1] }, w, h)); return
-    }
-    flyTo(target)
+    setOff(false)
+    if (!placed.current || was.w !== w || was.h !== h) { placed.current = true; jump(home()); return }
+    flyTo(home())
   }, [target]) // eslint-disable-line react-hooks/exhaustive-deps -- flyTo reads refs only
   useEffect(() => () => cancelAnimationFrame(anim.current), [])
   // raising the chosen country or province redraws the map each frame: on a touch screen it is raised at once
@@ -344,7 +348,8 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
   const touches = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef<{ dist: number; mx: number; my: number } | null>(null)
   const zoomed = (v: View, f: number, cx = w / 2, cy = h / 2) => { const k = Math.max(1, Math.min(MAX_K, v.k * f)); const r = k / v.k; return clampView({ k, x: cx - (cx - v.x) * r, y: cy - (cy - v.y) * r }, w, h) }
-  const wheelEnd = useRef(0)
+  const wheelEnd = useRef(0), hintEnd = useRef(0)
+  const [hint, setHint] = useState(false)
   const lean = () => Math.cos((tilt * Math.PI) / 180) // the plane leans back, so vertical moves are foreshortened
   const twoFingers = () => { const [a, b] = [...touches.current.values()]; return { dist: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 } }
   const onDown = (e: ReactPointerEvent) => {
@@ -393,7 +398,11 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
   const onCancel = (e: ReactPointerEvent) => { touches.current.delete(e.pointerId); pinch.current = null; down.current = null; if (touches.current.size === 0) settle() }
   useEffect(() => {
     const el = svg.current; if (!el) return
+    // the wheel zooms only with Ctrl (or ⌘) held, or on the full-screen map; a plain wheel scrolls the page past the map and
+    // shows a short hint (owner, 5 Dec 2026: scrolling down the page caught on the map and zoomed it). A trackpad pinch
+    // arrives as Ctrl + wheel, so it still zooms.
     const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey && !open) { setHint(true); clearTimeout(hintEnd.current); hintEnd.current = window.setTimeout(() => setHint(false), 1600); return }
       e.preventDefault(); if (intro) { setIntro(false); return }
       cancelAnimationFrame(anim.current)
       const r = box.current!.getBoundingClientRect(); moveTo(zoomed(live.current, Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top))
@@ -401,7 +410,7 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
     }
     el.addEventListener('wheel', wheel, { passive: false }); return () => el.removeEventListener('wheel', wheel)
   }) // re-bound each render so the zoom sees the current size
-  useEffect(() => () => clearTimeout(wheelEnd.current), [])
+  useEffect(() => () => { clearTimeout(wheelEnd.current); clearTimeout(hintEnd.current) }, [])
 
   // a chosen planned country is raised in grey, not indigo, so it never looks open (owner, Oct 2026)
   const paint = (c: GeoCode | undefined) => (!c ? 'g-dim' : intro ? 'g-uni' : c === country ? (GEO[c].status === 'active' ? 'g-footprint' : 'g-soon') : GEO[c].status === 'active' ? 'g-active' : 'g-soon')
@@ -516,8 +525,13 @@ function GeoMapView({ country, province, pins = NO_PINS, counts, onPickCountry, 
       {open && <button ref={closer} type="button" className="map-close" onClick={() => setOpen(false)}><Icon name="close" size={18} />{t('geo.close')}</button>}
       {data && !intro && !still && (
         <div className="map-zoom absolute top-3 right-3 flex flex-col gap-1.5">
-          <button type="button" className="globe-ctl" onClick={() => flyTo(zoomed(live.current, 1.6))} aria-label={t('geo.zoomIn')} title={t('geo.zoomIn')}><Icon name="plus" size={18} /></button>
-          <button type="button" className="globe-ctl" onClick={() => flyTo(zoomed(live.current, 1 / 1.6))} aria-label={t('geo.zoomOut')} title={t('geo.zoomOut')}><Icon name="minus" size={18} /></button>        </div>)}
+          <button type="button" className="globe-ctl" onClick={() => { setOff(true); flyTo(zoomed(live.current, 1.6)) }} aria-label={t('geo.zoomIn')} title={t('geo.zoomIn')}><Icon name="plus" size={18} /></button>
+          <button type="button" className="globe-ctl" onClick={() => { setOff(true); flyTo(zoomed(live.current, 1 / 1.6)) }} aria-label={t('geo.zoomOut')} title={t('geo.zoomOut')}><Icon name="minus" size={18} /></button>
+          {/* back to the chosen place's own view, only once the map was moved by hand; words, no icon (owner, 5 Dec 2026 —
+              the earlier round button's icon looked like "my location") */}
+          {off && <button type="button" className="map-reset" onClick={() => { setOff(false); flyTo(home()) }}>{t('geo.resetView')}</button>}
+        </div>)}
+      {hint && !open && <p className="map-hint absolute left-1/2 bottom-3 -translate-x-1/2 pointer-events-none" role="status">{t('geo.wheelHint', { key: MAC ? '⌘' : 'Ctrl' })}</p>}
     </div>
   )
   // full screen: the map moves to the top of the page; its place in the page keeps its size, so nothing below jumps

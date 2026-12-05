@@ -159,6 +159,9 @@ h1[tabindex="-1"]:focus { outline: none }
 svg[role=application]:focus-visible { outline: 3px solid rgb(var(--primary)); outline-offset: -3px }
 .globe-ctl { width: 40px; height: 40px; display: grid; place-items: center; border-radius: .75rem; background: rgb(var(--surface) / .9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgb(var(--control-line)); color: rgb(var(--ink)); box-shadow: var(--elev-hi), var(--elev-2) }
 .globe-ctl:hover { background: rgb(var(--surface3)) }
+.map-reset { min-height: 32px; padding: 0 .7rem; border-radius: 9999px; font-size: calc(12px * var(--fs)); font-weight: 600; white-space: nowrap; align-self: flex-end; background: rgb(var(--surface) / .9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgb(var(--control-line)); color: rgb(var(--ink)); box-shadow: var(--elev-hi), var(--elev-2) }
+.map-reset:hover { background: rgb(var(--surface3)) }
+.map-hint { z-index: 3; padding: .35rem .75rem; border-radius: 9999px; background: rgb(0 0 0 / .72); color: #fff; font-size: calc(12px * var(--fs)); white-space: nowrap }
 @media (prefers-reduced-motion: reduce) { .g-c { transition: none } }
 
 /* ---------- C.A.L.L. hero language: atmosphere, perspective grid, gradient headline, premium CTA ---------- */
