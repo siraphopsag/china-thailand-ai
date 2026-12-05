@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useI18n } from '../i18n'
-import { NavLink, go } from '../store'
+import { NavLink, go, searchNow } from '../store'
 import { authDetail, rememberNext, takeAuthError, useAuth, type AuthResult } from '../auth'
 import { Icon, type IconName } from '../components/icons'
 import { Warn } from '../components/ui'
@@ -18,7 +18,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** where to go after signing in: ?next=… (in-site routes only) — kept across the Google round trip */
 function useNext() {
-  const next = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search).get('next') ?? ''
+  const next = new URLSearchParams(typeof window === 'undefined' ? '' : searchNow()).get('next') ?? ''
   return /^[a-z-]*(\?[\w=&-]*)?$/.test(next) ? next : ''
 }
 

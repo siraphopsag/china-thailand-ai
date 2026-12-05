@@ -726,7 +726,7 @@ describe('map review 2 (owner, Oct 2026): lean, upright labels, all ASEAN countr
     expect(src('./App.tsx')).toContain('<BackButton route={route} />')
     expect(shell).toMatch(/if \(!route\) return null/)
     expect(shell).toContain("onClick={() => goBack(PARENT[route] ?? '')}")
-    expect(store).toContain("pushState({ d: appDepth() + 1 }, '', '/' + r)")
+    expect(store).toContain("pushState({ d: appDepth() + 1 }, '', appHref(r))")
     expect(store).toMatch(/goBack = \(parent: string\) => \{ if \(appDepth\(\) > 0\) window\.history\.back\(\); else go\(parent\) \}/)
     expect(html(<BackButton route="seek" />)).toContain(T('m.back'))
     expect(html(<BackButton route="" />)).toBe('')

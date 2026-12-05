@@ -12,6 +12,7 @@ import { mapLinks, type Point } from '../domain/mapLinks'
 import { AGENCY_COLOR, AGENCY_KINDS, agencyGeoJSON, agencyModels, agenciesFromTiles, fetchAgencies, type Agency, type AgencyKind } from '../domain/city3d'
 import type { Country } from '../domain/match/types'
 import { Icon } from './icons'
+import { IS_FILE } from '../store'
 import { TILE, flatTiles, flatZoom, world, type FlatView } from '../domain/flatMap'
 
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty'
@@ -168,7 +169,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
     setMapState('loading'); setMapErr('')
     const failed = (why: string) => { if (!alive) return; clearTimeout(timer); console.warn('[3D map]', why); setMapErr(why.slice(0, 180)); setMapState('fail') }
     void (async () => {
-      if (!hasWebGL2()) { setMapState('nogl'); return }
+      if (!hasWebGL2() || IS_FILE) { setMapState('nogl'); return } // the offline file cannot start the map's worker or reach its tiles
       try {
         const [lib, , worker] = await Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url')])
         if (!alive || !box.current) return

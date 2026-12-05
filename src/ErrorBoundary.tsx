@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react'
 import { tr } from './i18n/core'
 import { clearSavedData } from './storage'
+import { appHref } from './store'
 
 /** a page's code could not be downloaded (offline, or a dropped connection) — not a fault in the saved data */
 export const isNetworkError = (e: unknown) => (typeof navigator !== 'undefined' && navigator.onLine === false)
@@ -20,7 +21,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; compact?: bo
         <p className="text-sm text-muted mt-2">{tr('err.netNote')}</p>
         <div className="flex flex-col sm:flex-row gap-2 justify-center mt-4">
           <button className="btn-primary" onClick={() => { window.location.reload() }}>{tr('err.retry')}</button>
-          <button className="btn-ghost" onClick={() => { window.location.href = '/' }}>{tr('err.home')}</button>
+          <button className="btn-ghost" onClick={() => { window.location.href = appHref('') }}>{tr('err.home')}</button>
         </div>
       </div>
     ) : (
@@ -28,8 +29,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode; compact?: bo
         <h1 className="text-lg font-semibold">{tr('err.generic')}</h1>
         <p className="text-sm text-muted mt-2">{tr('err.resetNote')}</p>
         <div className="flex flex-col sm:flex-row gap-2 justify-center mt-4">
-          <button className="btn-primary" onClick={() => { window.location.href = '/' }}>{tr('err.home')}</button>
-          <button className="btn-ghost" onClick={() => { clearSavedData(); window.location.href = '/' }}>{tr('err.reset')}</button>
+          <button className="btn-primary" onClick={() => { window.location.href = appHref('') }}>{tr('err.home')}</button>
+          <button className="btn-ghost" onClick={() => { clearSavedData(); window.location.href = appHref('') }}>{tr('err.reset')}</button>
         </div>
       </div>
     )

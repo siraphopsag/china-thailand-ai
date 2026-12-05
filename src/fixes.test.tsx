@@ -57,7 +57,7 @@ describe('sign-in and navigation', () => {
     expect(takeNext()).toEqual({ next: 'board', role: null })
   })
   it('after signing in, the sign-in page is replaced in the history, so Back does not bounce on it', () => {
-    expect(src('./store.tsx')).toContain("if (opts?.replace) window.history.replaceState({ d: appDepth() }, '', '/' + r)")
+    expect(src('./store.tsx')).toContain("if (opts?.replace) window.history.replaceState({ d: appDepth() }, '', appHref(r))")
     const a = src('./pages/auth.tsx')
     expect(a).toContain("go(next, { replace: true })"); expect(a).toContain("go(next || 'choose-role', { replace: true })")
     expect(src('./matchData.tsx')).toContain(", { replace: true })")
@@ -172,7 +172,7 @@ describe('the bug the owner found: the 3D city map did not open on his iPad or p
   it('checks for WebGL 2 first, shows why it failed with a retry, and stands in a flat street map made of plain tile pictures', () => {
     const c = src('./components/city3d.tsx')
     expect(c).toContain("getContext('webgl2')") // MapLibre 6 needs WebGL 2
-    expect(c).toMatch(/if \(!hasWebGL2\(\)\) \{ setMapState\('nogl'\); return \}/)
+    expect(c).toMatch(/if \(!hasWebGL2\(\)( \|\| IS_FILE)?\) \{ setMapState\('nogl'\); return \}/)
     expect(c).toContain("timer = window.setTimeout(() => { if (!loaded) failed(lastErr || 'timeout (25 s)') }, 25000)") // a map that never loads
     expect(c).toContain('<FlatMap at={at} label={tt(\'c3.flat\')}') // no iframe: the OpenStreetMap embed itself needs WebGL now
     expect(c).not.toContain('<iframe')
