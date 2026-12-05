@@ -9,6 +9,7 @@ import { HELPLINES, type HelpCountry } from '../data/helplines'
 import { AGENCIES, EVIDENCE, PROBLEMS, URGENT, officeNear, officeSearch, osmEmbed, packText, type ProblemKind } from '../domain/match/reportPack'
 import { ME } from '../domain/match/types'
 import { Icon } from '../components/icons'
+import { PlacePicker, type Spot } from '../components/placePicker'
 import { Warn } from '../components/ui'
 import { Page, useNames } from './match'
 import { useSearchParam } from '../store'
@@ -35,10 +36,12 @@ export function SosPage() {
   const [loc, setLoc] = useState<{ lat: number; lng: number } | 'busy' | 'denied' | null>(null)
   const [showMap, setShowMap] = useState(false) // the map is loaded from OpenStreetMap only when asked (it receives the point)
   const [show3d, setShow3d] = useState(false) // the 3D city (OpenFreeMap + Overpass) likewise only when asked
+  const [spot, setSpot] = useState<Spot | null>(null) // or a place chosen by name (owner, 5 Dec 2026), for the 3D city only — never shared
   const open3d = useRef<HTMLButtonElement>(null)
   const was3d = useRef(false)
   useEffect(() => { if (was3d.current && !show3d) open3d.current?.focus(); was3d.current = show3d }, [show3d]) // closing gives the focus back to the button
   const close3d = () => setShow3d(false)
+  const at3d = spot?.at ?? (loc && typeof loc === 'object' ? loc : null)
   const lines = HELPLINES[country]
   const switchCountry = (c: HelpCountry) => { setCountry(c); setProvince(c === 'CN' ? 'CN-GD' : 'TH-10') }
   const share = () => {
@@ -129,7 +132,8 @@ export function SosPage() {
                   <figcaption className="text-xs text-muted">{t('hp.near.cap')}</figcaption></figure>
               ) : <div className="space-y-1"><button type="button" className="btn-soft text-sm" onClick={() => setShowMap(true)}><Icon name="globe" size={15} />{t('hp.near.show')}</button><p className="text-xs text-muted">{t('hp.near.privacy')}</p></div>) : <p className="text-xs text-muted flex items-center gap-1.5"><Icon name="target" size={13} />{t('hp.near.need', { b: t('hp.loc.get') })}</p>}
               {/* a big, clear card (owner, 30 Nov 2026: the 3D city was easy to miss) */}
-              {loc && typeof loc === 'object' && !show3d && <div className="c3x-card is-big"><span className="c3x-ic" aria-hidden><Icon name="business" size={22} /></span><div className="min-w-0 flex-1"><p className="font-semibold text-sm">{t('c3x.near')}</p><p className="text-xs text-muted">{t('c3.privacy' as never)}</p></div><button ref={open3d} type="button" className="btn-primary text-sm shrink-0" onClick={() => setShow3d(true)}><Icon name="globe" size={15} />{t('c3.open' as never)}</button></div>}
+              {loc && typeof loc === 'object' && !show3d && <div className="c3x-card is-big"><span className="c3x-ic" aria-hidden><Icon name="business" size={22} /></span><div className="min-w-0 flex-1"><p className="font-semibold text-sm">{t('c3x.near')}</p><p className="text-xs text-muted">{t('c3.privacy' as never)}</p></div><button ref={open3d} type="button" className="btn-primary text-sm shrink-0" onClick={() => { setSpot(null); setShow3d(true) }}><Icon name="globe" size={15} />{t('c3.open' as never)}</button></div>}
+              {!show3d && <PlacePicker compact me={false} country={country} province={province} onPick={(s) => { setSpot(s); setShow3d(true) }} />}
               <label className="block space-y-1 text-sm"><span className="font-medium">{t('rp.province')}</span>
                 <select className="input w-full" value={province} onChange={(e) => setProvince(e.target.value)}>{N.provList(country).map((p) => <option key={p} value={p}>{N.prov(p)}</option>)}</select></label>
               <ul className="space-y-2">{AGENCIES[problem][country].map((a) => (
@@ -140,7 +144,7 @@ export function SosPage() {
                   <a className="text-primary underline inline-flex items-center gap-1 min-h-[24px]" href={officeSearch(country, provName, t(`rp.ag.${a}` as never))} target="_blank" rel="noopener noreferrer"><Icon name="pin" size={14} />{t('rp.office', { p: provName })}</a>
                 </li>))}</ul>
             </div>
-            {show3d && loc && typeof loc === 'object' && <div className="lg:col-span-2"><Suspense fallback={<p role="status" className="text-sm text-muted">{t('c3.loading' as never)}</p>}><City3D key={`${loc.lat},${loc.lng}`} at={loc} country={country} onClose={close3d} /></Suspense></div>}
+            {show3d && at3d && <div className="lg:col-span-2"><Suspense fallback={<p role="status" className="text-sm text-muted">{t('c3.loading' as never)}</p>}><City3D key={`${at3d.lat},${at3d.lng}`} at={at3d} country={spot?.country ?? country} onClose={close3d} /></Suspense></div>}
           </div>
           <div className="grid md:grid-cols-2 gap-3 border-t border-line pt-3">
             <div className="rounded-xl border border-line p-3 space-y-2">

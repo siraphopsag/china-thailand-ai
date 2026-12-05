@@ -118,8 +118,8 @@ export function parseOverpass(json: unknown, from: Point, lang: 'th' | 'zh' | 'e
 }
 
 /** GeoJSON of the agency buildings (extruded) and of the agencies that are only points (circles) */
-export function agencyGeoJSON(list: Agency[]) {
-  const polys = list.filter((a) => a.rings.length).map((a) => ({ type: 'Feature' as const, properties: { id: a.id, kind: a.kind, color: AGENCY_COLOR[a.kind], height: a.height + 1 },
+export function agencyGeoJSON(list: Agency[], minHeight = 0) {
+  const polys = list.filter((a) => a.rings.length).map((a) => ({ type: 'Feature' as const, properties: { id: a.id, kind: a.kind, color: AGENCY_COLOR[a.kind], height: Math.max(minHeight, a.height + 1) },
     geometry: { type: 'MultiPolygon' as const, coordinates: a.rings.map((r) => [r]) } }))
   const points = list.map((a) => ({ type: 'Feature' as const, properties: { id: a.id, kind: a.kind, color: AGENCY_COLOR[a.kind], area: a.rings.length > 0 },
     geometry: { type: 'Point' as const, coordinates: [a.at.lng, a.at.lat] } }))
@@ -204,3 +204,35 @@ export async function fetchAgencies(at: Point, opts: { lang: 'th' | 'zh' | 'en';
 }
 /** the main free Overpass server, then a free mirror (both need to be in the CSP connect-src, vercel.json) */
 export const OVERPASS_MIRRORS = [OVERPASS_URL, 'https://overpass.kumi.systems/api/interpreter']
+
+/* ---------- the agencies as 3D models on a plain map (owner, 5 Dec 2026: "a plain map like the country map, only the roads and
+   the agencies' 3D models standing out; no models of people's houses") ---------- */
+const SHADE: Record<AgencyKind, [string, string, string]> = { // walls, roof, sign
+  police: ['#93c5fd', '#1d4ed8', '#1e3a8a'], gov: ['#c4b5fd', '#7c3aed', '#4c1d95'], embassy: ['#5eead4', '#0f766e', '#134e4a'], hospital: ['#fecaca', '#dc2626', '#7f1d1d'],
+}
+/** a square of side `m` metres round a point, shifted east/north by dx/dy metres */
+function square(at: Point, m: number, dx = 0, dy = 0): [number, number][] {
+  const dLat = 1 / 111320, dLng = 1 / (111320 * Math.cos((at.lat * Math.PI) / 180)), h = m / 2
+  const x = at.lng + dx * dLng, y = at.lat + dy * dLat
+  return [[x - h * dLng, y - h * dLat], [x + h * dLng, y - h * dLat], [x + h * dLng, y + h * dLat], [x - h * dLng, y + h * dLat], [x - h * dLng, y - h * dLat]]
+}
+/** the parts of each model as extruded squares. An agency whose building outline is known stands as that real building (drawn from
+ *  agencyGeoJSON) with a sign on its roof; one known only as a point gets a small model: walls, a roof slab, a sign post and board */
+export function agencyModels(list: Agency[]) {
+  const out: { type: 'Feature'; properties: { id: string; color: string; base: number; top: number }; geometry: { type: 'Polygon'; coordinates: [number, number][][] } }[] = []
+  const part = (a: Agency, ring: [number, number][], base: number, top: number, color: string) => out.push({ type: 'Feature', properties: { id: a.id, color, base, top }, geometry: { type: 'Polygon', coordinates: [ring] } })
+  for (const a of list) {
+    const [wall, roof, sign] = SHADE[a.kind]
+    if (!a.rings.length) {
+      part(a, square(a.at, 44), 0, 32, wall)
+      part(a, square(a.at, 50), 32, 38, roof)
+      part(a, square(a.at, 6), 38, 78, sign)
+      part(a, square(a.at, 24), 78, 94, roof)
+    } else {
+      const lift = Math.max(18, a.height) + 6
+      part(a, square(a.at, 3), lift, lift + 34, sign)
+      part(a, square(a.at, 14), lift + 34, lift + 46, roof)
+    }
+  }
+  return { type: 'FeatureCollection' as const, features: out }
+}

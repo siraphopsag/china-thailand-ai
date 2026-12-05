@@ -553,55 +553,88 @@ html:lang(en) .hero-title { font-size: clamp(1.6rem, .9rem + 2.6vw, 2.75rem) } /
 /* in-page "are you sure?" (components/confirm.tsx): the yes of a destructive question is red */
 .btn-danger { background: rgb(var(--danger-fg)); border-color: rgb(var(--danger-fg)); color: rgb(var(--page)) }
 
-/* ── accent colour (owner, Oct 2026): Settings → colour re-tints actions, selection, the map and the soft light; indigo is the default
-   (the tokens above). Status colours (ok / warn / danger) and the level colours never change. Every accent keeps text ≥ 4.5:1
-   (tested in a11y.test.ts). Set before first paint by /theme-init.js. */
-:root:not([data-theme='dark'])[data-accent='forest'] { --primary: 21 101 52; --onprimary: 255 255 255; --primary-hi: 22 163 74; --brand: 220 252 231; --brandfg: 20 83 45;
-  --globe-active: 21 101 52; --globe-route: 21 101 52; --globe-prov: 22 163 74; --globe-side: 20 83 45; --globe-pside: 20 83 45; --glow-a: 22 163 74; --grad-a: 21 101 52; --cta-a: 21 101 52; --cta-b: 20 83 45; --paths-c: 20 83 45; --paths-sheen: 21 101 52 }
-:root[data-theme='dark'][data-accent='forest'] { --primary: 74 222 128; --onprimary: 10 10 20; --primary-hi: 134 239 172; --brand: 20 58 38; --brandfg: 187 247 208;
-  --globe-active: 74 222 128; --globe-route: 134 239 172; --globe-prov: 134 239 172; --globe-side: 21 101 52; --globe-pside: 22 163 74; --glow-a: 22 163 74; --grad-a: 134 239 172; --cta-a: 21 101 52; --cta-b: 20 83 45; --paths-sheen: 187 247 208 }
-:root:not([data-theme='dark'])[data-accent='ocean'] { --primary: 29 78 216; --onprimary: 255 255 255; --primary-hi: 59 130 246; --brand: 219 234 254; --brandfg: 30 58 138;
-  --globe-active: 29 78 216; --globe-route: 29 78 216; --globe-prov: 59 130 246; --globe-side: 30 58 138; --globe-pside: 30 58 138; --glow-a: 59 130 246; --grad-a: 29 78 216; --cta-a: 29 78 216; --cta-b: 30 58 138; --paths-c: 30 58 138; --paths-sheen: 29 78 216 }
-:root[data-theme='dark'][data-accent='ocean'] { --primary: 96 165 250; --onprimary: 10 10 20; --primary-hi: 147 197 253; --brand: 23 37 84; --brandfg: 191 219 254;
-  --globe-active: 96 165 250; --globe-route: 147 197 253; --globe-prov: 147 197 253; --globe-side: 29 78 216; --globe-pside: 59 130 246; --glow-a: 59 130 246; --grad-a: 147 197 253; --cta-a: 29 78 216; --cta-b: 30 58 138; --paths-sheen: 191 219 254 }
-:root:not([data-theme='dark'])[data-accent='plum'] { --primary: 126 34 206; --onprimary: 255 255 255; --primary-hi: 168 85 247; --brand: 243 232 255; --brandfg: 88 28 135;
-  --globe-active: 126 34 206; --globe-route: 126 34 206; --globe-prov: 168 85 247; --globe-side: 88 28 135; --globe-pside: 88 28 135; --glow-a: 168 85 247; --grad-a: 126 34 206; --cta-a: 126 34 206; --cta-b: 88 28 135; --paths-c: 88 28 135; --paths-sheen: 126 34 206 }
-:root[data-theme='dark'][data-accent='plum'] { --primary: 192 132 252; --onprimary: 10 10 20; --primary-hi: 216 180 254; --brand: 52 26 82; --brandfg: 233 213 255;
-  --globe-active: 192 132 252; --globe-route: 216 180 254; --globe-prov: 216 180 254; --globe-side: 126 34 206; --globe-pside: 168 85 247; --glow-a: 168 85 247; --grad-a: 216 180 254; --cta-a: 126 34 206; --cta-b: 88 28 135; --paths-sheen: 233 213 255 }
-:root:not([data-theme='dark'])[data-accent='ember'] { --primary: 154 52 18; --onprimary: 255 255 255; --primary-hi: 234 88 12; --brand: 255 237 213; --brandfg: 124 45 18;
-  --globe-active: 154 52 18; --globe-route: 154 52 18; --globe-prov: 234 88 12; --globe-side: 124 45 18; --globe-pside: 124 45 18; --glow-a: 234 88 12; --grad-a: 154 52 18; --cta-a: 154 52 18; --cta-b: 124 45 18; --paths-c: 124 45 18; --paths-sheen: 154 52 18 }
-:root[data-theme='dark'][data-accent='ember'] { --primary: 251 146 60; --onprimary: 10 10 20; --primary-hi: 253 186 116; --brand: 70 40 18; --brandfg: 254 215 170;
-  --globe-active: 251 146 60; --globe-route: 253 186 116; --globe-prov: 253 186 116; --globe-side: 154 52 18; --globe-pside: 234 88 12; --glow-a: 234 88 12; --grad-a: 253 186 116; --cta-a: 154 52 18; --cta-b: 124 45 18; --paths-sheen: 254 215 170 }
-/* ── accent colour, stronger (owner, Oct 2026: "only a few letters changed") ──
-   Besides actions and selection, the chosen accent now tints the page, the cards' second surfaces, lines, the glass, the header,
-   the hero and the soft light, so the whole site takes on the colour. Generated: neutrals mixed toward each accent; every text
-   pair is checked (muted text ≥ 4.5:1 on every surface, control borders ≥ 3:1). Status and level colours never change. */
+/* ── colour sets (owner, 5 Dec 2026: "use colour themes like these in each box, the background…"): ten sets from the owner's
+   pictures replace the five accents of Oct 2026. Each set re-tints actions, selection, the map, the soft light AND the page, cards,
+   lines, glass, header and hero, in light and dark mode. Generated from the six shades of each picture (scratchpad palgen.cjs): the
+   button / link shade is the palette shade that keeps text ≥ 4.5:1 (nudged darker or lighter along its own hue when none does);
+   the surfaces are greys tinted with the palette's hue; muted text ≥ 4.5:1 and control borders ≥ 3:1 on every surface
+   (design.test.tsx). Status and level colours never change. Royal Sapphire is the default; set before first paint by /theme-init.js. */
+:root:not([data-theme='dark'])[data-accent='emerald'] { --primary: 23 77 56; --onprimary: 255 255 255; --primary-hi: 46 125 91; --brand: 214 247 232; --brandfg: 14 59 46;
+  --globe-active: 23 77 56; --globe-route: 23 77 56; --globe-prov: 46 125 91; --globe-side: 14 59 46; --globe-pside: 14 59 46; --glow-a: 46 125 91; --glow-b: 94 190 151; --glow-k: .22; --grad-a: 23 77 56; --grad-b: 14 59 46; --cta-a: 23 77 56; --cta-b: 14 59 46; --paths-c: 14 59 46; --paths-sheen: 23 77 56;
+  --page: 228 244 237; --surface2: 242 250 247; --surface3: 220 239 231; --line: 202 226 216; --header: 249 253 251; --hero: 212 239 228; --heroline: 162 215 192; --glass-tint: 246 252 249; --control-line: 94 120 109; --hero-base: 238 249 244 }
+:root[data-theme='dark'][data-accent='emerald'] { --primary: 94 190 151; --onprimary: 10 10 20; --primary-hi: 94 190 151; --brand: 28 74 54; --brandfg: 214 247 232;
+  --globe-active: 94 190 151; --globe-route: 94 190 151; --globe-prov: 94 190 151; --globe-side: 14 59 46; --globe-pside: 23 77 56; --glow-a: 46 125 91; --glow-b: 94 190 151; --glow-k: .3; --grad-a: 94 190 151; --grad-b: 94 190 151; --cta-a: 23 77 56; --cta-b: 14 59 46; --paths-sheen: 214 247 232;
+  --page: 8 18 13; --surface: 30 47 39; --surface2: 23 38 32; --surface3: 41 61 52; --line: 56 81 71; --header: 12 24 19; --hero: 27 50 40; --heroline: 65 108 90; --glass-tint: 38 59 50; --control-line: 141 165 155; --hero-base: 13 28 21 }
+:root:not([data-theme='dark'])[data-accent='coral'] { --primary: 165 46 54; --onprimary: 255 255 255; --primary-hi: 255 128 106; --brand: 255 229 222; --brandfg: 165 46 54;
+  --globe-active: 165 46 54; --globe-route: 165 46 54; --globe-prov: 255 128 106; --globe-side: 165 46 54; --globe-pside: 165 46 54; --glow-a: 255 128 106; --glow-b: 255 178 157; --glow-k: .22; --grad-a: 165 46 54; --grad-b: 165 46 54; --cta-a: 165 46 54; --cta-b: 165 46 54; --paths-c: 165 46 54; --paths-sheen: 165 46 54;
+  --page: 244 230 228; --surface2: 250 243 242; --surface3: 239 223 220; --line: 226 206 202; --header: 253 250 249; --hero: 239 216 212; --heroline: 215 170 162; --glass-tint: 252 246 245; --control-line: 120 98 94; --hero-base: 249 240 238 }
+:root[data-theme='dark'][data-accent='coral'] { --primary: 255 128 106; --onprimary: 10 10 20; --primary-hi: 255 178 157; --brand: 74 35 28; --brandfg: 255 229 222;
+  --globe-active: 255 128 106; --globe-route: 255 178 157; --globe-prov: 255 178 157; --globe-side: 165 46 54; --globe-pside: 226 84 84; --glow-a: 255 128 106; --glow-b: 255 178 157; --glow-k: .3; --grad-a: 255 178 157; --grad-b: 255 178 157; --cta-a: 226 84 84; --cta-b: 165 46 54; --paths-sheen: 255 229 222;
+  --page: 18 9 8; --surface: 47 32 30; --surface2: 38 25 23; --surface3: 61 44 41; --line: 81 60 56; --header: 24 13 12; --hero: 50 30 27; --heroline: 108 71 65; --glass-tint: 59 41 38; --control-line: 165 144 141; --hero-base: 28 15 13 }
+:root:not([data-theme='dark'])[data-accent='arctic'] { --primary: 16 78 111; --onprimary: 255 255 255; --primary-hi: 77 182 214; --brand: 230 248 255; --brandfg: 16 78 111;
+  --globe-active: 16 78 111; --globe-route: 16 78 111; --globe-prov: 77 182 214; --globe-side: 16 78 111; --globe-pside: 16 78 111; --glow-a: 77 182 214; --glow-b: 169 228 247; --glow-k: .22; --grad-a: 16 78 111; --grad-b: 16 78 111; --cta-a: 16 78 111; --cta-b: 16 78 111; --paths-c: 16 78 111; --paths-sheen: 16 78 111;
+  --page: 228 240 244; --surface2: 242 248 250; --surface3: 220 235 239; --line: 202 221 226; --header: 249 252 253; --hero: 212 233 239; --heroline: 162 203 215; --glass-tint: 245 250 252; --control-line: 94 114 120; --hero-base: 238 246 249 }
+:root[data-theme='dark'][data-accent='arctic'] { --primary: 77 182 214; --onprimary: 10 10 20; --primary-hi: 169 228 247; --brand: 28 63 74; --brandfg: 230 248 255;
+  --globe-active: 77 182 214; --globe-route: 169 228 247; --globe-prov: 169 228 247; --globe-side: 16 78 111; --globe-pside: 30 126 160; --glow-a: 77 182 214; --glow-b: 169 228 247; --glow-k: .3; --grad-a: 169 228 247; --grad-b: 169 228 247; --cta-a: 30 126 160; --cta-b: 16 78 111; --paths-sheen: 230 248 255;
+  --page: 8 15 18; --surface: 30 43 47; --surface2: 23 35 38; --surface3: 41 56 61; --line: 56 75 81; --header: 12 21 24; --hero: 27 44 50; --heroline: 65 98 108; --glass-tint: 38 54 59; --control-line: 141 160 165; --hero-base: 13 24 28 }
+:root:not([data-theme='dark'])[data-accent='sapphire'] { --primary: 23 70 162; --onprimary: 255 255 255; --primary-hi: 59 130 246; --brand: 230 240 255; --brandfg: 13 44 142;
+  --globe-active: 23 70 162; --globe-route: 23 70 162; --globe-prov: 59 130 246; --globe-side: 13 44 142; --globe-pside: 13 44 142; --glow-a: 59 130 246; --glow-b: 125 178 255; --glow-k: .22; --grad-a: 23 70 162; --grad-b: 13 44 142; --cta-a: 23 70 162; --cta-b: 13 44 142; --paths-c: 13 44 142; --paths-sheen: 23 70 162;
+  --page: 228 234 244; --surface2: 242 245 250; --surface3: 220 227 239; --line: 202 211 226; --header: 249 251 253; --hero: 212 222 239; --heroline: 162 182 215; --glass-tint: 245 248 252; --control-line: 94 104 120; --hero-base: 238 242 249 }
+:root[data-theme='dark'][data-accent='sapphire'] { --primary: 125 178 255; --onprimary: 10 10 20; --primary-hi: 125 178 255; --brand: 28 45 74; --brandfg: 230 240 255;
+  --globe-active: 125 178 255; --globe-route: 125 178 255; --globe-prov: 125 178 255; --globe-side: 13 44 142; --globe-pside: 23 70 162; --glow-a: 59 130 246; --glow-b: 125 178 255; --glow-k: .3; --grad-a: 125 178 255; --grad-b: 125 178 255; --cta-a: 23 70 162; --cta-b: 13 44 142; --paths-sheen: 230 240 255;
+  --page: 8 12 18; --surface: 30 36 47; --surface2: 23 29 38; --surface3: 41 49 61; --line: 56 66 81; --header: 12 16 24; --hero: 27 35 50; --heroline: 65 81 108; --glass-tint: 38 46 59; --control-line: 141 150 165; --hero-base: 13 19 28 }
+:root:not([data-theme='dark'])[data-accent='gold'] { --primary: 92 51 17; --onprimary: 255 255 255; --primary-hi: 209 164 80; --brand: 255 245 225; --brandfg: 92 51 17;
+  --globe-active: 92 51 17; --globe-route: 92 51 17; --globe-prov: 209 164 80; --globe-side: 92 51 17; --globe-pside: 92 51 17; --glow-a: 209 164 80; --glow-b: 242 215 164; --glow-k: .22; --grad-a: 92 51 17; --grad-b: 92 51 17; --cta-a: 92 51 17; --cta-b: 92 51 17; --paths-c: 92 51 17; --paths-sheen: 92 51 17;
+  --page: 244 238 228; --surface2: 250 247 242; --surface3: 239 232 220; --line: 226 218 202; --header: 253 252 249; --hero: 239 230 212; --heroline: 215 197 162; --glass-tint: 252 250 245; --control-line: 120 111 94; --hero-base: 249 245 238 }
+:root[data-theme='dark'][data-accent='gold'] { --primary: 209 164 80; --onprimary: 10 10 20; --primary-hi: 242 215 164; --brand: 74 58 28; --brandfg: 255 245 225;
+  --globe-active: 209 164 80; --globe-route: 242 215 164; --globe-prov: 242 215 164; --globe-side: 92 51 17; --globe-pside: 166 107 46; --glow-a: 209 164 80; --glow-b: 242 215 164; --glow-k: .3; --grad-a: 242 215 164; --grad-b: 242 215 164; --cta-a: 166 107 46; --cta-b: 92 51 17; --paths-sheen: 255 245 225;
+  --page: 18 14 8; --surface: 47 41 30; --surface2: 38 33 23; --surface3: 61 54 41; --line: 81 73 56; --header: 24 20 12; --hero: 50 42 27; --heroline: 108 93 65; --glass-tint: 59 52 38; --control-line: 165 157 141; --hero-base: 28 23 13 }
+:root:not([data-theme='dark'])[data-accent='rose'] { --primary: 152 84 109; --onprimary: 255 255 255; --primary-hi: 194 124 146; --brand: 247 228 233; --brandfg: 110 45 64;
+  --globe-active: 152 84 109; --globe-route: 152 84 109; --globe-prov: 194 124 146; --globe-side: 110 45 64; --globe-pside: 110 45 64; --glow-a: 194 124 146; --glow-b: 231 169 186; --glow-k: .22; --grad-a: 152 84 109; --grad-b: 110 45 64; --cta-a: 152 84 109; --cta-b: 110 45 64; --paths-c: 110 45 64; --paths-sheen: 152 84 109;
+  --page: 243 229 233; --surface2: 249 243 245; --surface3: 239 220 226; --line: 226 202 210; --header: 253 250 251; --hero: 236 215 222; --heroline: 213 165 180; --glass-tint: 251 246 248; --control-line: 120 94 102; --hero-base: 248 239 242 }
+:root[data-theme='dark'][data-accent='rose'] { --primary: 194 124 146; --onprimary: 10 10 20; --primary-hi: 231 169 186; --brand: 70 32 44; --brandfg: 247 228 233;
+  --globe-active: 194 124 146; --globe-route: 231 169 186; --globe-prov: 231 169 186; --globe-side: 110 45 64; --globe-pside: 152 84 109; --glow-a: 194 124 146; --glow-b: 231 169 186; --glow-k: .3; --grad-a: 231 169 186; --grad-b: 231 169 186; --cta-a: 152 84 109; --cta-b: 110 45 64; --paths-sheen: 247 228 233;
+  --page: 17 8 11; --surface: 47 30 35; --surface2: 38 23 28; --surface3: 61 41 47; --line: 81 56 64; --header: 24 12 16; --hero: 50 27 34; --heroline: 108 65 79; --glass-tint: 59 38 44; --control-line: 165 141 148; --hero-base: 28 13 18 }
+:root:not([data-theme='dark'])[data-accent='lime'] { --primary: 31 61 13; --onprimary: 255 255 255; --primary-hi: 143 215 40; --brand: 234 254 214; --brandfg: 31 61 13;
+  --globe-active: 31 61 13; --globe-route: 31 61 13; --globe-prov: 143 215 40; --globe-side: 31 61 13; --globe-pside: 31 61 13; --glow-a: 143 215 40; --glow-b: 199 244 91; --glow-k: .22; --grad-a: 31 61 13; --grad-b: 31 61 13; --cta-a: 31 61 13; --cta-b: 31 61 13; --paths-c: 31 61 13; --paths-sheen: 31 61 13;
+  --page: 237 244 228; --surface2: 247 250 242; --surface3: 231 239 220; --line: 216 226 202; --header: 252 253 249; --hero: 228 239 212; --heroline: 193 215 162; --glass-tint: 249 252 245; --control-line: 109 120 94; --hero-base: 244 249 238 }
+:root[data-theme='dark'][data-accent='lime'] { --primary: 143 215 40; --onprimary: 10 10 20; --primary-hi: 199 244 91; --brand: 55 74 28; --brandfg: 234 254 214;
+  --globe-active: 143 215 40; --globe-route: 199 244 91; --globe-prov: 199 244 91; --globe-side: 31 61 13; --globe-pside: 74 124 14; --glow-a: 143 215 40; --glow-b: 199 244 91; --glow-k: .3; --grad-a: 199 244 91; --grad-b: 199 244 91; --cta-a: 74 124 14; --cta-b: 31 61 13; --paths-sheen: 234 254 214;
+  --page: 14 18 8; --surface: 40 47 30; --surface2: 32 38 23; --surface3: 53 61 41; --line: 71 81 56; --header: 19 24 12; --hero: 40 50 27; --heroline: 91 108 65; --glass-tint: 50 59 38; --control-line: 155 165 141; --hero-base: 22 28 13 }
+:root:not([data-theme='dark'])[data-accent='teal'] { --primary: 11 107 110; --onprimary: 255 255 255; --primary-hi: 46 212 199; --brand: 217 250 246; --brandfg: 11 107 110;
+  --globe-active: 11 107 110; --globe-route: 11 107 110; --globe-prov: 46 212 199; --globe-side: 11 107 110; --globe-pside: 11 107 110; --glow-a: 46 212 199; --glow-b: 130 236 228; --glow-k: .22; --grad-a: 11 107 110; --grad-b: 11 107 110; --cta-a: 11 107 110; --cta-b: 11 107 110; --paths-c: 11 107 110; --paths-sheen: 11 107 110;
+  --page: 228 244 243; --surface2: 242 250 249; --surface3: 220 239 238; --line: 202 226 225; --header: 249 253 253; --hero: 212 239 237; --heroline: 162 215 211; --glass-tint: 245 252 251; --control-line: 94 120 118; --hero-base: 238 249 248 }
+:root[data-theme='dark'][data-accent='teal'] { --primary: 46 212 199; --onprimary: 10 10 20; --primary-hi: 130 236 228; --brand: 28 74 70; --brandfg: 217 250 246;
+  --globe-active: 46 212 199; --globe-route: 130 236 228; --globe-prov: 130 236 228; --globe-side: 11 107 110; --globe-pside: 15 163 168; --glow-a: 46 212 199; --glow-b: 130 236 228; --glow-k: .3; --grad-a: 130 236 228; --grad-b: 130 236 228; --cta-a: 15 163 168; --cta-b: 11 107 110; --paths-sheen: 217 250 246;
+  --page: 8 18 17; --surface: 30 47 45; --surface2: 23 38 37; --surface3: 41 61 60; --line: 56 81 79; --header: 12 24 23; --hero: 27 50 48; --heroline: 65 108 105; --glass-tint: 38 59 57; --control-line: 141 165 163; --hero-base: 13 28 26 }
+:root:not([data-theme='dark'])[data-accent='amethyst'] { --primary: 112 56 165; --onprimary: 255 255 255; --primary-hi: 165 109 226; --brand: 243 232 255; --brandfg: 75 30 122;
+  --globe-active: 112 56 165; --globe-route: 112 56 165; --globe-prov: 165 109 226; --globe-side: 75 30 122; --globe-pside: 75 30 122; --glow-a: 165 109 226; --glow-b: 214 182 245; --glow-k: .22; --grad-a: 112 56 165; --grad-b: 75 30 122; --cta-a: 112 56 165; --cta-b: 75 30 122; --paths-c: 75 30 122; --paths-sheen: 112 56 165;
+  --page: 236 228 244; --surface2: 246 242 250; --surface3: 229 220 239; --line: 214 202 226; --header: 251 249 253; --hero: 225 212 239; --heroline: 188 162 215; --glass-tint: 248 245 252; --control-line: 107 94 120; --hero-base: 243 238 249 }
+:root[data-theme='dark'][data-accent='amethyst'] { --primary: 214 182 245; --onprimary: 10 10 20; --primary-hi: 214 182 245; --brand: 50 28 74; --brandfg: 243 232 255;
+  --globe-active: 214 182 245; --globe-route: 214 182 245; --globe-prov: 214 182 245; --globe-side: 75 30 122; --globe-pside: 112 56 165; --glow-a: 165 109 226; --glow-b: 214 182 245; --glow-k: .3; --grad-a: 214 182 245; --grad-b: 214 182 245; --cta-a: 112 56 165; --cta-b: 75 30 122; --paths-sheen: 243 232 255;
+  --page: 13 8 18; --surface: 38 30 47; --surface2: 30 23 38; --surface3: 51 41 61; --line: 68 56 81; --header: 18 12 24; --hero: 38 27 50; --heroline: 86 65 108; --glass-tint: 48 38 59; --control-line: 152 141 165; --hero-base: 20 13 28 }
+:root:not([data-theme='dark'])[data-accent='copper'] { --primary: 161 78 34; --onprimary: 255 255 255; --primary-hi: 210 105 60; --brand: 252 233 216; --brandfg: 106 46 20;
+  --globe-active: 161 78 34; --globe-route: 161 78 34; --globe-prov: 210 105 60; --globe-side: 106 46 20; --globe-pside: 106 46 20; --glow-a: 210 105 60; --glow-b: 232 160 103; --glow-k: .22; --grad-a: 161 78 34; --grad-b: 106 46 20; --cta-a: 161 78 34; --cta-b: 106 46 20; --paths-c: 106 46 20; --paths-sheen: 161 78 34;
+  --page: 244 233 228; --surface2: 250 245 242; --surface3: 239 226 220; --line: 226 209 202; --header: 253 250 249; --hero: 239 220 212; --heroline: 215 178 162; --glass-tint: 252 247 245; --control-line: 120 102 94; --hero-base: 249 241 238 }
+:root[data-theme='dark'][data-accent='copper'] { --primary: 232 160 103; --onprimary: 10 10 20; --primary-hi: 232 160 103; --brand: 74 42 28; --brandfg: 252 233 216;
+  --globe-active: 232 160 103; --globe-route: 232 160 103; --globe-prov: 232 160 103; --globe-side: 106 46 20; --globe-pside: 161 78 34; --glow-a: 210 105 60; --glow-b: 232 160 103; --glow-k: .3; --grad-a: 232 160 103; --grad-b: 232 160 103; --cta-a: 161 78 34; --cta-b: 106 46 20; --paths-sheen: 252 233 216;
+  --page: 18 11 8; --surface: 47 35 30; --surface2: 38 28 23; --surface3: 61 47 41; --line: 81 64 56; --header: 24 15 12; --hero: 50 34 27; --heroline: 108 78 65; --glass-tint: 59 44 38; --control-line: 165 148 141; --hero-base: 28 18 13 }
+/* the colour swatches in Settings (decoration: the name next to each one is the label) */
+.swatch-emerald { background: linear-gradient(135deg, rgb(94 190 151), rgb(23 77 56) 55%, rgb(7 29 22)) }
+.swatch-coral { background: linear-gradient(135deg, rgb(255 178 157), rgb(226 84 84) 55%, rgb(53 16 22)) }
+.swatch-arctic { background: linear-gradient(135deg, rgb(169 228 247), rgb(30 126 160) 55%, rgb(11 42 61)) }
+.swatch-sapphire { background: linear-gradient(135deg, rgb(125 178 255), rgb(23 70 162) 55%, rgb(9 23 71)) }
+.swatch-gold { background: linear-gradient(135deg, rgb(242 215 164), rgb(166 107 46) 55%, rgb(46 26 5)) }
+.swatch-rose { background: linear-gradient(135deg, rgb(231 169 186), rgb(152 84 109) 55%, rgb(56 26 39)) }
+.swatch-lime { background: linear-gradient(135deg, rgb(199 244 91), rgb(74 124 14) 55%, rgb(11 20 5)) }
+.swatch-teal { background: linear-gradient(135deg, rgb(130 236 228), rgb(15 163 168) 55%, rgb(6 44 48)) }
+.swatch-amethyst { background: linear-gradient(135deg, rgb(214 182 245), rgb(112 56 165) 55%, rgb(36 16 61)) }
+.swatch-copper { background: linear-gradient(135deg, rgb(232 160 103), rgb(161 78 34) 55%, rgb(59 31 14)) }
+/* before the start-up script has run (no colour set yet): the original indigo look */
 :root:not([data-theme='dark']):not([data-accent]) { --page: 230 231 246; --surface2: 242 243 251; --surface3: 220 222 242; --line: 202 205 235; --header: 249 249 254; --hero: 216 217 249; --heroline: 177 179 237; --glass-tint: 247 247 254; --control-line: 104 109 136;
   --glow-a: 99 102 241; --glow-b: 14 165 233; --glow-k: .22; --grad-b: 55 48 163; --hero-base: 242 243 252 }
 :root[data-theme='dark']:not([data-accent]) { --page: 8 9 14; --surface: 46 52 68; --surface2: 35 40 54; --surface3: 58 65 82; --line: 82 90 110; --header: 12 13 19; --hero: 32 33 56; --heroline: 73 75 116; --glass-tint: 52 58 76; --control-line: 146 154 176;
   --glow-a: 99 102 241; --glow-b: 14 165 233; --glow-k: .24; --grad-b: 172 184 255; --hero-base: 19 19 32}
-:root:not([data-theme='dark'])[data-accent='forest'] { --page: 224 240 233; --surface2: 238 247 243; --surface3: 212 233 224; --line: 191 222 209; --header: 246 253 249; --hero: 205 232 225; --heroline: 157 208 193; --glass-tint: 244 252 247; --control-line: 97 119 121;
-  --glow-a: 22 163 74; --glow-b: 20 184 166; --glow-k: .22; --grad-b: 20 83 45; --hero-base: 239 247 245 }
-:root[data-theme='dark'][data-accent='forest'] { --page: 13 23 20; --surface: 24 32 33; --surface2: 30 42 42; --surface3: 42 58 57; --line: 50 72 69; --header: 17 26 25; --hero: 25 40 43; --heroline: 61 88 94; --glass-tint: 40 56 56; --control-line: 127 148 153;
-  --glow-a: 22 163 74; --glow-b: 20 184 166; --glow-k: .3; --grad-b: 134 239 172; --hero-base: 15 24 25 }
-:root:not([data-theme='dark'])[data-accent='ocean'] { --page: 226 234 247; --surface2: 240 244 251; --surface3: 215 225 242; --line: 195 210 236; --header: 247 250 255; --hero: 209 222 249; --heroline: 165 187 238; --glass-tint: 245 249 255; --control-line: 100 112 136;
-  --glow-a: 59 130 246; --glow-b: 6 182 212; --glow-k: .22; --grad-b: 30 58 138; --hero-base: 240 244 253 }
-:root[data-theme='dark'][data-accent='ocean'] { --page: 14 19 27; --surface: 25 29 39; --surface2: 32 38 50; --surface3: 44 53 69; --line: 53 64 86; --header: 18 23 32; --hero: 28 35 56; --heroline: 65 77 116; --glass-tint: 42 51 68; --control-line: 129 141 167;
-  --glow-a: 59 130 246; --glow-b: 6 182 212; --glow-k: .3; --grad-b: 147 197 253; --hero-base: 16 20 32 }
-:root:not([data-theme='dark'])[data-accent='plum'] { --page: 236 230 247; --surface2: 245 242 251; --surface3: 228 220 243; --line: 215 202 236; --header: 252 248 255; --hero: 227 214 250; --heroline: 197 174 239; --glass-tint: 251 247 255; --control-line: 110 108 136;
-  --glow-a: 168 85 247; --glow-b: 236 72 153; --glow-k: .22; --grad-b: 88 28 135; --hero-base: 246 242 253 }
-:root[data-theme='dark'][data-accent='plum'] { --page: 20 17 27; --surface: 30 28 39; --surface2: 39 35 50; --surface3: 53 49 69; --line: 66 60 86; --header: 24 21 32; --hero: 37 31 56; --heroline: 82 71 116; --glass-tint: 52 47 68; --control-line: 141 137 168;
-  --glow-a: 168 85 247; --glow-b: 236 72 153; --glow-k: .3; --grad-b: 216 180 254; --hero-base: 22 18 32 }
-:root:not([data-theme='dark'])[data-accent='ember'] { --page: 244 232 227; --surface2: 249 243 240; --surface3: 238 223 216; --line: 229 208 196; --header: 255 249 246; --hero: 240 219 214; --heroline: 222 183 171; --glass-tint: 255 248 243; --control-line: 119 111 114;
-  --glow-a: 234 88 12; --glow-b: 234 179 8; --glow-k: .22; --grad-b: 124 45 18; --hero-base: 250 243 241 }
-:root[data-theme='dark'][data-accent='ember'] { --page: 24 18 16; --surface: 33 28 30; --surface2: 43 36 37; --surface3: 59 51 50; --line: 75 62 59; --header: 27 22 21; --hero: 43 33 37; --heroline: 93 74 81; --glass-tint: 58 49 49; --control-line: 148 139 144;
-  --glow-a: 234 88 12; --glow-b: 234 179 8; --glow-k: .3; --grad-b: 253 186 116; --hero-base: 25 19 21 }
-/* the accent swatches in Settings (decoration: the name next to each one is the label) */
-.swatch-indigo { background: linear-gradient(135deg, rgb(99 102 241), rgb(67 56 202)) }
-.swatch-forest { background: linear-gradient(135deg, rgb(22 163 74), rgb(21 101 52)) }
-.swatch-ocean { background: linear-gradient(135deg, rgb(59 130 246), rgb(29 78 216)) }
-.swatch-plum { background: linear-gradient(135deg, rgb(168 85 247), rgb(126 34 206)) }
-.swatch-ember { background: linear-gradient(135deg, rgb(234 88 12), rgb(154 52 18)) }
 /* the details panel (owner, Oct 2026): right side on wide screens, a bottom sheet on phones */
 .drawer-panel { position: fixed; margin: 0; inset: 0 0 0 auto; width: min(460px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; overflow-y: auto;
   border-left: 1px solid rgb(var(--line)); border-radius: 1.5rem 0 0 1.5rem; background: linear-gradient(180deg, rgb(var(--surface)), rgb(var(--surface2)));
@@ -1244,6 +1277,8 @@ a.ios-row:focus-visible, button.ios-row:focus-visible { outline: 3px solid rgb(v
 .c3x-card { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .6rem .7rem; border-radius: .9rem; border: 1px solid rgb(var(--primary) / .35);
   background: linear-gradient(135deg, rgb(var(--primary) / .12), rgb(var(--cat-place) / .08)) }
 .c3x-card.is-big { padding: .75rem .85rem }
+.pp-box { display: grid; gap: .6rem; padding: .75rem .85rem; border-radius: .9rem; border: 1px solid rgb(var(--line)); background: rgb(var(--surface) / .6) }
+.pp-box.is-compact { padding: .6rem .7rem; gap: .5rem }
 .c3x-ic { width: 2.4rem; height: 2.4rem; flex-shrink: 0; display: grid; place-items: center; border-radius: .75rem; background: rgb(var(--primary)); color: rgb(var(--onprimary)) }
 .dash-3d { position: relative; display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 72px; padding: .75rem .85rem; border-radius: .9rem; overflow: hidden; color: #fff;
   background: radial-gradient(120% 140% at 100% 0%, rgb(255 255 255 / .18), transparent 55%), repeating-linear-gradient(90deg, rgb(255 255 255 / .06) 0 10px, transparent 10px 22px), linear-gradient(135deg, rgb(var(--primary)), rgb(var(--cat-place))) }

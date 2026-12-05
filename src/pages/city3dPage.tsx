@@ -5,6 +5,7 @@ import { ME, MY_EMPLOYER, type Country, type Post } from '../domain/match/types'
 import type { Point } from '../domain/mapLinks'
 import { City3DLauncher } from '../components/city3dLauncher'
 import { Icon } from '../components/icons'
+import { PlacePicker, type Spot } from '../components/placePicker'
 import { Page, useNames } from './match'
 
 /**
@@ -26,10 +27,12 @@ export function City3DPage() {
   const posts: Post[] = seeker
     ? st.acceptances.filter((a) => a.seekerId === ME).map((a) => st.posts.find((p) => p.id === a.postId)).filter((p): p is Post => !!p)
     : st.posts.filter((p) => p.employerId === MY_EMPLOYER && !p.hidden)
-  const [pick, setPick] = useState<{ post?: Post; city?: (typeof CITIES)[number] } | null>(posts[0] ? { post: posts[0] } : { city: CITIES[0] })
+  const [pick, setPick] = useState<{ post?: Post; city?: (typeof CITIES)[number]; spot?: Spot } | null>(posts[0] ? { post: posts[0] } : { city: CITIES[0] })
   const chip = (on: boolean) => `map-pill ${on ? 'is-go' : ''}`
   return (
     <Page title={t('c3x.title')} sub={t('c3x.sub')}>
+      {/* where am I: country › province › district, or my own location (owner, 5 Dec 2026) */}
+      <PlacePicker onPick={(s) => setPick({ spot: s })} />
       {posts.length > 0 && (
         <section className="space-y-1.5" aria-labelledby="c3x-mine">
           <h2 id="c3x-mine" className="text-xs font-semibold text-muted">{t(seeker ? 'c3x.myJobs' : 'c3x.mine')}</h2>
@@ -44,6 +47,7 @@ export function City3DPage() {
             <Icon name="pin" size={12} />{t(`c3x.city.${c.k}` as never)}</button>))}</div>
       </section>
       {pick?.post && <City3DLauncher key={pick.post.id} post={pick.post} big title={`${pick.post.position} · ${pick.post.company}`} />}
+      {pick?.spot && <City3DLauncher key={`${pick.spot.at.lat},${pick.spot.at.lng}`} auto at={pick.spot.at} country={pick.spot.country} big title={t('pp.now' as never, { p: pick.spot.label })} desc={t('c3x.sub')} />}
       {pick?.city && <City3DLauncher key={pick.city.k} at={pick.city.at} country={pick.city.country} big title={t(`c3x.city.${pick.city.k}` as never)} desc={t('c3x.sub')} />}
     </Page>
   )

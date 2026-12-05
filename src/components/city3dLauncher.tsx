@@ -12,10 +12,10 @@ import { Icon } from './icons'
 const City3D = lazy(() => import('./city3d'))
 
 /** a card with one button; `at` (a point) or `post` (its workplace) says where */
-export function City3DLauncher({ post, at, country, title, desc, big }: { post?: Post; at?: Point; country?: Country; title?: string; desc?: string; big?: boolean }) {
+export function City3DLauncher({ post, at, country, title, desc, big, auto }: { post?: Post; at?: Point; country?: Country; title?: string; desc?: string; big?: boolean; auto?: boolean }) {
   const { t } = useI18n()
   const { pin } = usePostPin(post?.id ?? null)
-  const [open, setOpen] = useState<Point | null>(null)
+  const [open, setOpen] = useState<Point | null>(auto && at ? at : null) // `auto`: a place the user just chose opens at once
   const [busy, setBusy] = useState(false)
   const where: Country = post?.country ?? country ?? 'TH'
   const exact = !!(at || pin)

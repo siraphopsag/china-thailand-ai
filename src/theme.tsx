@@ -2,8 +2,12 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { judgeDevice, readVerdict, type Verdict } from './lite'
 
 export type Theme = 'light' | 'dark'
-/** accent colour (owner, Oct 2026): indigo is the default; each one re-tints actions, selection and the map (index.css) */
-export const ACCENTS = ['indigo', 'forest', 'ocean', 'plum', 'ember'] as const
+/** colour sets (owner, 5 Dec 2026: ten sets from the owner's pictures replace the five accents of Oct 2026): each one re-tints
+ *  actions, selection, the map and the page, cards, lines and glass in light and dark mode (index.css). Royal Sapphire is the default. */
+export const ACCENTS = ['emerald', 'coral', 'arctic', 'sapphire', 'gold', 'rose', 'lime', 'teal', 'amethyst', 'copper'] as const
+export const DEFAULT_ACCENT = 'sapphire'
+/** a colour saved before 5 Dec 2026 becomes the nearest new set */
+export const OLD_ACCENT: Record<string, (typeof ACCENTS)[number]> = { indigo: 'sapphire', forest: 'emerald', ocean: 'arctic', plum: 'amethyst', ember: 'copper' }
 export type Accent = (typeof ACCENTS)[number]
 /** first day of the week in the calendar, from the language (owner, 23 Nov 2026: no setting for it): 0 = Sunday (common in
  *  Thailand, also English), 1 = Monday (common in China) */
@@ -31,7 +35,7 @@ const read = (): Theme => {
 }
 const readAccent = (): Accent => {
   const a = document.documentElement.getAttribute('data-accent') // also set before paint
-  return (ACCENTS as readonly string[]).includes(a ?? '') ? a as Accent : 'indigo'
+  return (ACCENTS as readonly string[]).includes(a ?? '') ? a as Accent : OLD_ACCENT[a ?? ''] ?? DEFAULT_ACCENT
 }
 interface Ctx { theme: Theme; toggle: () => void; accent: Accent; setAccent: (a: Accent) => void
   textSize: TextSize; setTextSize: (s: TextSize) => void
@@ -58,7 +62,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem(KEY, theme) } catch { /* ignore */ }
   }, [theme])
   useEffect(() => {
-    if (accent === 'indigo') document.documentElement.removeAttribute('data-accent'); else document.documentElement.setAttribute('data-accent', accent)
+    document.documentElement.setAttribute('data-accent', accent) // always set: the default is a set of its own
     try { localStorage.setItem(ACCENT_KEY, accent) } catch { /* ignore */ }
   }, [accent])
   useEffect(() => {

@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { LanguageProvider } from './i18n'
 import { tr } from './i18n/core'
-import { ThemeProvider, ACCENTS, weekStartFor } from './theme'
+import { ThemeProvider, ACCENTS, DEFAULT_ACCENT, OLD_ACCENT, weekStartFor } from './theme'
 import { MatchProvider } from './matchData'
 import { AuthProvider } from './auth'
 import { DAY_MS, parseState } from './domain/match/logic'
@@ -64,10 +64,12 @@ const blocks = (sel: string) => { let out: Record<string, number[]> = {}, at = c
 const block = (sel: string) => { const i = css.indexOf(sel); expect(i, sel).toBeGreaterThan(-1); const b = css.slice(i, css.indexOf('}', i)); return Object.fromEntries([...b.matchAll(/--([\w-]+):\s*(\d+) (\d+) (\d+)/g)].map((m) => [m[1], [+m[2], +m[3], +m[4]]])) as Record<string, number[]> }
 
 describe('A. accent colours', () => {
-  it('four extra accents, each with its own light and dark steps, all keeping text ≥ 4.5:1', () => {
-    expect(ACCENTS).toEqual(['indigo', 'forest', 'ocean', 'plum', 'ember'])
+  it('ten colour sets (owner, 5 Dec 2026), each with its own light and dark steps, all keeping text ≥ 4.5:1', () => {
+    expect(ACCENTS).toEqual(['emerald', 'coral', 'arctic', 'sapphire', 'gold', 'rose', 'lime', 'teal', 'amethyst', 'copper'])
+    expect(DEFAULT_ACCENT).toBe('sapphire')
+    expect(Object.values(OLD_ACCENT).every((a) => (ACCENTS as readonly string[]).includes(a))).toBe(true) // a colour saved before keeps working
     const page = [243, 244, 247], surface = [255, 255, 255], s3 = [236, 238, 242], dSurface = [21, 22, 28], dS3 = [38, 40, 49]
-    for (const a of ACCENTS.slice(1)) {
+    for (const a of ACCENTS) {
       const l = block(`:root:not([data-theme='dark'])[data-accent='${a}']`), d = block(`:root[data-theme='dark'][data-accent='${a}']`)
       for (const [x, y, what] of [[l.primary, l.onprimary, 'button text'], [l.primary, page, 'link on page'], [l.primary, surface, 'link on card'], [l.primary, s3, 'link on grey'], [l.brandfg, l.brand, 'selected chip'],
         [d.primary, d.onprimary, 'dark button text'], [d.primary, dSurface, 'dark link'], [d.primary, dS3, 'dark link on grey'], [d.brandfg, d.brand, 'dark selected chip']] as const)
@@ -76,12 +78,12 @@ describe('A. accent colours', () => {
   })
   it('restored before the first paint; Settings offers the colours (name + swatch); no colour preview, week setting or demo clock (owner, 23 Nov 2026)', () => {
     const init = src('../public/theme-init.js')
-    expect(init).toContain("localStorage.getItem('cnth-accent')"); expect(init).toContain("setAttribute('data-accent', accent)")
+    expect(init).toContain("localStorage.getItem('cnth-accent')"); expect(init).toContain("setAttribute('data-accent', accent)"); expect(init).toContain("accent = 'sapphire'")
     const h = html(<SettingsPage />, seedState(NOW))
     for (const a of ACCENTS) { expect(h).toContain(`swatch-${a}`); expect(h).toContain(T(`m.accent.${a}` as keyof typeof design)) }
     for (const k of ['m.settings.week', 'm.settings.preview.label', 'm.clock.title'] as const) expect(h, k).not.toContain(T(k as never))
     expect([weekStartFor('th'), weekStartFor('zh'), weekStartFor('en')]).toEqual([0, 1, 0]) // the week follows the language
-    expect(css).toMatch(/\.swatch-ember \{ background:/)
+    expect(css).toMatch(/\.swatch-copper \{ background:/)
   })
 })
 
@@ -231,8 +233,8 @@ describe('round 3 (owner, Oct 2026): fit the computer screen, compact phones, st
   })
   it('the accent tints the page, cards, lines and glass too — muted text and control borders stay readable on every tinted surface', () => {
     for (const a of ACCENTS) {
-      const l = blocks(a === 'indigo' ? `:root:not([data-theme='dark']):not([data-accent])` : `:root:not([data-theme='dark'])[data-accent='${a}']`)
-      const d = blocks(a === 'indigo' ? `:root[data-theme='dark']:not([data-accent])` : `:root[data-theme='dark'][data-accent='${a}']`)
+      const l = blocks(`:root:not([data-theme='dark'])[data-accent='${a}']`)
+      const d = blocks(`:root[data-theme='dark'][data-accent='${a}']`)
       for (const k of ['page', 'surface3', 'line', 'glass-tint', 'control-line', 'glow-a', 'glow-b']) { expect(l[k], `${a} light ${k}`).toBeDefined(); expect(d[k], `${a} dark ${k}`).toBeDefined() }
       for (const s of ['page', 'surface2', 'surface3'] as const) {
         expect(cr([84, 90, 104], l[s]), `${a} light muted/${s}`).toBeGreaterThanOrEqual(4.5)

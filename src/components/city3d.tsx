@@ -5,13 +5,14 @@
 // and their buildings are drawn in strong colours. No key, no paid service. MapLibre (about 1 MB) is loaded only when this view
 // opens, renders only while it is open and is removed when it closes. The agencies are also a plain list (for screen readers,
 // keyboards and devices without WebGL), each with "open in Google Maps" (and Amap in China).
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Map as MlMap, Marker, Popup } from 'maplibre-gl'
 import { useI18n } from '../i18n'
 import { mapLinks, type Point } from '../domain/mapLinks'
-import { AGENCY_COLOR, AGENCY_KINDS, agencyGeoJSON, agenciesFromTiles, fetchAgencies, type Agency, type AgencyKind } from '../domain/city3d'
+import { AGENCY_COLOR, AGENCY_KINDS, agencyGeoJSON, agencyModels, agenciesFromTiles, fetchAgencies, type Agency, type AgencyKind } from '../domain/city3d'
 import type { Country } from '../domain/match/types'
 import { Icon } from './icons'
+import { TILE, flatTiles, flatZoom, world, type FlatView } from '../domain/flatMap'
 
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty'
 const HERE_COLOR = '#ea580c'
@@ -27,22 +28,77 @@ function hasWebGL2(): boolean {
     return !!gl
   } catch { return false }
 }
-/** a flat street map made of plain OpenStreetMap tile pictures, centred on the point: no WebGL, no script, works on every
- *  browser (the OpenStreetMap embed page itself now needs WebGL, so it cannot stand in) */
-function FlatMap({ at, label }: { at: Point; label: string }) {
-  const z = 16, n = 2 ** z, rad = (at.lat * Math.PI) / 180
-  const fx = ((at.lng + 180) / 360) * n, fy = ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n
-  const tiles: { x: number; y: number }[] = []
-  for (let dy = -2; dy <= 2; dy++) for (let dx = -3; dx <= 3; dx++) tiles.push({ x: Math.floor(fx) + dx, y: Math.floor(fy) + dy })
+/** a flat street map made of plain OpenStreetMap tile pictures: no WebGL, so it works where the 3D map cannot (the LINE browser
+ *  on iPad, owner 5 Dec 2026). Drag to move, two fingers / the wheel / + − to zoom, arrows and + − on the keyboard; the agencies are
+ *  coloured dots with the names of the nearest ones. (The OpenStreetMap embed page itself needs WebGL, so it cannot stand in.) */
+function FlatMap({ at, label, dots, zin, zout, home }: { at: Point; label: string; dots: { id: string; at: Point; color: string; name: string }[]; zin: string; zout: string; home: string }) {
+  const el = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  const start = (): FlatView => { const [x, y] = world(at, 16); return { z: 16, x, y } }
+  const [v, setV] = useState<FlatView>(start)
+  const pts = useRef(new Map<number, { x: number; y: number }>())
+  const pinch = useRef<number | null>(null)
+  useEffect(() => {
+    const e = el.current; if (!e) return
+    const fit = () => setSize({ w: e.clientWidth, h: e.clientHeight }); fit()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null; ro?.observe(e)
+    let acc = 0
+    const wheel = (ev: WheelEvent) => { // the wheel zooms (one step per notch), around the mouse
+      ev.preventDefault(); acc += ev.deltaY
+      if (Math.abs(acc) < 60) return
+      const r = e.getBoundingClientRect(), d = acc < 0 ? 1 : -1; acc = 0
+      setV((o) => flatZoom(o, d, ev.clientX - r.left - r.width / 2, ev.clientY - r.top - r.height / 2))
+    }
+    e.addEventListener('wheel', wheel, { passive: false })
+    return () => { ro?.disconnect(); e.removeEventListener('wheel', wheel) }
+  }, [])
+  const gap = () => { const [a, b] = [...pts.current.values()]; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0 }
+  const down = (e: PointerEvent) => { e.currentTarget.setPointerCapture?.(e.pointerId); pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch.current = pts.current.size === 2 ? gap() : null }
+  const move = (e: PointerEvent) => {
+    const p = pts.current.get(e.pointerId); if (!p) return
+    const dx = e.clientX - p.x, dy = e.clientY - p.y
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pts.current.size === 1) { setV((o) => ({ ...o, x: o.x - dx, y: o.y - dy })); return }
+    if (pts.current.size === 2 && pinch.current) {
+      const g = gap(), q = g / pinch.current
+      if (q > 1.45 || q < 0.69) { pinch.current = g; setV((o) => flatZoom(o, q > 1 ? 1 : -1)) }
+    }
+  }
+  const up = (e: PointerEvent) => { pts.current.delete(e.pointerId); pinch.current = pts.current.size === 2 ? gap() : null }
+  const key = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = 80, m: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }
+    if (m[e.key]) { e.preventDefault(); const [dx, dy] = m[e.key]; setV((o) => ({ ...o, x: o.x + dx, y: o.y + dy })) }
+    else if (e.key === '+' || e.key === '=') { e.preventDefault(); setV((o) => flatZoom(o, 1)) }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); setV((o) => flatZoom(o, -1)) }
+  }
+  const x0 = v.x - size.w / 2, y0 = v.y - size.h / 2
+  const pos = (p: Point) => { const [x, y] = world(p, v.z); return { left: x - x0, top: y - y0 } }
+  const btn = 'grid h-9 w-9 place-items-center rounded-lg bg-white/95 text-black shadow border border-black/10 text-lg leading-none'
   return (
-    <div role="img" aria-label={label} className="relative min-h-0 flex-1 overflow-hidden bg-[#f2efe9]">
-      {tiles.map((t) => <img key={`${t.x},${t.y}`} src={`https://tile.openstreetmap.org/${z}/${t.x}/${t.y}.png`} alt="" width={256} height={256} loading="lazy" decoding="async" referrerPolicy="strict-origin-when-cross-origin" draggable={false}
-        className="absolute max-w-none select-none" style={{ left: `calc(50% + ${Math.round((t.x - fx) * 256)}px)`, top: `calc(50% + ${Math.round((t.y - fy) * 256)}px)` }} />)}
-      <span className="absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow" style={{ background: HERE_COLOR }} aria-hidden="true" />
-      <span className="absolute bottom-0 right-0 bg-white/85 px-1.5 text-[0.625rem] text-black">© OpenStreetMap</span>
+    <div className="relative min-h-0 flex-1">
+      <div ref={el} role="application" aria-roledescription="map" aria-label={label} tabIndex={0} onKeyDown={key}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+        className="c3-flat absolute inset-0 overflow-hidden bg-[#f2efe9] cursor-grab active:cursor-grabbing outline-none focus-visible:ring-2 focus-visible:ring-primary" style={{ touchAction: 'none' }}>
+        {size.w > 0 && flatTiles(v, size.w, size.h).map((t) => <img key={t.key} src={t.src} alt="" width={TILE} height={TILE} decoding="async" referrerPolicy="strict-origin-when-cross-origin" draggable={false}
+          className="pointer-events-none absolute max-w-none select-none" style={{ left: Math.round(t.left), top: Math.round(t.top) }} />)}
+        {size.w > 0 && dots.map((d, i) => { const q = pos(d.at); return (
+          <span key={d.id} className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 items-center" style={q}>
+            <span className="h-3.5 w-3.5 rounded-sm border-2 border-white shadow" style={{ background: d.color }} />
+            {i < LABELS && v.z >= 15 && <span className="ml-1 max-w-[9rem] truncate rounded bg-white/90 px-1 text-[0.625rem] font-medium text-black shadow-sm" style={{ borderLeft: `3px solid ${d.color}` }}>{d.name}</span>}
+          </span>) })}
+        {size.w > 0 && <span className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow" style={{ ...pos(at), background: HERE_COLOR }} aria-hidden="true" />}
+        <span className="pointer-events-none absolute bottom-0 right-0 bg-white/85 px-1.5 text-[0.625rem] text-black">© OpenStreetMap</span>
+      </div>
+      <div className="absolute right-2 top-2 flex flex-col gap-1">
+        <button type="button" className={btn} aria-label={zin} onClick={() => setV((o) => flatZoom(o, 1))}>+</button>
+        <button type="button" className={btn} aria-label={zout} onClick={() => setV((o) => flatZoom(o, -1))}>−</button>
+        <button type="button" className={btn} aria-label={home} onClick={() => setV(start())}><Icon name="target" size={16} /></button>
+      </div>
     </div>
   )
 }
+/** the LINE app's own browser (it often has no WebGL 2 on iPad): suggest opening the page in Safari / Chrome */
+const inLine = () => typeof navigator !== 'undefined' && /\bLine\//i.test(navigator.userAgent)
 const phone = () => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 639px)').matches
 
 /** "open in Google Maps" for every agency, plus Amap in China (Google Maps does not work there) */
@@ -112,7 +168,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
         L.setWorkerUrl(worker.default)
         const still = reduced()
         const m = new L.Map({
-          container: box.current, style: STYLE, center: [at.lng, at.lat], zoom: 16, pitch: 60, bearing: -20, maxPitch: 70, minZoom: 12, maxZoom: 19,
+          container: box.current, style: STYLE, center: [at.lng, at.lat], zoom: 15.6, pitch: 55, bearing: -20, maxPitch: 70, minZoom: 12, maxZoom: 19,
           pixelRatio: Math.min(window.devicePixelRatio || 1, 2), maxTileCacheSize: 60, fadeDuration: still ? 0 : 300, reduceMotion: still || undefined,
           attributionControl: { compact: true }, cooperativeGestures: false, locale: { 'Map.Title': tt('c3.map') },
         })
@@ -142,20 +198,22 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
     }
   }, [mapTry]) // eslint-disable-line react-hooks/exhaustive-deps -- opened once per point (the view is keyed by it); mapTry = retry
 
-  // OpenFreeMap "liberty" already stands the buildings up (building-3d); add our own extrusion only if a style ever lacks it
+  // a plain map (owner, 5 Dec 2026): roads, water, parks and names stay; every other building, shop and house number is hidden, so
+  // only the agencies stand up. Their tiles are still read (querySourceFeatures reads the data, not the drawn layers)
   function addLayers(m: MlMap) {
-    const style = m.getStyle()
-    const has3d = style.layers.some((l) => l.type === 'fill-extrusion' && (l as { 'source-layer'?: string })['source-layer'] === 'building')
-    const vec = Object.entries(style.sources).find(([, s]) => s.type === 'vector')?.[0]
-    if (!has3d && vec) m.addLayer({ id: 'c3-buildings', type: 'fill-extrusion', source: vec, 'source-layer': 'building', minzoom: 14,
-      paint: { 'fill-extrusion-color': '#d6d3cf', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 8], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 0.8 } })
+    for (const l of m.getStyle().layers) {
+      const sl = (l as { 'source-layer'?: string })['source-layer']
+      if (sl === 'building' || sl === 'poi' || sl === 'housenumber' || sl === 'aerodrome_label' || l.id.startsWith('road_one_way')) m.setLayoutProperty(l.id, 'visibility', 'none')
+    }
     const empty = { type: 'FeatureCollection' as const, features: [] }
     m.addSource('c3-polys', { type: 'geojson', data: empty })
     m.addSource('c3-points', { type: 'geojson', data: empty })
+    m.addSource('c3-models', { type: 'geojson', data: empty })
     m.addLayer({ id: 'c3-ext', type: 'fill-extrusion', source: 'c3-polys', paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.95 } })
+    m.addLayer({ id: 'c3-model', type: 'fill-extrusion', source: 'c3-models', paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } })
     m.addLayer({ id: 'c3-sel', type: 'line', source: 'c3-polys', filter: ['==', ['get', 'id'], ''], paint: { 'line-color': '#111827', 'line-width': 3 } })
     m.addLayer({ id: 'c3-dot', type: 'circle', source: 'c3-points', filter: ['!', ['get', 'area']], paint: { 'circle-radius': 8, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2, 'circle-pitch-alignment': 'map' } })
-    for (const id of ['c3-ext', 'c3-dot']) {
+    for (const id of ['c3-ext', 'c3-dot', 'c3-model']) {
       m.on('click', id, (e) => { const f = e.features?.[0]; const v = f?.properties?.id; if (typeof v === 'string') setSel(v) })
       m.on('mouseenter', id, () => { m.getCanvas().style.cursor = 'pointer' })
       m.on('mouseleave', id, () => { m.getCanvas().style.cursor = '' })
@@ -184,9 +242,10 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
   useEffect(() => {
     const m = map.current, L = ml.current
     if (mapState !== 'ready' || !m || !L || !shown) return
-    const g = agencyGeoJSON(shown)
+    const g = agencyGeoJSON(shown, 18), empty = { type: 'FeatureCollection' as const, features: [] }
     ;(m.getSource('c3-polys') as import('maplibre-gl').GeoJSONSource | undefined)?.setData(g.polys)
-    ;(m.getSource('c3-points') as import('maplibre-gl').GeoJSONSource | undefined)?.setData(g.points)
+    ;(m.getSource('c3-points') as import('maplibre-gl').GeoJSONSource | undefined)?.setData(empty) // every agency is a model now
+    ;(m.getSource('c3-models') as import('maplibre-gl').GeoJSONSource | undefined)?.setData(agencyModels(shown))
     markers.current.forEach((x) => x.remove())
     markers.current = shown.slice(0, LABELS).map((a) => {
       const el = document.createElement('div')
@@ -233,7 +292,7 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <h3 id="c3-h" ref={head} tabIndex={-1} className="font-semibold text-sm flex items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"><Icon name="business" size={16} className="text-primary" />{tt('c3.h')}</h3>
-          <p className="text-xs text-muted">{tt('c3.sub')}</p>
+          <p className="text-xs text-muted">{tt('c3.subMap')}</p>
         </div>
         <button type="button" className="btn-ghost text-sm shrink-0" onClick={onClose}><Icon name="close" size={15} />{tt('c3.close')}</button>
       </div>
@@ -245,14 +304,15 @@ export default function City3D({ at, country, onClose }: { at: Point; country: C
         {(mapState === 'nogl' || mapState === 'fail') && (
           <div className="absolute inset-0 flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
             <div role="status" className="flex flex-wrap items-center gap-2 p-2 text-xs text-warn-fg">
-              <span className="min-w-0 flex-1">{tt(mapState === 'nogl' ? 'c3.nogl' : 'c3.glfail')}</span>
+              <span className="min-w-0 flex-1">{tt(mapState === 'nogl' ? 'c3.nogl' : 'c3.glfail')}{inLine() && <> {tt('pp.line')}</>}</span>
               {mapState === 'fail' && <button type="button" className="btn-ghost text-xs shrink-0" onClick={() => { map.current?.remove(); map.current = null; setMapTry((n) => n + 1) }}>{tt('c3.retry')}</button>}
             </div>
             {mapErr && <p className="px-2 pb-1 text-[0.6875rem] text-muted break-all">{tt('c3.why')}: {mapErr}</p>}
-            <FlatMap at={at} label={tt('c3.flat')} />
+            <FlatMap at={at} label={tt('c3.flat')} zin={tt('c3.zin')} zout={tt('c3.zout')} home={tt('c3.home')} dots={(shown ?? []).map((a) => ({ id: a.id, at: a.at, color: AGENCY_COLOR[a.kind], name: a.name }))} />
           </div>)}
       </div>
       {mapState === 'ready' && <p className="text-xs text-muted">{tt('c3.how')}</p>}
+      {(mapState === 'nogl' || mapState === 'fail') && <p className="text-xs text-muted">{tt('c3.flatHow')}</p>}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" aria-label={tt('c3.legend')} role="group">
         <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-full" style={{ background: HERE_COLOR }} aria-hidden="true" />{tt('c3.here')}</span>

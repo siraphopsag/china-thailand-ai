@@ -174,7 +174,7 @@ describe('the bug the owner found: the 3D city map did not open on his iPad or p
     expect(c).toContain("getContext('webgl2')") // MapLibre 6 needs WebGL 2
     expect(c).toMatch(/if \(!hasWebGL2\(\)\) \{ setMapState\('nogl'\); return \}/)
     expect(c).toContain("timer = window.setTimeout(() => { if (!loaded) failed(lastErr || 'timeout (25 s)') }, 25000)") // a map that never loads
-    expect(c).toContain('<FlatMap at={at} label={tt(\'c3.flat\')} />') // no iframe: the OpenStreetMap embed itself needs WebGL now
+    expect(c).toContain('<FlatMap at={at} label={tt(\'c3.flat\')}') // no iframe: the OpenStreetMap embed itself needs WebGL now
     expect(c).not.toContain('<iframe')
     expect(c).toContain("maplibre-gl-worker.mjs?worker&url") // the worker is built for older Safari too
     expect(src('../vite.config.ts')).toContain("'safari15'") // class static blocks lowered (Safari before 16.4)
