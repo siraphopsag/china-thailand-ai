@@ -465,10 +465,10 @@ describe('accessibility audit, rounds 2–3 (#3–#6, #8–#10)', () => {
     // back in as words only, shown once the map was moved by hand (owner, 5 Dec 2026); the old round button's icon looked like "my location"
     expect(geo).toMatch(/\{off && <button type="button" className="map-reset"[\s\S]*?>\{t\('geo\.resetView'\)\}<\/button>\}/)
     expect(geo).not.toMatch(/name="target"/)
-    // every place has one view: no ×1.3 step per province tap, and the wheel zooms only with Ctrl / ⌘ (or full screen)
+    // no ×1.3 step per province tap; the plain mouse wheel zooms (owner, 5 Dec 2026: no Ctrl needed)
     expect(geo).not.toContain('PICK_ZOOM')
     expect(geo).toContain('const v = provView(province, live.current.k)') // switching province keeps the zoom the user has (owner, 5 Dec 2026)
-    expect(geo).toContain('if (!e.ctrlKey && !e.metaKey && !open)')
+    expect(geo).not.toContain('e.ctrlKey')
     expect(geo).toMatch(/aria-label=\{t\('geo\.zoomIn'\)\}[\s\S]*aria-label=\{t\('geo\.zoomOut'\)\}/)
     expect(geo).toMatch(/onPickProvince\(d\.prov === province \? null : d\.prov\)/) // a tap picks (and frames) a province
     expect(geo).toMatch(/onPickCountry\(d\.code as GeoCode\)/)
