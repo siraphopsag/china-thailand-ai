@@ -3,7 +3,7 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self)
   Strict-Transport-Security: max-age=63072000; includeSubDomains
   Content-Security-Policy: default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/ https://www.openstreetmap.org; font-src 'self' data:; img-src 'self' data: blob: https://*.googleusercontent.com https://*.supabase.co https://tiles.openfreemap.org https://tile.openstreetmap.org; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://accounts.google.com/gsi/ https://nominatim.openstreetmap.org https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
 /assets/*

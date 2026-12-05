@@ -71,3 +71,16 @@ describe('China mirror on Cloudflare Pages (owner, 5 Dec 2026)', () => {
     expect(readFileSync('public/_redirects', 'utf8')).toMatch(/^\/\*\s+\/index\.html\s+200/m)
   })
 })
+
+describe('"See my location" works on the live sites (owner, 5 Dec 2026)', () => {
+  it('both hosts let the site itself ask for location, while camera and microphone stay off', () => {
+    const v = readFileSync('vercel.json', 'utf8')
+    const h = readFileSync('public/_headers', 'utf8')
+    for (const s of [v, h]) {
+      expect(s).toContain('geolocation=(self)')
+      expect(s).not.toContain('geolocation=()')
+      expect(s).toContain('camera=(), microphone=()')
+    }
+    for (const f of ['src/pages/sos.tsx', 'src/components/placePicker.tsx', 'src/components/workplaceMap.tsx']) expect(readFileSync(f, 'utf8')).toContain('navigator.geolocation.getCurrentPosition')
+  })
+})
