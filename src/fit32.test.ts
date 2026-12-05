@@ -62,3 +62,12 @@ describe('mainland China (owner, 5 Dec 2026: Google and OpenStreetMap may not an
     expect(src).toContain("noTiles={tt('c3.noTiles')}")
   })
 })
+
+describe('China mirror on Cloudflare Pages (owner, 5 Dec 2026)', () => {
+  it('_headers carries the same security headers as vercel.json, and every path opens the app', () => {
+    const v = JSON.parse(readFileSync('vercel.json', 'utf8')) as { headers: { source: string; headers: { key: string; value: string }[] }[] }
+    const h = readFileSync('public/_headers', 'utf8')
+    for (const x of v.headers.flatMap((r) => r.headers)) expect(h).toContain(`  ${x.key}: ${x.value}`)
+    expect(readFileSync('public/_redirects', 'utf8')).toMatch(/^\/\*\s+\/index\.html\s+200/m)
+  })
+})
