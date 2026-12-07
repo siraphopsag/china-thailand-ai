@@ -4,7 +4,7 @@ import type { Msg } from './common.js'
 
 export const fix33 = {
   'ch.txLabel': ['คำแปลโดย AI', 'AI 翻译', 'AI translation'],
-  'ch.txHow': ['AI แปลข้อความนี้เป็นภาษาของคุณ (ไทย จีน อังกฤษ) ข้อความไม่ถูกเก็บไว้ที่ AI', 'AI 会把这条消息翻译成您的语言（泰文、中文、英文），AI 不会保存消息', 'The AI translates this message into your language (Thai, Chinese, English). The AI does not keep the message.'],
+  'ch.txHow': ['AI แปลข้อความนี้เป็นภาษาของคุณ (ไทย จีน อังกฤษ) ข้อความจะถูกส่งไปให้ Gemini ของ Google แปล ซึ่งอาจนำไปปรับปรุงบริการและอาจมีคนตรวจอ่าน อย่าใส่ข้อมูลส่วนตัวหรือความลับ', 'AI 会把这条消息翻译成您的语言（泰文、中文、英文）。消息会发送给 Google 的 Gemini 翻译，Google 可能用它改进服务，也可能有人工审阅，请勿填写个人信息或机密', 'The AI translates this message into your language (Thai, Chinese, English). The message is sent to Google’s Gemini, which may use it to improve its service and may have people review it. Do not include personal or secret details.'],
   'ch.txDemo': ['การแปลด้วย AI ใช้ได้เมื่อเข้าสู่ระบบด้วยบัญชีจริง (บัญชีทดลองในเครื่องนี้ไม่ได้เชื่อมกับ AI)', '使用正式账号登录后才能使用 AI 翻译（本机的试用账号未连接 AI）', 'AI translation works once you sign in with a real account (the trial account on this device is not connected to the AI).'],
   'sg.why': ['ทำไมยังเซ็นไม่ได้', '为什么还不能签', 'Why you cannot sign yet'],
   'sg.goId': ['ไปขั้นตรวจตัวตน', '去核验身份', 'Go to the identity check'],
