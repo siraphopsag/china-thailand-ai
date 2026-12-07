@@ -6,7 +6,12 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 import { useMatch } from '../matchData'
 import { HELPLINES, type HelpCountry } from '../data/helplines'
-import { AGENCIES, EVIDENCE, PROBLEMS, URGENT, officeNear, officeSearch, osmEmbed, packText, type ProblemKind } from '../domain/match/reportPack'
+import { AGENCIES, EVIDENCE, PROBLEMS, URGENT, officeNear, officeSearch, osmEmbed, packText, reportHtml, reportLangs, type ProblemKind } from '../domain/match/reportPack'
+import { AGENCY_LINE } from '../domain/match/agencyLetter'
+import { aiTranslate } from '../ai/client'
+import type { AiTranslation } from '../ai/spec'
+import { inAppBrowser, printHtml } from '../printDoc'
+import { tr } from '../i18n/core'
 import { ME } from '../domain/match/types'
 import { Icon } from '../components/icons'
 import { PlacePicker, type Spot } from '../components/placePicker'
@@ -22,7 +27,7 @@ const City3D = lazy(() => import('../components/city3d'))
 
 
 export function SosPage() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const N = useNames()
   const { st, now } = useMatch()
   // the country of work of my latest case, else Thailand
@@ -33,6 +38,9 @@ export function SosPage() {
   const [problem, setProblem] = useState<ProblemKind | null>(null)
   const [have, setHave] = useState<string[]>([])
   const [note, setNote] = useState('')
+  // the AI's translation of the worker's own words, only when they ask (it goes to Gemini); cleared when the words change
+  const [noteTx, setNoteTx] = useState<AiTranslation | 'busy' | 'fail' | null>(null)
+  const translateNote = async () => { setNoteTx('busy'); const r = await aiTranslate(note.trim(), lang); setNoteTx(r.ok ? r.result : 'fail') }
   const [loc, setLoc] = useState<{ lat: number; lng: number } | 'busy' | 'denied' | null>(null)
   const [showMap, setShowMap] = useState(false) // the map is loaded from OpenStreetMap only when asked (it receives the point)
   const [show3d, setShow3d] = useState(false) // the 3D city (OpenFreeMap + Overpass) likewise only when asked
@@ -73,6 +81,12 @@ export function SosPage() {
     const cm = aft.complaints.find((y) => y.id === id)
     const n = cm && actComplaint(cm, x.kind === 'addEvidence' ? { ...x, flags, hasCase: caseKey !== 'nocase', arrived } : x, new Date(now).toISOString())
     if (n) saveAft({ ...aft, complaints: aft.complaints.map((y) => (y.id === id ? n : y)) })
+  }
+  const langs = reportLangs(country, lang)
+  const printReport = () => {
+    if (!problem) return
+    printHtml(reportHtml({ problem, country, province, note, evidence: have, when: N.dayTime(now), loc: loc && typeof loc === 'object' ? { ...loc, link: mapLink(loc) } : null,
+      langs, at: now, noteTx: noteTx && typeof noteTx === 'object' ? noteTx : null }, (k, v, l) => tr(k as never, v, l), (a) => AGENCY_LINE[a]))
   }
   const download = () => {
     if (!problem) return
@@ -121,8 +135,14 @@ export function SosPage() {
               <ul className="space-y-1.5">{EVIDENCE[problem].map((e) => (
                 <li key={e}><label className="flex items-start gap-2 text-sm min-h-[28px]"><input type="checkbox" className="mt-1" checked={have.includes(e)} onChange={(x) => setHave((h) => (x.target.checked ? [...h, e] : h.filter((y) => y !== e)))} /><span>{t(`rp.ev.${e}` as never)}</span></label></li>))}</ul>
               <label className="block space-y-1 text-sm"><span className="font-medium">{t('rp.pack.note')}</span>
-                <textarea className="input w-full min-h-[90px]" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} aria-describedby="rp-note-h" /></label>
+                <textarea className="input w-full min-h-[90px]" maxLength={1000} value={note} onChange={(e) => { setNote(e.target.value); setNoteTx(null) }} aria-describedby="rp-note-h" /></label>
               <p id="rp-note-h" className="text-xs text-muted">{t('rp.note.hint')}</p>
+              {note.trim() && <div className="space-y-1">
+                <button type="button" className="btn-ghost text-sm" disabled={noteTx === 'busy'} onClick={() => void translateNote()}><Icon name="globe" size={15} />{noteTx === 'busy' ? t('rp.tx.busy') : t('rp.tx.btn')}</button>
+                <p className="text-xs text-muted">{t('rp.tx.how')}</p>
+                {noteTx === 'fail' && <p className="text-xs text-warn-fg" role="status">{t('rp.tx.fail')}</p>}
+                {noteTx && typeof noteTx === 'object' && <p className="text-xs text-ok-fg" role="status">{t('rp.tx.done')}</p>}
+              </div>}
               <details className="text-sm rounded-xl border border-line p-3"><summary className="cursor-pointer font-medium">{t('hp.tips.h')}</summary>
                 <ul className="mt-2 space-y-1 list-disc pl-5 text-muted">{(['photo', 'chat', 'money', 'people', 'copy', 'safe'] as const).map((k) => <li key={k}>{t(`hp.tips.${k}`)}</li>)}</ul></details>
             </div>
@@ -151,9 +171,11 @@ export function SosPage() {
               <p className="font-semibold text-sm flex items-center gap-2"><Icon name="pin" size={16} />{t('cr.path.self')}</p>
               <p className="text-xs text-muted">{t('cr.path.self.d')}</p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn-ghost" onClick={() => window.print()}><Icon name="documents" size={16} />{t('rp.print')}</button>
-                <button type="button" className="btn-soft" onClick={download}><Icon name="download" size={16} />{t('rp.save')}</button>
+                <button type="button" className="btn-soft" onClick={printReport}><Icon name="download" size={16} />{t('rp.pdf')}</button>
+                <button type="button" className="btn-ghost" onClick={download}><Icon name="documents" size={16} />{t('rp.save')}</button>
               </div>
+              <p className="text-xs text-muted">{t('rp.pdf.langs', { a: t(`pd.lang.${langs[0]}` as never), b: t(`pd.lang.${langs[1]}` as never) })}</p>
+              {inAppBrowser() && <p className="text-xs text-warn-fg">{t('pd.inApp')}</p>}
               <p className="text-xs text-muted">{t('rp.private')}</p>
             </div>
             <div className="rounded-xl border border-primary/60 bg-brand/30 p-3 space-y-2">

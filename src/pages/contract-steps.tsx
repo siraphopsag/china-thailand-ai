@@ -11,6 +11,7 @@ import type { PrivateFill } from '../contractStore'
 import { Icon } from '../components/icons'
 import { Warn } from '../components/ui'
 import { useNames } from './match'
+import { inAppBrowser, markDraft, printHtml } from '../printDoc'
 
 const NATIONALITIES = ['THA', 'CHN'] as const
 
@@ -164,7 +165,8 @@ export function SignStep({ sign, hash, block, sides, docs, papers, companyName, 
   const status = signStatus(sign, hash)
   const mode = sign?.mode ?? 'online'
   const [side, setSide] = useState<Side>(sides[0] ?? 'worker')
-  const printIt = () => printContract(docs, hash, companyName, workerName, sign, papers)
+  const draft = !!block // not yet checked: it can still be saved, marked as a draft (owner, 7 Dec 2026: saving as PDF must work)
+  const printIt = () => printContract(docs, hash, companyName, workerName, sign, papers, draft)
   return (
     <div className="space-y-4">
       {block && <Warn tone="danger">{t(`sg.block.${block}` as never)}</Warn>}
@@ -187,9 +189,11 @@ export function SignStep({ sign, hash, block, sides, docs, papers, companyName, 
           {status === 'signed' && <p className="text-sm font-semibold text-ok-fg flex items-center gap-1.5" role="status"><Icon name="verified" size={16} />{t('sg.done')}</p>}
           {/* owner's blueprint: the contract as a file */}
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="btn-soft text-sm" disabled={!!block} onClick={printIt}><Icon name="download" size={16} />{t('sg.pdf')}</button>
-            <button type="button" className="btn-ghost text-sm" disabled={!!block} onClick={() => downloadContractDoc(docs, hash, companyName, workerName, sign, papers)}><Icon name="documents" size={16} />{t('sg.doc')}</button>
+            <button type="button" className="btn-soft text-sm" onClick={printIt}><Icon name="download" size={16} />{t('sg.pdf')}</button>
+            <button type="button" className="btn-ghost text-sm" onClick={() => downloadContractDoc(docs, hash, companyName, workerName, sign, papers, draft)}><Icon name="documents" size={16} />{t('sg.doc')}</button>
             <span className="text-xs text-muted">{t('sg.pdf.hint')}</span>
+            {draft && <p className="basis-full text-xs text-warn-fg">{t('pd.draftNote')}</p>}
+            {inAppBrowser() && <p className="basis-full text-xs text-warn-fg">{t('pd.inApp')}</p>}
           </div>
           {status === 'paperSigned' && sign?.paper && <p className="text-sm font-semibold text-ok-fg flex items-center gap-1.5" role="status"><Icon name="verified" size={16} />{t('sg.paperDone', { f: sign.paper.name })}</p>}
         </section>
@@ -350,14 +354,17 @@ export function ContractPaperView({ papers, compact }: { papers: Papers; compact
 }
 
 /** opens the contract in a new window and the print dialog (print on paper, or "Save as PDF") */
-export function printContract(docs: Record<'th' | 'zh', string[]>, hash: string, company: string, worker: string, sign: Signed = null, papers?: Papers) {
-  const w = window.open('', '_blank'); if (!w) return
-  w.document.write(contractHtml(docs, hash, company, worker, sign, papers))
-  w.document.close(); w.focus(); setTimeout(() => w.print(), 300)
+export function printContract(docs: Record<'th' | 'zh', string[]>, hash: string, company: string, worker: string, sign: Signed = null, papers?: Papers, draft = false) {
+  printHtml(contractFile(docs, hash, company, worker, sign, papers, draft))
+}
+/** the contract page, marked as a draft in both languages when it has not passed the checks */
+export function contractFile(docs: Record<'th' | 'zh', string[]>, hash: string, company: string, worker: string, sign: Signed, papers: Papers | undefined, draft: boolean) {
+  const html = contractHtml(docs, hash, company, worker, sign, papers)
+  return draft ? markDraft(html, `${tr('pd.draft' as never, undefined, 'th')} · ${tr('pd.draft' as never, undefined, 'zh')}`) : html
 }
 /** downloads the contract as a Word file (.doc) */
-export function downloadContractDoc(docs: Record<'th' | 'zh', string[]>, hash: string, company: string, worker: string, sign: Signed = null, papers?: Papers) {
-  const blob = new Blob(['﻿', contractHtml(docs, hash, company, worker, sign, papers)], { type: 'application/msword' })
+export function downloadContractDoc(docs: Record<'th' | 'zh', string[]>, hash: string, company: string, worker: string, sign: Signed = null, papers?: Papers, draft = false) {
+  const blob = new Blob(['﻿', contractFile(docs, hash, company, worker, sign, papers, draft)], { type: 'application/msword' })
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `contract-${hash.slice(0, 8)}.doc`
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000)
 }
