@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import fs from 'node:fs'
 import { tr } from './i18n/core'
 import { reportHtml, reportLangs } from './domain/match/reportPack'
 import { AGENCY_LINE } from './domain/match/agencyLetter'
@@ -40,5 +41,19 @@ describe('saving as PDF (owner, 7 Dec 2026)', () => {
     expect(inAppBrowser('Mozilla/5.0 (iPhone) Line/13.0')).toBe(true)
     expect(inAppBrowser('Mozilla/5.0 (Linux; Android 13) MicroMessenger/8.0')).toBe(true)
     expect(inAppBrowser('Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537')).toBe(false)
+  })
+})
+
+describe('passport lines stay on the device (owner, 7 Dec 2026)', () => {
+  it('the shared contract keeps only the name, nationality and result of the check', async () => {
+    const { cleanContract } = await import('./contractStore')
+    const c = cleanContract({ id: { name: 'MING LI', nat: 'CHN', status: 'done', at: '2026-12-07T10:00:00Z', mrz: 'P<CHN…' } })
+    expect(c.id).toEqual({ name: 'MING LI', nat: 'CHN', status: 'done', at: '2026-12-07T10:00:00Z' })
+    expect(cleanContract({ id: { name: 'X', nat: 'bad1', status: 'odd', at: 'x' } }).id).toEqual({ name: 'X', nat: '', status: null, at: 'x' })
+  })
+  it('the database strips the lines from every save and from rows saved before (SQL 0036)', () => {
+    const sql = fs.readFileSync('supabase/migrations/0036_contract_no_passport.sql', 'utf8')
+    expect(sql).toContain("p_patch := p_patch - 'record' - 'mrz'")
+    expect(sql).toContain("set data = data - 'record' - 'mrz'")
   })
 })

@@ -21,7 +21,7 @@ import { addSignature, reviewNotes, sha256, signBlock, signStatus, type Review, 
 import { minMonthlyWage } from '../domain/match/minwage'
 import { localDay } from '../domain/match/logic'
 import { ME, MY_EMPLOYER, type Benefit, type Country, type Currency, type Employment, type Salary } from '../domain/match/types'
-import { clearContract, cleanContract, loadContract, loadPrivate, saveContract, savePrivate, type ContractSave, type PrivateFill } from '../contractStore'
+import { clearContract, cleanContract, loadContract, loadPrivate, saveContract, savePrivate, type ContractSave, type PrivateFill, type SharedId } from '../contractStore'
 import { hasContact } from '../domain/contact'
 import { isUuid, useRemoteContract } from '../shared'
 import { Icon, type IconName } from '../components/icons'
@@ -83,9 +83,12 @@ export function ContractPage() {
   const doc = useRemoteContract<ContractSave & Record<string, unknown>>(remote ? key : null)
 
   // everything the four steps work on, kept on this device per case
+  // signed in, the passport lines (record, mrz) are kept on the device that typed them and never sent (owner, 7 Dec 2026: the
+  // employer could read them in the shared contract); the other side gets only the name, the nationality and the check's result
   const fresh = () => {
-    const s = remote ? cleanContract(doc.data) : loadContract(key)
-    return { terms: s.terms ?? draftFromPost(post), checked: s.checked ?? false, record: s.record ?? (isSample ? SAMPLE_RECORD : emptyRecord(post.country)),
+    const local = loadContract(key)
+    const s = remote ? { ...cleanContract(doc.data), record: local.record, mrz: local.mrz } : local
+    return { idShared: (remote ? s.id ?? null : null) as SharedId | null, terms: s.terms ?? draftFromPost(post), checked: s.checked ?? false, record: s.record ?? (isSample ? SAMPLE_RECORD : emptyRecord(post.country)),
       mrz: s.mrz ?? '', idChecked: !!s.mrz && !!s.record, review: s.review ?? null, sign: s.sign ?? null, fill: s.fill ?? {}, aiVerdict: s.ai ?? null,
       // a contract checked before 29 Nov 2026 has no source: it was typed in by hand
       source: s.source ?? (s.checked ? 'manual' as const : undefined), read: s.read }
@@ -100,9 +103,12 @@ export function ContractPage() {
   const [step, setStep] = useState<Step>('check')
   const save = (patch: Partial<typeof w>) => {
     setW((x) => ({ ...x, ...patch }))
-    const { idChecked: _i, aiVerdict, ...rest } = patch; void _i
+    const { idChecked: _i, idShared: _s, aiVerdict, record, mrz, ...rest } = patch; void _i; void _s
     if (aiVerdict !== undefined) (rest as Record<string, unknown>).ai = aiVerdict
-    if (remote) doc.save(rest as never); else saveContract(key, rest as never)
+    const lines = { ...(record !== undefined ? { record } : {}), ...(mrz !== undefined ? { mrz } : {}) }
+    if (!remote) { saveContract(key, { ...rest, ...lines } as never); return }
+    if (Object.keys(lines).length) saveContract(key, lines) // this device only
+    if (Object.keys(rest).length) doc.save(rest as never)
   }
   // the rules check again as soon as a value changes (29 Nov 2026); a day off set by hand is no longer "not written"
   const set = (patch: Partial<ContractTerms>) => {
@@ -131,12 +137,34 @@ export function ContractPage() {
   const findings: ContractFinding[] | null = w.checked && !termsProblem(w.terms) ? [...checkContract(w.terms, post), ...checkExtra(w.fill.extra ?? [], post.country, hasContact)] : null
   const parsed = w.mrz.trim() ? parseMrz(w.mrz, today) : null
   const idFindings = w.idChecked && parsed?.ok ? identityCheck(parsed.value, w.record, post.country, today) : null
+  // the device without the passport lines (usually the employer's) goes by the result shared by the device that has them
+  const holdsLines = !!w.mrz.trim()
+  const idState: 'done' | 'warn' | null = idFindings ? (idHigh(idFindings) ? 'warn' : 'done') : !holdsLines && remote ? w.idShared?.status ?? null : null
+  const myId = remote && holdsLines && parsed?.ok ? { name: `${parsed.value.given} ${parsed.value.surname}`.trim(), nat: parsed.value.nationality, status: idState } : null
+  const myIdKey = JSON.stringify(myId), sharedIdKey = JSON.stringify(w.idShared ? { name: w.idShared.name, nat: w.idShared.nat, status: w.idShared.status } : null)
+  useEffect(() => {
+    if (!remote || !holdsLines || myIdKey === sharedIdKey) return
+    const v: SharedId | null = myId ? { ...myId, at: new Date().toISOString() } : null
+    setW((x) => ({ ...x, idShared: v })); doc.save({ id: v } as never)
+  }, [remote, holdsLines, myIdKey, sharedIdKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  // contracts saved before 7 Dec 2026 carry the passport lines: the worker's device keeps them, and they are taken out of the shared copy
+  useEffect(() => {
+    if (!remote || !doc.data) return
+    const raw = doc.data as Record<string, unknown>
+    if (raw.record == null && raw.mrz == null) return
+    const old = cleanContract(raw)
+    if (chosen.sides.includes('worker') && !loadContract(key).mrz && old.mrz) {
+      saveContract(key, { record: old.record, mrz: old.mrz })
+      setW((x) => ({ ...x, record: old.record ?? x.record, mrz: old.mrz ?? '', idChecked: !!old.record }))
+    }
+    doc.save({ record: null, mrz: null } as never)
+  }, [remote, doc.ver]) // eslint-disable-line react-hooks/exhaustive-deps
   const contractHigh = findings ? findings.filter((f) => f.severity === 'high').length : 0
 
   const name = (s: string) => (s.startsWith('@') ? t(s.slice(1) as never) : s)
   const acc = useMemo(() => { const c = st.cases.find((x) => x.id === key); return c ? st.acceptances.find((a) => a.id === c.accId) : undefined }, [st.cases, st.acceptances, key])
-  const workerName = parsed?.ok ? `${parsed.value.given} ${parsed.value.surname}`.trim() : `${w.record.given} ${w.record.surname}`.trim() || (acc ? nameOf(acc) : '')
-  const nat = parsed?.ok ? parsed.value.nationality : w.record.nationality
+  const workerName = parsed?.ok ? `${parsed.value.given} ${parsed.value.surname}`.trim() : w.idShared?.name || `${w.record.given} ${w.record.surname}`.trim() || (acc ? nameOf(acc) : '')
+  const nat = parsed?.ok ? parsed.value.nationality : w.idShared?.nat || w.record.nationality
   const nationality: Country | '' = nat === 'THA' ? 'TH' : nat === 'CHN' ? 'CN' : ''
   // the basic employment contract of the country of work, in Thai and Chinese (owner, 29 Nov 2026); the signatures are bound to its text
   const info = useMemo(() => ({ country: post.country, province: post.province, company: post.company, position: post.position, worker: workerName, nationality, startDate: post.startDate, employment: post.employment, benefits: post.benefits, extras: post.extras }), [post, workerName, nationality])
@@ -154,7 +182,7 @@ export function ContractPage() {
   useEffect(() => { let live = true; void sha256(JSON.stringify(docs)).then((h) => { if (live) setHash(h) }); return () => { live = false } }, [docs])
   const aiHigh = !!w.aiVerdict && w.aiVerdict.hash === hash && w.aiVerdict.verdict === 'high_risk'
   const aiStale = !!w.aiVerdict && !!hash && w.aiVerdict.hash !== hash
-  const block = signBlock({ checked: !!findings, contractHigh, idChecked: !!idFindings, idHigh: idHigh(idFindings), aiHigh })
+  const block = signBlock({ checked: !!findings, contractHigh, idChecked: !!idState, idHigh: idState === 'warn' ? 1 : 0, aiHigh })
   // the rules read the extra clauses again by themselves (29 Nov 2026), so nothing needs checking again by hand
   const setFill = (patch: Partial<ContractFill>) => save({ fill: { ...w.fill, ...patch } })
   const setPrivate = (patch: PrivateFill) => { const p = { ...priv, ...patch }; setPriv(p); savePrivate(key, p) }
@@ -183,7 +211,7 @@ export function ContractPage() {
   const onSign = (side: Side, nm: string, img: string) => { const s = addSignature(w.sign, side, { at: new Date(now).toISOString(), name: nm, img }, hash); if (s) save({ sign: s }) }
   const onMode = (mode: 'online' | 'paper') => save({ sign: { ...(w.sign && w.sign.hash === hash ? w.sign : { hash }), mode } as SignState })
   const onPaper = (f: File) => save({ sign: { mode: 'paper', hash, paper: { name: f.name.slice(0, 80), size: f.size, at: new Date(now).toISOString() } } })
-  const restart = () => { if (remote) doc.clear(); else clearContract(key); setW({ terms: draftFromPost(post), checked: false, record: isSample ? SAMPLE_RECORD : emptyRecord(post.country), mrz: '', idChecked: false, review: null, sign: null, fill: {}, aiVerdict: null, source: undefined, read: undefined }); setPriv({}); setAi(null); setReading(null); setStep('check') }
+  const restart = () => { if (remote) doc.clear(); clearContract(key); setW({ idShared: null, terms: draftFromPost(post), checked: false, record: isSample ? SAMPLE_RECORD : emptyRecord(post.country), mrz: '', idChecked: false, review: null, sign: null, fill: {}, aiVerdict: null, source: undefined, read: undefined }); setPriv({}); setAi(null); setReading(null); setStep('check') }
   // a new version of the contract: read it again, keeping the passport check, the blanks and the partner review
   const again = () => { save({ checked: false, source: null, read: null, aiVerdict: null } as never); setW((x) => ({ ...x, checked: false, source: undefined, read: undefined, aiVerdict: null })); setAi(null); setReading(null) }
   // one press fills every step of the sample with invented data and opens the signing step, so "Save as PDF" and signing can be
@@ -200,7 +228,7 @@ export function ContractPage() {
   const sStatus = signStatus(w.sign, hash)
   const state: Record<Step, 'done' | 'warn' | 'todo'> = {
     check: findings ? (contractHigh || aiHigh ? 'warn' : 'done') : 'todo',
-    id: idFindings ? (idHigh(idFindings) ? 'warn' : 'done') : 'todo',
+    id: idState ?? 'todo',
     review: w.review?.status === 'done' ? 'done' : 'todo',
     sign: sStatus === 'signed' || sStatus === 'paperSigned' ? 'done' : sStatus === 'changed' ? 'warn' : 'todo',
   }
@@ -266,6 +294,8 @@ export function ContractPage() {
         {step === 'check' && !started && sampleCard}
         {step === 'check' && started && bad && <p className="text-sm text-danger-fg" role="alert">{t('c2.bad')}</p>}
         {step === 'check' && started && stepNav}
+        {/* the other side's device: the passport was checked where it was typed; its lines are not here (owner, 7 Dec 2026) */}
+        {step === 'id' && !holdsLines && w.idShared?.status && <p role="status" className={`rounded-xl border p-3 text-sm ${w.idShared.status === 'done' ? 'border-ok-line bg-ok-bg text-ok-fg' : 'border-warn-line bg-warn-bg text-warn-fg'}`}>{t(w.idShared.status === 'done' ? 'id.shared.done' : 'id.shared.warn', { n: w.idShared.name })}</p>}
         {step === 'id' && <IdentityStep record={w.record} mrz={w.mrz} country={post.country} today={today} checked={w.idChecked} sample={isSample}
           onRecord={(record) => save({ record, idChecked: false })} onMrz={(mrz) => save({ mrz, idChecked: false })} onCheck={() => setW((x) => ({ ...x, idChecked: true }))}
           onSample={(isBad) => save({ record: SAMPLE_RECORD, mrz: isBad ? badSampleMrz(today) : SAMPLE_MRZ, idChecked: false })} />}

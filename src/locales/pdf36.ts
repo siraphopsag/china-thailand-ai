@@ -26,4 +26,8 @@ export const pdf36 = {
   'rp.tx.busy': ['กำลังแปล…', '正在翻译…', 'Translating…'],
   'rp.tx.done': ['แปลแล้ว คำแปลจะอยู่ในใบแจ้งเรื่องใต้ข้อความต้นฉบับ', '已翻译，译文会附在登记表原文下方', 'Translated: the translation goes on the form under your own words'],
   'rp.tx.fail': ['แปลไม่ได้ตอนนี้ (ต้องเข้าสู่ระบบ และเว็บสำรองสำหรับจีนไม่มี AI) ใบแจ้งเรื่องจะใช้ข้อความต้นฉบับ', '暂时无法翻译（需要登录；中国备用网站没有 AI），登记表将使用原文', 'Cannot translate now (you need to be signed in, and the backup site for China has no AI). The form will use your own words.'],
+
+  // the passport check shared without the passport lines (owner, 7 Dec 2026)
+  'id.shared.done': ['{n} ตรวจพาสปอร์ตในเครื่องของตัวเองแล้ว ผ่าน เลขพาสปอร์ตและวันเกิดอยู่ในเครื่องนั้นเท่านั้น ไม่ส่งมาที่นี่', '{n} 已在本人设备上核验护照，通过。护照号码和出生日期只保存在该设备上，不会发送到这里', '{n} checked the passport on their own device: it passed. The passport number and date of birth stay on that device and are not sent here.'],
+  'id.shared.warn': ['{n} ตรวจพาสปอร์ตในเครื่องของตัวเองแล้ว พบข้อที่ต้องแก้ก่อนเซ็น เลขพาสปอร์ตและวันเกิดอยู่ในเครื่องนั้นเท่านั้น', '{n} 已在本人设备上核验护照，发现签署前需更正的问题。护照号码和出生日期只保存在该设备上', '{n} checked the passport on their own device and found something to fix before signing. The passport number and date of birth stay on that device.'],
 } satisfies Record<string, Msg>

@@ -22,7 +22,11 @@ export interface ContractSave {
   /** where the contract came from (29 Nov 2026) and what the AI read from it (never the photo) */
   source?: ContractSource
   read?: ReadNote
+  /** shared with the other side instead of the passport lines (owner, 7 Dec 2026): the name and nationality the contract prints and
+   *  the result of the check made on the device that holds the passport. The lines themselves (record, mrz) stay on that device. */
+  id?: SharedId | null
 }
+export interface SharedId { name: string; nat: string; status: 'done' | 'warn' | null; at: string }
 const KEY = 'call.contract.v1'
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -53,6 +57,8 @@ export function cleanContract(v: unknown): ContractSave {
     out.fill = fill
   }
   if (isObj(v.ai) && typeof v.ai.hash === 'string' && ['ok', 'review', 'high_risk'].includes(v.ai.verdict as string) && typeof v.ai.at === 'string') out.ai = { hash: v.ai.hash, verdict: v.ai.verdict as 'ok', at: v.ai.at }
+  if (isObj(v.id) && typeof v.id.name === 'string' && typeof v.id.nat === 'string' && typeof v.id.at === 'string')
+    out.id = { name: v.id.name.slice(0, 80), nat: /^[A-Z]{3}$/.test(v.id.nat) ? v.id.nat : '', status: v.id.status === 'done' || v.id.status === 'warn' ? v.id.status : null, at: v.id.at.slice(0, 40) }
   if (SOURCES.includes(v.source as ContractSource)) out.source = v.source as ContractSource
   if (isObj(v.read)) {
     const r = v.read, s = (x: unknown, n: number) => (typeof x === 'string' ? x.slice(0, n) : '')

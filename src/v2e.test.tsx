@@ -76,7 +76,10 @@ describe('C. contracts, verification and aftercare are shared', () => {
     expect(sql).toContain("me <> 'worker' then raise exception 'not_allowed'")
     expect(sql).toContain("p_patch := jsonb_set(p_patch, '{sign}', s_old || s_new)")
     expect(cleanContract({ checked: true, mrz: 'x'.repeat(200), sign: { hash: 'h', mode: 'online' } })).toEqual({ checked: true, sign: { hash: 'h', mode: 'online' } })
-    expect(src('./pages/contract.tsx')).toContain("if (remote) doc.save(rest as never); else saveContract(key, rest as never)")
+    expect(src('./pages/contract.tsx')).toContain('if (Object.keys(rest).length) doc.save(rest as never)')
+    // the passport lines never go to the shared contract (owner, 7 Dec 2026): they are pulled out of the patch and kept on this device
+    expect(src('./pages/contract.tsx')).toContain('const { idChecked: _i, idShared: _s, aiVerdict, record, mrz, ...rest } = patch')
+    expect(src('./pages/contract.tsx')).toContain('if (Object.keys(lines).length) saveContract(key, lines) // this device only')
   })
   it('job-seeker verification keeps only last digits; employers see only a yes/no for their own applicants', () => {
     const v = { country: 'TH' as const, phone4: '5678', phoneAt: '2026-11-23T00:00:00Z', passport: { last4: '4567', nationality: 'THA', expiry: '2031-08-30', at: '2026-11-23T00:00:00Z' } }
