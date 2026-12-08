@@ -8,6 +8,9 @@ export default defineConfig(({ mode }) => {
   // whole site fits in a single HTML file that opens by double-click with no internet (owner, 5 Dec 2026). It always runs on
   // the local demo data: no accounts, no AI, whatever .env holds.
   const offline = mode === 'offline'
+  // `vite build --mode mirror` (owner, 8 Dec 2026): the same demo data as the offline kit, but as a normal multi-file site for free
+  // static hosting (the backup demo the audience opens by QR): no accounts, no AI, whatever .env holds.
+  const demoOnly = offline || mode === 'mirror'
   return {
     plugins: [react()],
     base: offline ? './' : '/',
@@ -16,6 +19,6 @@ export default defineConfig(({ mode }) => {
       ...(offline ? { assetsInlineLimit: () => true, cssCodeSplit: false, modulePreload: false, rollupOptions: { output: { inlineDynamicImports: true } } } : {}),
     },
     worker: { format: 'es' as const },
-    ...(offline ? { define: { 'import.meta.env.VITE_SUPABASE_URL': '""', 'import.meta.env.VITE_SUPABASE_ANON_KEY': '""', 'import.meta.env.VITE_GOOGLE_CLIENT_ID': '""', 'import.meta.env.VITE_DEMO_MIRROR': '"1"', 'import.meta.env.VITE_OFFLINE': '"1"' } } : {}),
+    ...(demoOnly ? { define: { 'import.meta.env.VITE_SUPABASE_URL': '""', 'import.meta.env.VITE_SUPABASE_ANON_KEY': '""', 'import.meta.env.VITE_GOOGLE_CLIENT_ID': '""', 'import.meta.env.VITE_DEMO_MIRROR': '"1"', 'import.meta.env.VITE_OFFLINE': '"1"' } } : {}),
   }
 })

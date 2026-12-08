@@ -4,7 +4,7 @@ import { applyCaseAction, submitCase, type CaseAction } from './domain/match/cas
 import { cleanPhone, cleanRegNo } from './domain/match/verify'
 import { reportPost, withHeld, type ReportGroup, type ReportReason } from './domain/match/reports'
 import { HOUR_MS, pinActive, type PinLike } from './domain/match/release'
-import { seedState } from './domain/match/seed'
+import { richChats, richSaved, seedState } from './domain/match/seed'
 import type { PinGroup } from './domain/match/market'
 import { simPinRow, simPostRow, type SimPin, type SimPost } from './domain/match/simulate'
 import { HOLDS_PLACE, MAX_CLOCK_HOURS, ME, MY_EMPLOYER, type Acceptance, type Country, type Industry, type MatchState, type PlanId, type Place, type Post, type Role, type Skill, type VerifyKind } from './domain/match/types'
@@ -30,10 +30,21 @@ export type DataMode = 'local' | 'remote' | 'signedOut' | 'loading'
 /** per post: places held, of those waiting for the employer, and reservations */
 export interface Counts { held: number; pending: number; reserved: number }
 
+/** the backup demo site and the offline kit start with many invented posts, people, applications and chats (owner, 8 Dec 2026) */
+const RICH = import.meta.env.VITE_DEMO_MIRROR === '1'
+/** a first visit to the rich demo: its sample chats and saved posts go into this browser too (never over what is already there) */
+function seedRichStorage(now: number) {
+  try {
+    if (!localStorage.getItem('call.chat.v1')) localStorage.setItem('call.chat.v1', JSON.stringify(richChats(now)))
+    if (!localStorage.getItem('call.saved.v1.local')) localStorage.setItem('call.saved.v1.local', JSON.stringify(richSaved(now)))
+  } catch { /* storage blocked */ }
+}
 function load(): MatchState {
   // the demo clock no longer survives a reload (owner, 23 Nov 2026: no simulated time for ordinary users): back to real time
   try { const raw = localStorage.getItem(MATCH_KEY); if (raw) { const st = parseState(JSON.parse(raw)); if (st) return st.clockHours > 0 ? clampFuture(st, Date.now()) : st } } catch { /* fall back to the seed */ }
-  return seedState()
+  const now = Date.now()
+  if (RICH) seedRichStorage(now)
+  return seedState(now, RICH)
 }
 const uid = (p: string) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 /** the simulated employer's post for a demo pin (the same wording as SQL 0021's demo_sample_post) */
@@ -227,7 +238,9 @@ export function MatchProvider({ children, initial }: { children: ReactNode; init
   // a demo account sees other demo accounts' posts at once, at every level, and can apply to them (owner, 27 Nov 2026: two demo
   // accounts match each other) — on the state every rule reads, not only on what the pages show (28 Nov: applying said "not open")
   const demo = mode === 'local' || (mode === 'remote' && demoUser)
-  const st = useMemo(() => { const s = withoutExpired(raw, now); return demo ? { ...s, posts: s.posts.map((p) => (p.demo && p.employerId !== MY_EMPLOYER ? { ...p, openAll: true } : p)) } : s }, [raw, now, demo])
+  // the rich backup demo (owner, 8 Dec 2026): every sample job shows on the board at once, as for a demo account on the live site
+  const openAll = (p: Post) => p.employerId !== MY_EMPLOYER && (p.demo || (RICH && mode === 'local'))
+  const st = useMemo(() => { const s = withoutExpired(raw, now); return demo ? { ...s, posts: s.posts.map((p) => (openAll(p) ? { ...p, openAll: true } : p)) } : s }, [raw, now, demo]) // openAll reads only RICH and mode, which also decide demo
   // what the pages show: posts written in another language appear in the AI's translation (the employer's words stay in orig)
   const { lang } = useI18n()
   const stView = useMemo(() => ({ ...st, posts: st.posts.map((p) => localizePost(p, lang)) }), [st, lang])
@@ -332,7 +345,7 @@ export function MatchProvider({ children, initial }: { children: ReactNode; init
         if (local) {
           const when = at()
           setLocal((s) => {
-            const ev = { ...(s.employerVerify ?? { kind: 'company' as const, country: 'TH' as const, regNo: '0105599000001' }), status: 'verified' as const, at: s.employerVerify?.at ?? when, decidedAt: when }
+            const ev = { ...(s.employerVerify ?? { kind: 'company' as const, country: 'TH' as const, regNo: '0000000000000' }), status: 'verified' as const, at: s.employerVerify?.at ?? when, decidedAt: when }
             return { ...s, employerVerify: ev, posts: s.posts.map((p) => (p.employerId === MY_EMPLOYER ? { ...p, verified: true, verifiedAs: ev.kind } : p)) }
           })
           return true
@@ -490,7 +503,7 @@ export function MatchProvider({ children, initial }: { children: ReactNode; init
       },
       // back to real time: whatever was made while the clock ran ahead moves to now, so it does not vanish (demo)
       resetClock: () => { if (local) setLocal((s) => clampFuture(s, Date.now())); else setClock(0) },
-      reset: () => { if (local) { const fresh = seedState(); setLocal((s) => ({ ...fresh, role: s.role })) } else setClock(0) },
+      reset: () => { if (local) { const fresh = seedState(Date.now(), RICH); setLocal((s) => ({ ...fresh, role: s.role })) } else setClock(0) },
     }
   }, [st, stView, now, limitNow, mode, demo, writing, pool, pinsByProvince, pinGroups, counts, stats, at, refresh, userId, admin, people, reportRows])
   return <C.Provider value={value}>{children}</C.Provider>

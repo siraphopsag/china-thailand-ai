@@ -66,6 +66,9 @@ describe('two demo accounts', () => {
     const apply = (open: boolean) => applyTo({ ...base, posts: base.posts.map((p) => ({ ...p, ...(open ? { openAll: true } : {}) })) }, [], 'p-demo', 'me', { intro: '', availableFrom: '2026-12-10' }, 'a1', at)
     expect(apply(false)).toMatchObject({ ok: false, problem: 'notOpen' })
     expect(apply(true).ok).toBe(true)
-    expect(readFileSync('src/matchData.tsx', 'utf8')).toContain("return demo ? { ...s, posts: s.posts.map((p) => (p.demo && p.employerId !== MY_EMPLOYER ? { ...p, openAll: true } : p)) } : s")
+    // the rich backup demo (8 Dec 2026) opens every sample post the same way
+    const src = readFileSync('src/matchData.tsx', 'utf8')
+    expect(src).toContain("const openAll = (p: Post) => p.employerId !== MY_EMPLOYER && (p.demo || (RICH && mode === 'local'))")
+    expect(src).toContain("return demo ? { ...s, posts: s.posts.map((p) => (openAll(p) ? { ...p, openAll: true } : p)) } : s")
   })
 })

@@ -6,3 +6,4 @@ dist
 .vercel
 *.log
 dist-offline
+dist-mirror
