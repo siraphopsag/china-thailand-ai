@@ -52,7 +52,14 @@ export const CONTACT_RULES: readonly string[] = [
   '(?<![a-z])qq\\s*[:：号]?\\s*[0-9]{5,}', // qq 12345678
   '(?<![^\\s])@[a-z0-9._]{4,}', // @handle
 ]
-const RES = CONTACT_RULES.map((r) => new RegExp(r, 'gi'))
+// Safari before iOS 16.4 cannot build a rule with a look-behind "(?<!…)" and throws, which stopped the whole app (a black screen
+// on an older iPhone, owner 8 Dec 2026). There each rule is built without its look-behinds instead: it then hides a little more
+// (e.g. "at" inside a word), never less. Newer browsers use the rules exactly as written.
+const LOOKBEHIND = /\(\?<[=!][^()]*\)/g
+export function compileRule(r: string): RegExp {
+  try { return new RegExp(r, 'gi') } catch { return new RegExp(r.replace(LOOKBEHIND, ''), 'gi') }
+}
+const RES = CONTACT_RULES.map(compileRule)
 /** zero-width characters someone might slip between digits */
 const INVISIBLE = /[​-‍⁠﻿]/g
 export const stripInvisible = (s: string) => s.replace(INVISIBLE, '')
